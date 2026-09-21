@@ -1,0 +1,122 @@
+{
+  "name": "Flowable",
+  "uri": "http://flowable.org/bpmn",
+  "prefix": "flowable",
+  "xml": {
+    "tagAlias": "lowerCase"
+  },
+  "associations": [],
+  "types": [
+    {
+      "name": "Process",
+      "isAbstract": true,
+      "extends": ["bpmn:Process"],
+      "properties": [
+        { "name": "candidateStarterGroups", "isAttr": true, "type": "String" },
+        { "name": "candidateStarterUsers", "isAttr": true, "type": "String" }
+      ]
+    },
+    {
+      "name": "StartEvent",
+      "isAbstract": true,
+      "extends": ["bpmn:StartEvent"],
+      "properties": [
+        { "name": "initiator", "isAttr": true, "type": "String" },
+        { "name": "formKey", "isAttr": true, "type": "String" }
+      ]
+    },
+    {
+      "name": "UserTask",
+      "isAbstract": true,
+      "extends": ["bpmn:UserTask"],
+      "properties": [
+        { "name": "assignee", "isAttr": true, "type": "String" },
+        { "name": "candidateUsers", "isAttr": true, "type": "String" },
+        { "name": "candidateGroups", "isAttr": true, "type": "String" },
+        { "name": "formKey", "isAttr": true, "type": "String" },
+        { "name": "dueDate", "isAttr": true, "type": "String" },
+        { "name": "priority", "isAttr": true, "type": "String" },
+        { "name": "category", "isAttr": true, "type": "String" }
+      ]
+    },
+    {
+      "name": "ServiceTask",
+      "isAbstract": true,
+      "extends": ["bpmn:ServiceTask"],
+      "properties": [
+        { "name": "type", "isAttr": true, "type": "String" },
+        { "name": "class", "isAttr": true, "type": "String" },
+        { "name": "expression", "isAttr": true, "type": "String" },
+        { "name": "delegateExpression", "isAttr": true, "type": "String" },
+        { "name": "resultVariableName", "isAttr": true, "type": "String" }
+      ]
+    },
+    {
+      "name": "AsyncCapable",
+      "isAbstract": true,
+      "extends": ["bpmn:Activity", "bpmn:Gateway", "bpmn:Event"],
+      "properties": [
+        { "name": "async", "isAttr": true, "type": "Boolean", "default": false }
+      ]
+    },
+    {
+      "name": "CallActivity",
+      "isAbstract": true,
+      "extends": ["bpmn:CallActivity"],
+      "properties": [
+        { "name": "calledElementType", "isAttr": true, "type": "String" },
+        { "name": "inheritVariables", "isAttr": true, "type": "Boolean" }
+      ]
+    },
+    {
+      "name": "Field",
+      "superClass": ["Element"],
+      "meta": { "allowedIn": ["bpmn:ServiceTask", "bpmn:BusinessRuleTask", "bpmn:SendTask"] },
+      "properties": [
+        { "name": "name", "isAttr": true, "type": "String" },
+        { "name": "stringValue", "isAttr": true, "type": "String" },
+        { "name": "expressionValue", "isAttr": true, "xml": { "serialize": "property" }, "type": "String" },
+        { "name": "string", "type": "FieldString" },
+        { "name": "expression", "type": "FieldExpression" }
+      ]
+    },
+    {
+      "name": "FieldString",
+      "superClass": ["Element"],
+      "xml": { "tagAlias": "lowerCase" },
+      "properties": [
+        { "name": "body", "isBody": true, "type": "String" }
+      ]
+    },
+    {
+      "name": "FieldExpression",
+      "superClass": ["Element"],
+      "properties": [
+        { "name": "body", "isBody": true, "type": "String" }
+      ]
+    },
+    {
+      "name": "ExecutionListener",
+      "superClass": ["Element"],
+      "meta": { "allowedIn": ["bpmn:FlowElement", "bpmn:Process"] },
+      "properties": [
+        { "name": "event", "isAttr": true, "type": "String" },
+        { "name": "class", "isAttr": true, "type": "String" },
+        { "name": "expression", "isAttr": true, "type": "String" },
+        { "name": "delegateExpression", "isAttr": true, "type": "String" }
+      ]
+    },
+    {
+      "name": "TaskListener",
+      "superClass": ["Element"],
+      "meta": { "allowedIn": ["bpmn:UserTask"] },
+      "properties": [
+        { "name": "event", "isAttr": true, "type": "String" },
+        { "name": "class", "isAttr": true, "type": "String" },
+        { "name": "expression", "isAttr": true, "type": "String" },
+        { "name": "delegateExpression", "isAttr": true, "type": "String" }
+      ]
+    }
+  ],
+  "enumerations": []
+}

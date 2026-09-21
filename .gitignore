@@ -1,0 +1,12 @@
+# Java
+engine-service/target/
+engine-service/data/
+
+# Node
+node_modules/
+dist/
+
+# IDE
+.idea/
+.vscode/
+*.iml

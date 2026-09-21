@@ -1,0 +1,33 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: engine-service
+  datasource:
+    # File-based H2 so deployments survive a restart during the spike
+    url: jdbc:h2:file:./data/engine;DB_CLOSE_ON_EXIT=FALSE
+    username: sa
+    password:
+
+flowable:
+  database-schema-update: true
+  async-executor-activate: true
+  # REST APIs are served under /process-api, /dmn-api and /cmmn-api
+  check-process-definitions: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+---
+spring:
+  config:
+    activate:
+      on-profile: postgres
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:orchestration}
+    username: ${DB_USER:orchestration}
+    password: ${DB_PASSWORD:orchestration}

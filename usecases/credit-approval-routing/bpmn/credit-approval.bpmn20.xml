@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
+             xmlns:flowable="http://flowable.org/bpmn"
+             xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+             xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+             xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+             targetNamespace="http://orchestration.platform/bpmn">
+
+  <process id="creditApproval" name="Credit Approval Routing" isExecutable="true">
+
+    <startEvent id="start" name="Credit request received" />
+    <sequenceFlow id="f1" sourceRef="start" targetRef="determineAuthority" />
+
+    <!-- Routing lives in the approvalAuthority decision table, not in the diagram -->
+    <serviceTask id="determineAuthority" name="Determine approval authority" flowable:type="dmn">
+      <extensionElements>
+        <flowable:field name="decisionTableReferenceKey">
+          <flowable:string><![CDATA[approvalAuthority]]></flowable:string>
+        </flowable:field>
+      </extensionElements>
+    </serviceTask>
+    <sequenceFlow id="f2" sourceRef="determineAuthority" targetRef="approve" />
+
+    <userTask id="approve" name="Review and approve credit request"
+              flowable:candidateGroups="${approverLevel}" />
+    <sequenceFlow id="f3" sourceRef="approve" targetRef="end" />
+
+    <endEvent id="end" name="Decision recorded" />
+  </process>
+
+  <bpmndi:BPMNDiagram id="diagram_creditApproval">
+    <bpmndi:BPMNPlane id="plane_creditApproval" bpmnElement="creditApproval">
+      <bpmndi:BPMNShape id="shape_start" bpmnElement="start">
+        <dc:Bounds x="160" y="142" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_determineAuthority" bpmnElement="determineAuthority">
+        <dc:Bounds x="260" y="120" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_approve" bpmnElement="approve">
+        <dc:Bounds x="450" y="120" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_end" bpmnElement="end">
+        <dc:Bounds x="640" y="142" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="edge_f1" bpmnElement="f1">
+        <di:waypoint x="196" y="160" />
+        <di:waypoint x="260" y="160" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_f2" bpmnElement="f2">
+        <di:waypoint x="380" y="160" />
+        <di:waypoint x="450" y="160" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_f3" bpmnElement="f3">
+        <di:waypoint x="570" y="160" />
+        <di:waypoint x="640" y="160" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</definitions>
