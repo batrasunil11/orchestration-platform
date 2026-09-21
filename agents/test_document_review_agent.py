@@ -60,7 +60,7 @@ class ReviewWithLlmTest(unittest.TestCase):
         self.assertEqual(result["docConfidence"], 0.19)  # the deterministic ceiling wins
 
     def test_parses_json_wrapped_in_a_code_fence(self):
-        parsed = agent._parse_json('```json\n{"summary": "s", "concerns": [], "confidence_adjustment": 0}\n```')
+        parsed = agent.parse_json('```json\n{"summary": "s", "concerns": [], "confidence_adjustment": 0}\n```')
         self.assertEqual(parsed["summary"], "s")
 
 

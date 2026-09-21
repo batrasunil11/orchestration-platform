@@ -82,6 +82,53 @@ public class MockSystemsController {
         return Map.of("limitId", "LIM-" + Math.abs(String.valueOf(request.get("clientId")).hashCode() % 100000), "approvedLimit", approved);
     }
 
+    // ---- settlement -----------------------------------------------------------------------------
+
+    private static final List<String> TIER_1 = List.of("global bank", "meridian securities", "atlas capital markets");
+    private static final List<String> TIER_2 = List.of("zenith capital", "harbor asset management", "northstar funds");
+
+    /**
+     * Trade matching. Steerable: a counterparty containing "Zenith" has no settlement instructions on file,
+     * "Unknown" or "Newco" is not a known counterparty, a notional that is not a round thousand is an
+     * amount mismatch, and a fixed share of remaining trades is simply unconfirmed. A repaired SSI matches.
+     */
+    @PostMapping("/matching/match")
+    public Map<String, Object> matchTrade(@RequestBody Map<String, Object> request) {
+        String counterparty = lower(request.get("counterparty"));
+        String tier = TIER_1.stream().anyMatch(counterparty::contains) ? "TIER_1"
+                : TIER_2.stream().anyMatch(counterparty::contains) ? "TIER_2" : "TIER_3";
+        double notional = request.get("notional") instanceof Number n ? n.doubleValue() : 0;
+
+        if (Boolean.TRUE.equals(request.get("ssiRepaired"))) {
+            return Map.of("matchStatus", "MATCHED", "matchDetails", "Matched after settlement instructions were enriched", "counterpartyTier", tier);
+        }
+        if (counterparty.contains("zenith")) {
+            return Map.of("matchStatus", "MISSING_SSI", "matchDetails", "No standing settlement instructions on file for " + request.get("currency"), "counterpartyTier", tier);
+        }
+        if (counterparty.contains("unknown") || counterparty.contains("newco")) {
+            return Map.of("matchStatus", "UNKNOWN_COUNTERPARTY", "matchDetails", "Counterparty not found in the static data master", "counterpartyTier", tier);
+        }
+        if (notional % 1000 != 0) {
+            return Map.of("matchStatus", "AMOUNT_MISMATCH", "matchDetails",
+                    String.format("Our notional %,.0f vs counterparty confirmation %,.0f", notional, Math.floor(notional / 1000) * 1000), "counterpartyTier", tier);
+        }
+        if (Math.abs(String.valueOf(request.get("tradeId")).hashCode()) % 10 < 3) {
+            return Map.of("matchStatus", "UNMATCHED", "matchDetails", "No counterparty confirmation received yet", "counterpartyTier", tier);
+        }
+        return Map.of("matchStatus", "MATCHED", "matchDetails", "Confirmation matched on all economic fields", "counterpartyTier", tier);
+    }
+
+    /** Standing settlement instruction lookup: found for everyone except counterparties containing "orphan". */
+    @PostMapping("/ssi/lookup")
+    public Map<String, Object> lookupSsi(@RequestBody Map<String, Object> request) {
+        String counterparty = lower(request.get("counterparty"));
+        if (counterparty.contains("orphan")) {
+            return Map.of("found", false, "instructions", "");
+        }
+        return Map.of("found", true, "instructions",
+                request.get("currency") + " via custodian account " + (100000 + Math.abs(counterparty.hashCode()) % 900000) + " (ALERT reference data)");
+    }
+
     private static String lower(Object value) {
         return value == null ? "" : value.toString().toLowerCase(Locale.ROOT);
     }

@@ -1,0 +1,63 @@
+{
+  "key": "settlement-break",
+  "title": "Resolve settlement break",
+  "context": [
+    "tradeId",
+    "counterparty",
+    "counterpartyTier",
+    "assetClass",
+    "notional",
+    "currency",
+    "hoursToCutoff",
+    "matchStatus",
+    "matchDetails",
+    "settlementInstructions",
+    "repairSuggestion",
+    "repairConfidence"
+  ],
+  "schema": {
+    "type": "object",
+    "required": [
+      "resolution"
+    ],
+    "properties": {
+      "resolution": {
+        "type": "string",
+        "title": "Resolution",
+        "oneOf": [
+          {
+            "const": "REPAIRED_AND_SETTLED",
+            "title": "Repaired and settled"
+          },
+          {
+            "const": "COUNTERPARTY_TO_AMEND",
+            "title": "Counterparty to amend their confirmation"
+          },
+          {
+            "const": "CANCELLED",
+            "title": "Trade cancelled"
+          },
+          {
+            "const": "ROLLED",
+            "title": "Rolled to next settlement date"
+          }
+        ]
+      },
+      "resolutionNotes": {
+        "type": "string",
+        "title": "Notes"
+      }
+    }
+  },
+  "uiSchema": {
+    "resolution": {
+      "ui:widget": "radio"
+    },
+    "resolutionNotes": {
+      "ui:widget": "textarea",
+      "ui:options": {
+        "rows": 3
+      }
+    }
+  }
+}

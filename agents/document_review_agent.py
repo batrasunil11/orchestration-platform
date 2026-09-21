@@ -22,29 +22,18 @@ Providers (picked from the environment, first match wins):
     OLLAMA_URL set          -> a local model through Ollama, e.g. http://localhost:11434
     neither                 -> deterministic review only
 
-Configuration:
-    ENGINE_URL   default http://localhost:8080
-    WORKER_ID    default doc-review-agent-1
-    LLM_MODEL    default claude-opus-5 (Anthropic) or llama3.1 (Ollama)
-    POLL_SECONDS default 3
+Configuration: see flowable_worker.py (ENGINE_URL, WORKER_ID, POLL_SECONDS) and LLM_MODEL
+(default claude-opus-5 for Anthropic, llama3.1 for Ollama).
 """
 
 from __future__ import annotations
 
-import json
 import logging
-import os
-import sys
-import time
-import urllib.error
-import urllib.request
 from typing import Any
 
-ENGINE_URL = os.environ.get("ENGINE_URL", "http://localhost:8080").rstrip("/")
-WORKER_ID = os.environ.get("WORKER_ID", "doc-review-agent-1")
+from flowable_worker import FlowableWorker, ask_llm, llm_provider, parse_json
+
 TOPIC = "ai-document-review"
-POLL_SECONDS = float(os.environ.get("POLL_SECONDS", "3"))
-LOCK_DURATION = "PT2M"
 
 log = logging.getLogger("document-review-agent")
 
@@ -65,53 +54,6 @@ DOCUMENT_LABELS = {
     "TAX_FORM": "tax form",
     "BOARD_RESOLUTION": "board resolution",
 }
-
-
-# ---- engine API -------------------------------------------------------------------------------
-
-def _post(path: str, body: dict[str, Any]) -> Any:
-    request = urllib.request.Request(
-        ENGINE_URL + path,
-        data=json.dumps(body).encode(),
-        headers={"Content-Type": "application/json"},
-        method="POST",
-    )
-    with urllib.request.urlopen(request, timeout=30) as response:
-        payload = response.read()
-        return json.loads(payload) if payload else None
-
-
-def acquire_jobs() -> list[dict[str, Any]]:
-    return _post("/external-job-api/acquire/jobs", {
-        "topic": TOPIC,
-        "lockDuration": LOCK_DURATION,
-        "numberOfTasks": 1,
-        "workerId": WORKER_ID,
-        "scopeType": "bpmn",
-    }) or []
-
-
-def complete_job(job_id: str, variables: dict[str, Any]) -> None:
-    _post(f"/external-job-api/acquire/jobs/{job_id}/complete", {
-        "workerId": WORKER_ID,
-        "variables": [
-            {"name": name, "type": "double" if isinstance(value, float) else "string", "value": value}
-            for name, value in variables.items()
-        ],
-    })
-
-
-def fail_job(job_id: str, message: str) -> None:
-    _post(f"/external-job-api/acquire/jobs/{job_id}/fail", {
-        "workerId": WORKER_ID,
-        "errorMessage": message[:2000],
-        "retries": 3,
-        "retryTimeout": "PT30S",
-    })
-
-
-def job_variables(job: dict[str, Any]) -> dict[str, Any]:
-    return {v["name"]: v.get("value") for v in job.get("variables", [])}
 
 
 # ---- review -----------------------------------------------------------------------------------
@@ -158,53 +100,13 @@ def llm_review(facts: dict[str, Any], baseline: dict[str, Any]) -> dict[str, Any
         f"Documents provided: {', '.join(documents_provided(facts.get('documentsProvided'))) or 'none'}\n"
         f"Completeness check: {baseline['summary']}\n"
     )
+    if llm_provider() == "none":
+        return None
     try:
-        if os.environ.get("ANTHROPIC_API_KEY"):
-            text = _ask_claude(prompt)
-        elif os.environ.get("OLLAMA_URL"):
-            text = _ask_ollama(prompt)
-        else:
-            return None
-        return _parse_json(text)
+        return parse_json(ask_llm("You write concise, factual notes for bank compliance analysts. Never invent facts.", prompt) or "")
     except Exception as e:  # any provider failure falls back to the deterministic review
         log.warning("LLM review unavailable (%s); using deterministic review only", e)
         return None
-
-
-def _ask_claude(prompt: str) -> str:
-    import anthropic  # optional dependency
-
-    client = anthropic.Anthropic()
-    response = client.messages.create(
-        model=os.environ.get("LLM_MODEL", "claude-opus-5"),
-        max_tokens=2000,
-        output_config={"effort": "low"},
-        system="You write concise, factual notes for bank compliance analysts. Never invent facts.",
-        messages=[{"role": "user", "content": prompt}],
-    )
-    if response.stop_reason == "refusal":
-        raise RuntimeError("model declined the request")
-    return "".join(block.text for block in response.content if block.type == "text")
-
-
-def _ask_ollama(prompt: str) -> str:
-    request = urllib.request.Request(
-        os.environ["OLLAMA_URL"].rstrip("/") + "/api/generate",
-        data=json.dumps({"model": os.environ.get("LLM_MODEL", "llama3.1"), "prompt": prompt,
-                         "stream": False, "format": "json"}).encode(),
-        headers={"Content-Type": "application/json"},
-        method="POST",
-    )
-    with urllib.request.urlopen(request, timeout=120) as response:
-        return json.loads(response.read())["response"]
-
-
-def _parse_json(text: str) -> dict[str, Any]:
-    cleaned = text.strip()
-    if cleaned.startswith("```"):
-        cleaned = cleaned.strip("`")
-        cleaned = cleaned[cleaned.find("{"):]
-    return json.loads(cleaned[cleaned.find("{"): cleaned.rfind("}") + 1])
 
 
 def review(facts: dict[str, Any]) -> dict[str, Any]:
@@ -229,43 +131,5 @@ def review(facts: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-# ---- main loop ----------------------------------------------------------------------------------
-
-def run_once() -> int:
-    """Acquire and process up to one job. Returns the number of jobs handled."""
-    jobs = acquire_jobs()
-    for job in jobs:
-        facts = job_variables(job)
-        log.info("reviewing %s (%s)", facts.get("legalName"), job["id"])
-        try:
-            result = review(facts)
-            complete_job(job["id"], result)
-            log.info("completed: confidence=%.2f %s", result["docConfidence"], result["docReviewSummary"])
-        except Exception as e:
-            log.exception("review failed")
-            fail_job(job["id"], str(e))
-    return len(jobs)
-
-
-def main() -> None:
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
-    provider = "Claude" if os.environ.get("ANTHROPIC_API_KEY") else "Ollama" if os.environ.get("OLLAMA_URL") else "deterministic only"
-    log.info("document review agent %s polling %s for topic %s (LLM: %s)", WORKER_ID, ENGINE_URL, TOPIC, provider)
-    if "--once" in sys.argv:
-        handled = run_once()
-        log.info("handled %d job(s)", handled)
-        return
-    while True:
-        try:
-            if run_once() == 0:
-                time.sleep(POLL_SECONDS)
-        except urllib.error.URLError as e:
-            log.warning("engine unreachable (%s); retrying in %ss", e.reason, POLL_SECONDS * 3)
-            time.sleep(POLL_SECONDS * 3)
-        except KeyboardInterrupt:
-            log.info("stopping")
-            return
-
-
 if __name__ == "__main__":
-    main()
+    FlowableWorker(TOPIC, review, worker_id="doc-review-agent-1").run()

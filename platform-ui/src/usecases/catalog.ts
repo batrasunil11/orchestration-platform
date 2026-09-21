@@ -21,6 +21,13 @@ import chaseOverdueForm from '../../../usecases/client-onboarding/forms/chase-ov
 import clientOnboardedForm from '../../../usecases/client-onboarding/forms/client-onboarded.form.json';
 import onboardingDeclinedForm from '../../../usecases/client-onboarding/forms/onboarding-declined.form.json';
 
+import settlementExceptionBpmn from '../../../usecases/trade-settlement/bpmn/settlement-exception.bpmn20.xml?raw';
+import settlementBreakRoutingDmn from '../../../usecases/trade-settlement/dmn/settlement-break-routing.dmn?raw';
+import settlementBreakRoutingTests from '../../../usecases/trade-settlement/tests/settlement-break-routing.tests.json';
+import tradeFeedForm from '../../../usecases/trade-settlement/forms/trade-feed.form.json';
+import settlementBreakForm from '../../../usecases/trade-settlement/forms/settlement-break.form.json';
+import cutoffEscalationForm from '../../../usecases/trade-settlement/forms/cutoff-escalation.form.json';
+
 import type { DecisionTestCase } from '../api/models';
 
 export interface FormDefinition {
@@ -136,6 +143,31 @@ export const USE_CASES: UseCase[] = [
       asForm(clientOnboardedForm),
       asForm(onboardingDeclinedForm)
     ]
+  },
+  {
+    id: 'trade-settlement',
+    name: 'Trade settlement exceptions',
+    summary: 'Every trade is matched; breaks are routed by rules, repaired automatically where allowed, otherwise worked by ops with an AI suggestion.',
+    processes: [
+      {
+        key: 'settlementException',
+        name: 'Trade Settlement Exceptions',
+        fileName: 'settlement-exception.bpmn20.xml',
+        xml: settlementExceptionBpmn,
+        hint: 'Matched trades settle straight through. Breaks go through the routing table, an optional auto-repair, an AI suggestion and an ops task with a cutoff timer.'
+      }
+    ],
+    decisions: [
+      {
+        key: 'settlementBreakRouting',
+        name: 'Settlement Break Routing',
+        fileName: 'settlement-break-routing.dmn',
+        xml: settlementBreakRoutingDmn,
+        tests: asTests(settlementBreakRoutingTests),
+        hint: 'Break type, size, counterparty tier and time to cutoff decide the desk, the priority and whether to try an automatic repair.'
+      }
+    ],
+    forms: [asForm(tradeFeedForm), asForm(settlementBreakForm), asForm(cutoffEscalationForm)]
   }
 ];
 

@@ -1,0 +1,105 @@
+{
+  "key": "trade-feed",
+  "title": "Trade from settlement feed",
+  "processKey": "settlementException",
+  "context": [],
+  "schema": {
+    "type": "object",
+    "required": [
+      "tradeId",
+      "counterparty",
+      "assetClass",
+      "notional",
+      "currency",
+      "hoursToCutoff"
+    ],
+    "properties": {
+      "tradeId": {
+        "type": "string",
+        "title": "Trade ID",
+        "default": "T-2026-000123"
+      },
+      "counterparty": {
+        "type": "string",
+        "title": "Counterparty",
+        "oneOf": [
+          {
+            "const": "Global Bank plc",
+            "title": "Global Bank plc (tier 1)"
+          },
+          {
+            "const": "Meridian Securities",
+            "title": "Meridian Securities (tier 1)"
+          },
+          {
+            "const": "Atlas Capital Markets",
+            "title": "Atlas Capital Markets (tier 1)"
+          },
+          {
+            "const": "Zenith Capital",
+            "title": "Zenith Capital (tier 2, no SSI on file)"
+          },
+          {
+            "const": "Harbor Asset Management",
+            "title": "Harbor Asset Management (tier 2)"
+          },
+          {
+            "const": "Northstar Funds",
+            "title": "Northstar Funds (tier 2)"
+          },
+          {
+            "const": "Pinecrest Trading Co",
+            "title": "Pinecrest Trading Co (tier 3)"
+          },
+          {
+            "const": "Unknown Newco Ltd",
+            "title": "Unknown Newco Ltd (not in static data)"
+          }
+        ],
+        "default": "Global Bank plc"
+      },
+      "assetClass": {
+        "type": "string",
+        "title": "Asset class",
+        "enum": [
+          "FX_SPOT",
+          "FX_FORWARD",
+          "IRS",
+          "CORPORATE_BOND",
+          "EQUITY",
+          "REPO"
+        ],
+        "default": "CORPORATE_BOND"
+      },
+      "notional": {
+        "type": "number",
+        "title": "Notional (USD)",
+        "minimum": 0,
+        "default": 10000000
+      },
+      "currency": {
+        "type": "string",
+        "title": "Settlement currency",
+        "enum": [
+          "USD",
+          "CAD",
+          "EUR",
+          "GBP",
+          "JPY"
+        ],
+        "default": "USD"
+      },
+      "hoursToCutoff": {
+        "type": "number",
+        "title": "Hours to settlement cutoff",
+        "minimum": 0,
+        "default": 6
+      }
+    }
+  },
+  "uiSchema": {
+    "notional": {
+      "ui:help": "A notional that is not a round thousand will mismatch the counterparty confirmation in the demo matching system"
+    }
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "key": "cutoff-escalation",
+  "title": "Settlement cutoff at risk",
+  "context": [
+    "tradeId",
+    "counterparty",
+    "notional",
+    "currency",
+    "matchStatus",
+    "opsQueue",
+    "hoursToCutoff"
+  ],
+  "schema": {
+    "type": "object",
+    "required": [
+      "escalationAction"
+    ],
+    "properties": {
+      "escalationAction": {
+        "type": "string",
+        "title": "Action",
+        "oneOf": [
+          {
+            "const": "CALLED_COUNTERPARTY",
+            "title": "Called counterparty"
+          },
+          {
+            "const": "PRE_ADVISED_CUSTODIAN",
+            "title": "Pre-advised custodian"
+          },
+          {
+            "const": "ACCEPT_FAIL",
+            "title": "Accept settlement fail"
+          }
+        ]
+      },
+      "escalationNotes": {
+        "type": "string",
+        "title": "Notes"
+      }
+    }
+  },
+  "uiSchema": {
+    "escalationAction": {
+      "ui:widget": "radio"
+    },
+    "escalationNotes": {
+      "ui:widget": "textarea"
+    }
+  }
+}

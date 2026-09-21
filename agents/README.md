@@ -8,6 +8,10 @@ own; it can only inform a rule or a person.
 | Agent | Topic | Used by |
 |---|---|---|
 | `document_review_agent.py` | `ai-document-review` | KYC review (client onboarding) |
+| `settlement_repair_agent.py` | `ai-settlement-repair` | Trade settlement exceptions |
+
+Both are built on `flowable_worker.py`, a 100-line external-worker client. A new agent is a function
+from job variables to result variables plus one line to register its topic.
 
 ## Run
 
@@ -16,6 +20,7 @@ Python 3.10+, no dependencies for the deterministic mode.
 ```bash
 cd agents
 python document_review_agent.py            # polls http://localhost:8080 until stopped
+python settlement_repair_agent.py          # second agent, same pattern
 python document_review_agent.py --once     # handle one waiting job and exit
 python -m unittest                         # tests
 ```
@@ -31,4 +36,4 @@ python -m unittest                         # tests
 The agent sends only the facts from the onboarding form. The model writes the review summary and can
 lower the confidence score; it can never raise it above the deterministic completeness check.
 
-If no agent is running, the process waits 90 seconds and then routes the case to manual document review.
+If no agent is running, each process waits (90 s for KYC, 60 s for settlement) and then carries on without the AI step.

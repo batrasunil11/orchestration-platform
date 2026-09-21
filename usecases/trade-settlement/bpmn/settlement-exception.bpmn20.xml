@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
+             xmlns:flowable="http://flowable.org/bpmn"
+             xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+             xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+             xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+             xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+             targetNamespace="http://orchestration.platform/bpmn">
+
+  <!--
+    One instance per trade from the feed. Expects: tradeId, counterparty, assetClass, notional, currency,
+    hoursToCutoff. Matched trades settle straight through; breaks are routed by the rules table, repaired
+    automatically where allowed, otherwise worked by operations with an AI-suggested repair.
+    Demo SLA is minutes; production would use the real settlement cutoff.
+  -->
+  <process id="settlementException" name="Trade Settlement Exceptions" isExecutable="true">
+
+    <startEvent id="start" name="Trade received" flowable:formKey="trade-feed" />
+    <sequenceFlow id="f1" sourceRef="start" targetRef="match" />
+
+    <serviceTask id="match" name="Match trade" flowable:delegateExpression="${tradeMatchingConnector}" />
+    <sequenceFlow id="f2" sourceRef="match" targetRef="matchedGw" />
+
+    <exclusiveGateway id="matchedGw" name="Matched?" default="f_break" />
+    <sequenceFlow id="f_stp" name="Yes" sourceRef="matchedGw" targetRef="stpEnd">
+      <conditionExpression xsi:type="tFormalExpression">${matchStatus == 'MATCHED'}</conditionExpression>
+    </sequenceFlow>
+    <endEvent id="stpEnd" name="Settled straight through" />
+    <sequenceFlow id="f_break" name="Break" sourceRef="matchedGw" targetRef="route" />
+
+    <!-- Analysts own this table: which desk, how urgent, and whether to try an automatic repair -->
+    <serviceTask id="route" name="Route the break" flowable:type="dmn">
+      <extensionElements>
+        <flowable:field name="decisionTableReferenceKey"><flowable:string><![CDATA[settlementBreakRouting]]></flowable:string></flowable:field>
+      </extensionElements>
+    </serviceTask>
+    <sequenceFlow id="f3" sourceRef="route" targetRef="autoRepairGw" />
+
+    <exclusiveGateway id="autoRepairGw" name="Auto-repair?" default="f_manual" />
+    <sequenceFlow id="f_auto" name="Yes" sourceRef="autoRepairGw" targetRef="enrich">
+      <conditionExpression xsi:type="tFormalExpression">${autoRepair}</conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="f_manual" sourceRef="autoRepairGw" targetRef="aiSuggest" />
+
+    <serviceTask id="enrich" name="Enrich settlement instructions" flowable:delegateExpression="${settlementInstructionsConnector}" />
+    <sequenceFlow id="f4" sourceRef="enrich" targetRef="rematch" />
+    <serviceTask id="rematch" name="Re-match trade" flowable:delegateExpression="${tradeMatchingConnector}" />
+    <sequenceFlow id="f5" sourceRef="rematch" targetRef="repairedGw" />
+    <exclusiveGateway id="repairedGw" name="Repaired?" default="f_not_repaired" />
+    <sequenceFlow id="f_repaired" name="Yes" sourceRef="repairedGw" targetRef="repairedEnd">
+      <conditionExpression xsi:type="tFormalExpression">${matchStatus == 'MATCHED'}</conditionExpression>
+    </sequenceFlow>
+    <endEvent id="repairedEnd" name="Repaired and settled" />
+    <sequenceFlow id="f_not_repaired" sourceRef="repairedGw" targetRef="aiSuggest" />
+
+    <!-- The agent proposes a repair for the human; if it is slow the case proceeds without one -->
+    <serviceTask id="aiSuggest" name="AI: suggest repair" flowable:type="external-worker" flowable:topic="ai-settlement-repair" />
+    <boundaryEvent id="aiTimeout" name="No answer in time" attachedToRef="aiSuggest" cancelActivity="true">
+      <timerEventDefinition><timeDuration>PT60S</timeDuration></timerEventDefinition>
+    </boundaryEvent>
+    <serviceTask id="aiFallback" name="Continue without suggestion"
+                 flowable:expression="${execution.setVariable('repairSuggestion', 'No AI suggestion available; investigate manually')}" />
+    <exclusiveGateway id="aiMerge" />
+    <sequenceFlow id="f6" sourceRef="aiSuggest" targetRef="aiMerge" />
+    <sequenceFlow id="f_timeout" sourceRef="aiTimeout" targetRef="aiFallback" />
+    <sequenceFlow id="f7" sourceRef="aiFallback" targetRef="aiMerge" />
+    <sequenceFlow id="f8" sourceRef="aiMerge" targetRef="resolve" />
+
+    <userTask id="resolve" name="Resolve settlement break" flowable:candidateGroups="${opsQueue}"
+              flowable:priority="${priority}" flowable:formKey="settlement-break" flowable:dueDate="PT3M" />
+    <boundaryEvent id="cutoffRisk" name="Cutoff at risk" attachedToRef="resolve" cancelActivity="false">
+      <timerEventDefinition><timeDuration>PT3M</timeDuration></timerEventDefinition>
+    </boundaryEvent>
+    <sequenceFlow id="f_escalate" sourceRef="cutoffRisk" targetRef="escalate" />
+    <userTask id="escalate" name="Escalate: cutoff at risk" flowable:candidateGroups="OPS_SUPERVISOR" flowable:formKey="cutoff-escalation" flowable:priority="100" />
+    <sequenceFlow id="f9" sourceRef="escalate" targetRef="escalationEnd" />
+    <endEvent id="escalationEnd" name="Escalation handled" />
+
+    <sequenceFlow id="f10" sourceRef="resolve" targetRef="end" />
+    <endEvent id="end" name="Break resolved" />
+  </process>
+
+  <bpmndi:BPMNDiagram id="diagram_settlementException">
+    <bpmndi:BPMNPlane id="plane_settlementException" bpmnElement="settlementException">
+      <bpmndi:BPMNShape id="s_start" bpmnElement="start"><dc:Bounds x="160" y="262" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_match" bpmnElement="match"><dc:Bounds x="240" y="240" width="140" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_matchedGw" bpmnElement="matchedGw" isMarkerVisible="true"><dc:Bounds x="420" y="255" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_stpEnd" bpmnElement="stpEnd"><dc:Bounds x="520" y="82" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_route" bpmnElement="route"><dc:Bounds x="510" y="240" width="140" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_autoRepairGw" bpmnElement="autoRepairGw" isMarkerVisible="true"><dc:Bounds x="690" y="255" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_enrich" bpmnElement="enrich"><dc:Bounds x="780" y="120" width="140" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_rematch" bpmnElement="rematch"><dc:Bounds x="960" y="120" width="140" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_repairedGw" bpmnElement="repairedGw" isMarkerVisible="true"><dc:Bounds x="1140" y="135" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_repairedEnd" bpmnElement="repairedEnd"><dc:Bounds x="1240" y="142" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_aiSuggest" bpmnElement="aiSuggest"><dc:Bounds x="1230" y="240" width="140" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_aiTimeout" bpmnElement="aiTimeout"><dc:Bounds x="1340" y="302" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_aiFallback" bpmnElement="aiFallback"><dc:Bounds x="1230" y="380" width="140" height="60" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_aiMerge" bpmnElement="aiMerge" isMarkerVisible="true"><dc:Bounds x="1420" y="255" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_resolve" bpmnElement="resolve"><dc:Bounds x="1510" y="240" width="140" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_cutoffRisk" bpmnElement="cutoffRisk"><dc:Bounds x="1610" y="302" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_escalate" bpmnElement="escalate"><dc:Bounds x="1510" y="380" width="140" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_escalationEnd" bpmnElement="escalationEnd"><dc:Bounds x="1710" y="402" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_end" bpmnElement="end"><dc:Bounds x="1710" y="262" width="36" height="36" /></bpmndi:BPMNShape>
+
+      <bpmndi:BPMNEdge id="e_f1" bpmnElement="f1"><di:waypoint x="196" y="280" /><di:waypoint x="240" y="280" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_f2" bpmnElement="f2"><di:waypoint x="380" y="280" /><di:waypoint x="420" y="280" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_stp" bpmnElement="f_stp"><di:waypoint x="445" y="255" /><di:waypoint x="445" y="100" /><di:waypoint x="520" y="100" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_break" bpmnElement="f_break"><di:waypoint x="470" y="280" /><di:waypoint x="510" y="280" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_f3" bpmnElement="f3"><di:waypoint x="650" y="280" /><di:waypoint x="690" y="280" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_auto" bpmnElement="f_auto"><di:waypoint x="715" y="255" /><di:waypoint x="715" y="160" /><di:waypoint x="780" y="160" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_manual" bpmnElement="f_manual"><di:waypoint x="740" y="280" /><di:waypoint x="1230" y="280" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_f4" bpmnElement="f4"><di:waypoint x="920" y="160" /><di:waypoint x="960" y="160" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_f5" bpmnElement="f5"><di:waypoint x="1100" y="160" /><di:waypoint x="1140" y="160" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_repaired" bpmnElement="f_repaired"><di:waypoint x="1190" y="160" /><di:waypoint x="1240" y="160" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_not_repaired" bpmnElement="f_not_repaired"><di:waypoint x="1165" y="185" /><di:waypoint x="1165" y="260" /><di:waypoint x="1230" y="260" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_f6" bpmnElement="f6"><di:waypoint x="1370" y="280" /><di:waypoint x="1420" y="280" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_timeout" bpmnElement="f_timeout"><di:waypoint x="1358" y="338" /><di:waypoint x="1358" y="380" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_f7" bpmnElement="f7"><di:waypoint x="1370" y="410" /><di:waypoint x="1445" y="410" /><di:waypoint x="1445" y="305" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_f8" bpmnElement="f8"><di:waypoint x="1470" y="280" /><di:waypoint x="1510" y="280" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_escalate" bpmnElement="f_escalate"><di:waypoint x="1628" y="338" /><di:waypoint x="1628" y="380" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_f9" bpmnElement="f9"><di:waypoint x="1650" y="420" /><di:waypoint x="1710" y="420" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_f10" bpmnElement="f10"><di:waypoint x="1650" y="280" /><di:waypoint x="1710" y="280" /></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</definitions>

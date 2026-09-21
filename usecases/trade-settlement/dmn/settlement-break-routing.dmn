@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/" id="settlementBreakRoutingDefs" name="Settlement Break Routing" namespace="http://orchestration.platform/dmn">
+  <decision id="settlementBreakRouting" name="Settlement Break Routing">
+    <decisionTable id="settlementBreakRoutingTable" hitPolicy="FIRST">
+      <input id="s_in1" label="Break type">
+        <inputExpression id="s_ie1" typeRef="string"><text>matchStatus</text></inputExpression>
+      </input>
+      <input id="s_in2" label="Notional (USD)">
+        <inputExpression id="s_ie2" typeRef="number"><text>notional</text></inputExpression>
+      </input>
+      <input id="s_in3" label="Counterparty tier">
+        <inputExpression id="s_ie3" typeRef="string"><text>counterpartyTier</text></inputExpression>
+      </input>
+      <input id="s_in4" label="Hours to settlement cutoff">
+        <inputExpression id="s_ie4" typeRef="number"><text>hoursToCutoff</text></inputExpression>
+      </input>
+      <output id="s_out1" label="Ops queue" name="opsQueue" typeRef="string" />
+      <output id="s_out2" label="Priority (0-100)" name="priority" typeRef="number" />
+      <output id="s_out3" label="Try automatic repair" name="autoRepair" typeRef="boolean" />
+
+      <rule id="s_r1">
+        <description>Missing standing settlement instructions can usually be enriched from reference data</description>
+        <inputEntry id="s_r1i1"><text>"MISSING_SSI"</text></inputEntry>
+        <inputEntry id="s_r1i2"><text>-</text></inputEntry>
+        <inputEntry id="s_r1i3"><text>-</text></inputEntry>
+        <inputEntry id="s_r1i4"><text>-</text></inputEntry>
+        <outputEntry id="s_r1o1"><text>"OPS_SSI"</text></outputEntry>
+        <outputEntry id="s_r1o2"><text>60</text></outputEntry>
+        <outputEntry id="s_r1o3"><text>true</text></outputEntry>
+      </rule>
+      <rule id="s_r2">
+        <description>Anything else close to cutoff is urgent</description>
+        <inputEntry id="s_r2i1"><text>-</text></inputEntry>
+        <inputEntry id="s_r2i2"><text>-</text></inputEntry>
+        <inputEntry id="s_r2i3"><text>-</text></inputEntry>
+        <inputEntry id="s_r2i4"><text>&lt; 2</text></inputEntry>
+        <outputEntry id="s_r2o1"><text>"OPS_SETTLEMENTS"</text></outputEntry>
+        <outputEntry id="s_r2o2"><text>95</text></outputEntry>
+        <outputEntry id="s_r2o3"><text>false</text></outputEntry>
+      </rule>
+      <rule id="s_r3">
+        <inputEntry id="s_r3i1"><text>"UNKNOWN_COUNTERPARTY"</text></inputEntry>
+        <inputEntry id="s_r3i2"><text>-</text></inputEntry>
+        <inputEntry id="s_r3i3"><text>-</text></inputEntry>
+        <inputEntry id="s_r3i4"><text>-</text></inputEntry>
+        <outputEntry id="s_r3o1"><text>"OPS_CLIENT_SERVICE"</text></outputEntry>
+        <outputEntry id="s_r3o2"><text>70</text></outputEntry>
+        <outputEntry id="s_r3o3"><text>false</text></outputEntry>
+      </rule>
+      <rule id="s_r4">
+        <description>Large economic mismatches go straight to the senior desk</description>
+        <inputEntry id="s_r4i1"><text>"AMOUNT_MISMATCH"</text></inputEntry>
+        <inputEntry id="s_r4i2"><text>&gt;= 50000000</text></inputEntry>
+        <inputEntry id="s_r4i3"><text>-</text></inputEntry>
+        <inputEntry id="s_r4i4"><text>-</text></inputEntry>
+        <outputEntry id="s_r4o1"><text>"OPS_SETTLEMENTS"</text></outputEntry>
+        <outputEntry id="s_r4o2"><text>90</text></outputEntry>
+        <outputEntry id="s_r4o3"><text>false</text></outputEntry>
+      </rule>
+      <rule id="s_r5">
+        <inputEntry id="s_r5i1"><text>"AMOUNT_MISMATCH"</text></inputEntry>
+        <inputEntry id="s_r5i2"><text>-</text></inputEntry>
+        <inputEntry id="s_r5i3"><text>-</text></inputEntry>
+        <inputEntry id="s_r5i4"><text>-</text></inputEntry>
+        <outputEntry id="s_r5o1"><text>"OPS_SETTLEMENTS"</text></outputEntry>
+        <outputEntry id="s_r5o2"><text>60</text></outputEntry>
+        <outputEntry id="s_r5o3"><text>false</text></outputEntry>
+      </rule>
+      <rule id="s_r6">
+        <description>Tier 1 counterparties routinely confirm late; low priority unless cutoff is near</description>
+        <inputEntry id="s_r6i1"><text>"UNMATCHED"</text></inputEntry>
+        <inputEntry id="s_r6i2"><text>-</text></inputEntry>
+        <inputEntry id="s_r6i3"><text>"TIER_1"</text></inputEntry>
+        <inputEntry id="s_r6i4"><text>-</text></inputEntry>
+        <outputEntry id="s_r6o1"><text>"OPS_SETTLEMENTS"</text></outputEntry>
+        <outputEntry id="s_r6o2"><text>40</text></outputEntry>
+        <outputEntry id="s_r6o3"><text>false</text></outputEntry>
+      </rule>
+      <rule id="s_r7">
+        <inputEntry id="s_r7i1"><text>"UNMATCHED"</text></inputEntry>
+        <inputEntry id="s_r7i2"><text>-</text></inputEntry>
+        <inputEntry id="s_r7i3"><text>"TIER_2","TIER_3"</text></inputEntry>
+        <inputEntry id="s_r7i4"><text>-</text></inputEntry>
+        <outputEntry id="s_r7o1"><text>"OPS_SETTLEMENTS"</text></outputEntry>
+        <outputEntry id="s_r7o2"><text>70</text></outputEntry>
+        <outputEntry id="s_r7o3"><text>false</text></outputEntry>
+      </rule>
+      <rule id="s_r8">
+        <inputEntry id="s_r8i1"><text>-</text></inputEntry>
+        <inputEntry id="s_r8i2"><text>-</text></inputEntry>
+        <inputEntry id="s_r8i3"><text>-</text></inputEntry>
+        <inputEntry id="s_r8i4"><text>-</text></inputEntry>
+        <outputEntry id="s_r8o1"><text>"OPS_SETTLEMENTS"</text></outputEntry>
+        <outputEntry id="s_r8o2"><text>50</text></outputEntry>
+        <outputEntry id="s_r8o3"><text>false</text></outputEntry>
+      </rule>
+    </decisionTable>
+  </decision>
+</definitions>
