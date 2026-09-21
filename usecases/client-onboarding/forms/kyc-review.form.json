@@ -1,0 +1,64 @@
+{
+  "key": "kyc-review",
+  "title": "KYC analyst review",
+  "context": [
+    "caseReference",
+    "legalName",
+    "entityType",
+    "countryOfIncorporation",
+    "countryRiskBand",
+    "riskRating",
+    "eddRequired",
+    "sanctionsHit",
+    "sanctionsMatches",
+    "pepHit",
+    "pepDetails",
+    "adverseMediaScore",
+    "adverseMediaHeadlines",
+    "docConfidence",
+    "docReviewSummary",
+    "missingDocuments",
+    "additionalInformation"
+  ],
+  "schema": {
+    "type": "object",
+    "required": [
+      "kycDecision"
+    ],
+    "properties": {
+      "kycDecision": {
+        "type": "string",
+        "title": "Decision",
+        "oneOf": [
+          {
+            "const": "APPROVE",
+            "title": "Approve"
+          },
+          {
+            "const": "REQUEST_INFO",
+            "title": "Request more information"
+          },
+          {
+            "const": "REJECT",
+            "title": "Reject"
+          }
+        ]
+      },
+      "reviewComments": {
+        "type": "string",
+        "title": "Comments"
+      }
+    }
+  },
+  "uiSchema": {
+    "kycDecision": {
+      "ui:widget": "radio"
+    },
+    "reviewComments": {
+      "ui:widget": "textarea",
+      "ui:options": {
+        "rows": 3
+      }
+    }
+  }
+}

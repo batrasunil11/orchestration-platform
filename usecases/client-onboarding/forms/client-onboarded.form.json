@@ -1,0 +1,26 @@
+{
+  "key": "client-onboarded",
+  "title": "Client set up",
+  "context": [
+    "caseReference",
+    "legalName",
+    "clientId",
+    "limitId",
+    "approvedLimit",
+    "riskRating"
+  ],
+  "schema": {
+    "type": "object",
+    "required": [
+      "welcomeSent"
+    ],
+    "properties": {
+      "welcomeSent": {
+        "type": "boolean",
+        "title": "Welcome pack sent to client",
+        "default": true
+      }
+    }
+  },
+  "uiSchema": {}
+}

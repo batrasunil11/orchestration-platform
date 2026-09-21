@@ -8,7 +8,7 @@
 
   <process id="creditApproval" name="Credit Approval Routing" isExecutable="true">
 
-    <startEvent id="start" name="Credit request received" />
+    <startEvent id="start" name="Credit request received" flowable:formKey="credit-request" />
     <sequenceFlow id="f1" sourceRef="start" targetRef="determineAuthority" />
 
     <!-- Routing lives in the approvalAuthority decision table, not in the diagram -->
@@ -22,7 +22,7 @@
     <sequenceFlow id="f2" sourceRef="determineAuthority" targetRef="approve" />
 
     <userTask id="approve" name="Review and approve credit request"
-              flowable:candidateGroups="${approverLevel}" />
+              flowable:candidateGroups="${approverLevel}" flowable:formKey="credit-approval" flowable:dueDate="PT2M" />
     <sequenceFlow id="f3" sourceRef="approve" targetRef="end" />
 
     <endEvent id="end" name="Decision recorded" />

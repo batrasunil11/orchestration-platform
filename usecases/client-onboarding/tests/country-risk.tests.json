@@ -1,0 +1,6 @@
+[
+  { "name": "Canada is low risk", "inputs": { "countryOfIncorporation": "CA" }, "expected": { "countryRiskBand": "LOW" } },
+  { "name": "Cayman Islands is medium risk", "inputs": { "countryOfIncorporation": "KY" }, "expected": { "countryRiskBand": "MEDIUM" } },
+  { "name": "Iran is high risk", "inputs": { "countryOfIncorporation": "IR" }, "expected": { "countryRiskBand": "HIGH" } },
+  { "name": "Unknown code falls through to low", "inputs": { "countryOfIncorporation": "ZZ" }, "expected": { "countryRiskBand": "LOW" } }
+]

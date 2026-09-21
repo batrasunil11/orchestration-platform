@@ -1,0 +1,179 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
+             xmlns:flowable="http://flowable.org/bpmn"
+             xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+             xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+             xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+             targetNamespace="http://orchestration.platform/bpmn">
+
+  <!--
+    Reusable KYC review. Expects: legalName, countryOfIncorporation, entityType, principalOwner,
+    expectedAnnualVolume, documentsProvided. Produces: riskRating, reviewLevel, eddRequired, kycDecision.
+    Demo SLAs are minutes so escalation can be seen; production would use hours (PT4H).
+  -->
+  <process id="kycReview" name="KYC Review" isExecutable="true">
+
+    <startEvent id="start" name="KYC requested" />
+    <sequenceFlow id="f_start" sourceRef="start" targetRef="fork" />
+
+    <parallelGateway id="fork" name="Run checks in parallel" />
+    <sequenceFlow id="f_fork_sanctions" sourceRef="fork" targetRef="sanctions" />
+    <sequenceFlow id="f_fork_pep" sourceRef="fork" targetRef="pep" />
+    <sequenceFlow id="f_fork_media" sourceRef="fork" targetRef="adverseMedia" />
+    <sequenceFlow id="f_fork_ai" sourceRef="fork" targetRef="aiReview" />
+
+    <!-- System connectors: each calls an external system over REST and writes result variables -->
+    <serviceTask id="sanctions" name="Sanctions screening" flowable:delegateExpression="${sanctionsScreeningConnector}" />
+    <serviceTask id="pep" name="PEP check" flowable:delegateExpression="${pepCheckConnector}" />
+    <serviceTask id="adverseMedia" name="Adverse media search" flowable:delegateExpression="${adverseMediaConnector}" />
+
+    <!-- AI agent picks this up as an external worker; if it does not answer in time we fall back to a human -->
+    <serviceTask id="aiReview" name="AI document review" flowable:type="external-worker" flowable:topic="ai-document-review" />
+    <boundaryEvent id="aiTimeout" name="No answer in time" attachedToRef="aiReview" cancelActivity="true">
+      <timerEventDefinition>
+        <timeDuration>PT90S</timeDuration>
+      </timerEventDefinition>
+    </boundaryEvent>
+    <serviceTask id="aiFallback" name="Flag for manual document review"
+                 flowable:expression="${execution.setVariable('docReviewSummary', 'AI review unavailable; documents need manual review')}">
+      <extensionElements>
+        <flowable:executionListener event="start" expression="${execution.setVariable('docConfidence', 0.0)}" />
+      </extensionElements>
+    </serviceTask>
+    <exclusiveGateway id="aiMerge" />
+
+    <sequenceFlow id="f_ai_merge" sourceRef="aiReview" targetRef="aiMerge" />
+    <sequenceFlow id="f_timeout_fallback" sourceRef="aiTimeout" targetRef="aiFallback" />
+    <sequenceFlow id="f_fallback_merge" sourceRef="aiFallback" targetRef="aiMerge" />
+
+    <parallelGateway id="join" name="All checks done" />
+    <sequenceFlow id="f_sanctions_join" sourceRef="sanctions" targetRef="join" />
+    <sequenceFlow id="f_pep_join" sourceRef="pep" targetRef="join" />
+    <sequenceFlow id="f_media_join" sourceRef="adverseMedia" targetRef="join" />
+    <sequenceFlow id="f_aimerge_join" sourceRef="aiMerge" targetRef="join" />
+    <sequenceFlow id="f_join_country" sourceRef="join" targetRef="countryRisk" />
+
+    <!-- Rules tables: analysts own these -->
+    <serviceTask id="countryRisk" name="Country risk band" flowable:type="dmn">
+      <extensionElements>
+        <flowable:field name="decisionTableReferenceKey"><flowable:string><![CDATA[countryRisk]]></flowable:string></flowable:field>
+      </extensionElements>
+    </serviceTask>
+    <sequenceFlow id="f_country_rating" sourceRef="countryRisk" targetRef="riskRating" />
+
+    <serviceTask id="riskRating" name="KYC risk rating" flowable:type="dmn">
+      <extensionElements>
+        <flowable:field name="decisionTableReferenceKey"><flowable:string><![CDATA[kycRiskRating]]></flowable:string></flowable:field>
+      </extensionElements>
+    </serviceTask>
+    <sequenceFlow id="f_rating_gw" sourceRef="riskRating" targetRef="reviewLevelGw" />
+
+    <exclusiveGateway id="reviewLevelGw" name="Review level?" default="f_to_analyst" />
+    <sequenceFlow id="f_to_auto" name="Auto" sourceRef="reviewLevelGw" targetRef="autoApprove">
+      <conditionExpression xsi:type="tFormalExpression" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">${reviewLevel == 'AUTO'}</conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="f_to_analyst" name="Human review" sourceRef="reviewLevelGw" targetRef="analystReview" />
+
+    <serviceTask id="autoApprove" name="Approve automatically"
+                 flowable:expression="${execution.setVariable('kycDecision', 'APPROVE')}">
+      <extensionElements>
+        <flowable:executionListener event="start" expression="${execution.setVariable('reviewComments', 'Auto-approved: all checks clear')}" />
+      </extensionElements>
+    </serviceTask>
+    <sequenceFlow id="f_auto_merge" sourceRef="autoApprove" targetRef="decisionMerge" />
+
+    <userTask id="analystReview" name="KYC analyst review" flowable:candidateGroups="KYC_ANALYST"
+              flowable:formKey="kyc-review" flowable:dueDate="PT2M" flowable:priority="${riskRating == 'HIGH' ? 80 : 50}" />
+    <boundaryEvent id="reviewOverdue" name="Overdue" attachedToRef="analystReview" cancelActivity="false">
+      <timerEventDefinition>
+        <timeDuration>PT2M</timeDuration>
+      </timerEventDefinition>
+    </boundaryEvent>
+    <sequenceFlow id="f_overdue_chase" sourceRef="reviewOverdue" targetRef="chaseOverdue" />
+    <userTask id="chaseOverdue" name="Chase overdue KYC review" flowable:candidateGroups="KYC_SENIOR" flowable:formKey="chase-overdue" flowable:priority="90" />
+    <sequenceFlow id="f_chase_end" sourceRef="chaseOverdue" targetRef="escalationEnd" />
+    <endEvent id="escalationEnd" name="Escalation handled" />
+
+    <sequenceFlow id="f_analyst_gw" sourceRef="analystReview" targetRef="afterAnalystGw" />
+    <exclusiveGateway id="afterAnalystGw" name="Analyst decision?" default="f_analyst_final" />
+    <sequenceFlow id="f_need_senior" name="Senior sign-off needed" sourceRef="afterAnalystGw" targetRef="seniorReview">
+      <conditionExpression xsi:type="tFormalExpression" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">${reviewLevel == 'SENIOR' &amp;&amp; kycDecision == 'APPROVE'}</conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="f_need_info" name="More information" sourceRef="afterAnalystGw" targetRef="moreInfo">
+      <conditionExpression xsi:type="tFormalExpression" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">${kycDecision == 'REQUEST_INFO'}</conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="f_analyst_final" sourceRef="afterAnalystGw" targetRef="decisionMerge" />
+
+    <userTask id="moreInfo" name="Provide additional information" flowable:candidateGroups="RELATIONSHIP_MANAGER" flowable:formKey="more-information" />
+    <sequenceFlow id="f_info_back" sourceRef="moreInfo" targetRef="analystReview" />
+
+    <!-- Four-eyes: a second, senior reviewer confirms high-risk approvals -->
+    <userTask id="seniorReview" name="Senior KYC approval" flowable:candidateGroups="KYC_SENIOR"
+              flowable:formKey="senior-review" flowable:dueDate="PT2M" flowable:priority="80" />
+    <sequenceFlow id="f_senior_apply" sourceRef="seniorReview" targetRef="applySenior" />
+    <serviceTask id="applySenior" name="Record final decision" flowable:expression="${execution.setVariable('kycDecision', seniorDecision)}" />
+    <sequenceFlow id="f_apply_merge" sourceRef="applySenior" targetRef="decisionMerge" />
+
+    <exclusiveGateway id="decisionMerge" />
+    <sequenceFlow id="f_merge_end" sourceRef="decisionMerge" targetRef="end" />
+    <endEvent id="end" name="KYC decided" />
+  </process>
+
+  <bpmndi:BPMNDiagram id="diagram_kycReview">
+    <bpmndi:BPMNPlane id="plane_kycReview" bpmnElement="kycReview">
+      <bpmndi:BPMNShape id="s_start" bpmnElement="start"><dc:Bounds x="160" y="262" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_fork" bpmnElement="fork"><dc:Bounds x="240" y="255" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_sanctions" bpmnElement="sanctions"><dc:Bounds x="340" y="60" width="140" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_pep" bpmnElement="pep"><dc:Bounds x="340" y="160" width="140" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_media" bpmnElement="adverseMedia"><dc:Bounds x="340" y="260" width="140" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_ai" bpmnElement="aiReview"><dc:Bounds x="340" y="380" width="140" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_aiTimeout" bpmnElement="aiTimeout"><dc:Bounds x="450" y="442" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_aiFallback" bpmnElement="aiFallback"><dc:Bounds x="530" y="500" width="140" height="60" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_aiMerge" bpmnElement="aiMerge" isMarkerVisible="true"><dc:Bounds x="730" y="395" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_join" bpmnElement="join"><dc:Bounds x="830" y="255" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_country" bpmnElement="countryRisk"><dc:Bounds x="930" y="240" width="140" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_rating" bpmnElement="riskRating"><dc:Bounds x="1110" y="240" width="140" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_reviewLevelGw" bpmnElement="reviewLevelGw" isMarkerVisible="true"><dc:Bounds x="1290" y="255" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_autoApprove" bpmnElement="autoApprove"><dc:Bounds x="1380" y="120" width="140" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_analystReview" bpmnElement="analystReview"><dc:Bounds x="1380" y="240" width="140" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_reviewOverdue" bpmnElement="reviewOverdue"><dc:Bounds x="1480" y="302" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_chaseOverdue" bpmnElement="chaseOverdue"><dc:Bounds x="1380" y="380" width="140" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_escalationEnd" bpmnElement="escalationEnd"><dc:Bounds x="1570" y="402" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_afterAnalystGw" bpmnElement="afterAnalystGw" isMarkerVisible="true"><dc:Bounds x="1570" y="255" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_moreInfo" bpmnElement="moreInfo"><dc:Bounds x="1570" y="500" width="140" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_seniorReview" bpmnElement="seniorReview"><dc:Bounds x="1660" y="240" width="140" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_applySenior" bpmnElement="applySenior"><dc:Bounds x="1840" y="240" width="140" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_decisionMerge" bpmnElement="decisionMerge" isMarkerVisible="true"><dc:Bounds x="2020" y="255" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_end" bpmnElement="end"><dc:Bounds x="2120" y="262" width="36" height="36" /></bpmndi:BPMNShape>
+
+      <bpmndi:BPMNEdge id="e_start" bpmnElement="f_start"><di:waypoint x="196" y="280" /><di:waypoint x="240" y="280" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_fork_sanctions" bpmnElement="f_fork_sanctions"><di:waypoint x="265" y="255" /><di:waypoint x="265" y="100" /><di:waypoint x="340" y="100" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_fork_pep" bpmnElement="f_fork_pep"><di:waypoint x="265" y="255" /><di:waypoint x="265" y="200" /><di:waypoint x="340" y="200" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_fork_media" bpmnElement="f_fork_media"><di:waypoint x="265" y="305" /><di:waypoint x="265" y="300" /><di:waypoint x="340" y="300" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_fork_ai" bpmnElement="f_fork_ai"><di:waypoint x="265" y="305" /><di:waypoint x="265" y="420" /><di:waypoint x="340" y="420" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_ai_merge" bpmnElement="f_ai_merge"><di:waypoint x="480" y="420" /><di:waypoint x="730" y="420" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_timeout_fallback" bpmnElement="f_timeout_fallback"><di:waypoint x="468" y="478" /><di:waypoint x="468" y="530" /><di:waypoint x="530" y="530" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_fallback_merge" bpmnElement="f_fallback_merge"><di:waypoint x="670" y="530" /><di:waypoint x="755" y="530" /><di:waypoint x="755" y="445" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_sanctions_join" bpmnElement="f_sanctions_join"><di:waypoint x="480" y="100" /><di:waypoint x="855" y="100" /><di:waypoint x="855" y="255" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_pep_join" bpmnElement="f_pep_join"><di:waypoint x="480" y="200" /><di:waypoint x="800" y="200" /><di:waypoint x="800" y="280" /><di:waypoint x="830" y="280" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_media_join" bpmnElement="f_media_join"><di:waypoint x="480" y="300" /><di:waypoint x="800" y="300" /><di:waypoint x="800" y="280" /><di:waypoint x="830" y="280" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_aimerge_join" bpmnElement="f_aimerge_join"><di:waypoint x="780" y="420" /><di:waypoint x="855" y="420" /><di:waypoint x="855" y="305" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_join_country" bpmnElement="f_join_country"><di:waypoint x="880" y="280" /><di:waypoint x="930" y="280" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_country_rating" bpmnElement="f_country_rating"><di:waypoint x="1070" y="280" /><di:waypoint x="1110" y="280" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_rating_gw" bpmnElement="f_rating_gw"><di:waypoint x="1250" y="280" /><di:waypoint x="1290" y="280" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_to_auto" bpmnElement="f_to_auto"><di:waypoint x="1315" y="255" /><di:waypoint x="1315" y="160" /><di:waypoint x="1380" y="160" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_to_analyst" bpmnElement="f_to_analyst"><di:waypoint x="1340" y="280" /><di:waypoint x="1380" y="280" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_auto_merge" bpmnElement="f_auto_merge"><di:waypoint x="1520" y="160" /><di:waypoint x="2045" y="160" /><di:waypoint x="2045" y="255" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_overdue_chase" bpmnElement="f_overdue_chase"><di:waypoint x="1498" y="338" /><di:waypoint x="1498" y="380" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_chase_end" bpmnElement="f_chase_end"><di:waypoint x="1520" y="420" /><di:waypoint x="1570" y="420" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_analyst_gw" bpmnElement="f_analyst_gw"><di:waypoint x="1520" y="280" /><di:waypoint x="1570" y="280" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_need_senior" bpmnElement="f_need_senior"><di:waypoint x="1620" y="280" /><di:waypoint x="1660" y="280" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_need_info" bpmnElement="f_need_info"><di:waypoint x="1595" y="305" /><di:waypoint x="1595" y="500" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_analyst_final" bpmnElement="f_analyst_final"><di:waypoint x="1595" y="255" /><di:waypoint x="1595" y="210" /><di:waypoint x="2045" y="210" /><di:waypoint x="2045" y="255" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_info_back" bpmnElement="f_info_back"><di:waypoint x="1570" y="540" /><di:waypoint x="1450" y="540" /><di:waypoint x="1450" y="320" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_senior_apply" bpmnElement="f_senior_apply"><di:waypoint x="1800" y="280" /><di:waypoint x="1840" y="280" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_apply_merge" bpmnElement="f_apply_merge"><di:waypoint x="1980" y="280" /><di:waypoint x="2020" y="280" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_merge_end" bpmnElement="f_merge_end"><di:waypoint x="2070" y="280" /><di:waypoint x="2120" y="280" /></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</definitions>

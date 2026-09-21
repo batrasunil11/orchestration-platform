@@ -1,0 +1,49 @@
+{
+  "key": "credit-approval",
+  "title": "Credit request approval",
+  "context": [
+    "borrower",
+    "facilityType",
+    "exposureAmount",
+    "internalRating",
+    "approverLevel",
+    "requiresCommittee"
+  ],
+  "schema": {
+    "type": "object",
+    "required": [
+      "creditDecision"
+    ],
+    "properties": {
+      "creditDecision": {
+        "type": "string",
+        "title": "Decision",
+        "oneOf": [
+          {
+            "const": "APPROVE",
+            "title": "Approve"
+          },
+          {
+            "const": "DECLINE",
+            "title": "Decline"
+          }
+        ]
+      },
+      "conditions": {
+        "type": "string",
+        "title": "Conditions / covenants"
+      }
+    }
+  },
+  "uiSchema": {
+    "creditDecision": {
+      "ui:widget": "radio"
+    },
+    "conditions": {
+      "ui:widget": "textarea",
+      "ui:options": {
+        "rows": 3
+      }
+    }
+  }
+}

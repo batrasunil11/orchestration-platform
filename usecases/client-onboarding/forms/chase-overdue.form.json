@@ -1,0 +1,23 @@
+{
+  "key": "chase-overdue",
+  "title": "KYC review overdue",
+  "context": [
+    "caseReference",
+    "legalName",
+    "riskRating"
+  ],
+  "schema": {
+    "type": "object",
+    "properties": {
+      "escalationNote": {
+        "type": "string",
+        "title": "Action taken"
+      }
+    }
+  },
+  "uiSchema": {
+    "escalationNote": {
+      "ui:widget": "textarea"
+    }
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "key": "onboarding-declined",
+  "title": "Onboarding declined",
+  "context": [
+    "caseReference",
+    "legalName",
+    "riskRating",
+    "kycDecision",
+    "reviewComments"
+  ],
+  "schema": {
+    "type": "object",
+    "required": [
+      "clientInformed"
+    ],
+    "properties": {
+      "clientInformed": {
+        "type": "boolean",
+        "title": "Relationship manager has informed the client",
+        "default": false
+      }
+    }
+  },
+  "uiSchema": {}
+}

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/" id="countryRiskDefs" name="Country Risk" namespace="http://orchestration.platform/dmn">
+  <!-- Illustrative bands for the demo only; not a compliance list. -->
+  <decision id="countryRisk" name="Country Risk">
+    <decisionTable id="countryRiskTable" hitPolicy="FIRST">
+      <input id="cr_in1" label="Country of incorporation">
+        <inputExpression id="cr_ie1" typeRef="string">
+          <text>countryOfIncorporation</text>
+        </inputExpression>
+      </input>
+      <output id="cr_out1" label="Country risk band" name="countryRiskBand" typeRef="string" />
+      <rule id="cr_r1">
+        <inputEntry id="cr_r1i1"><text>"IR","KP","SY","CU","MM"</text></inputEntry>
+        <outputEntry id="cr_r1o1"><text>"HIGH"</text></outputEntry>
+      </rule>
+      <rule id="cr_r2">
+        <inputEntry id="cr_r2i1"><text>"KY","VG","PA","BS","TR","NG","PK","VE","LB"</text></inputEntry>
+        <outputEntry id="cr_r2o1"><text>"MEDIUM"</text></outputEntry>
+      </rule>
+      <rule id="cr_r3">
+        <inputEntry id="cr_r3i1"><text>-</text></inputEntry>
+        <outputEntry id="cr_r3o1"><text>"LOW"</text></outputEntry>
+      </rule>
+    </decisionTable>
+  </decision>
+</definitions>

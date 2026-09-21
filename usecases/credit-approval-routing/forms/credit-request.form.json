@@ -1,0 +1,53 @@
+{
+  "key": "credit-request",
+  "title": "New credit request",
+  "processKey": "creditApproval",
+  "context": [],
+  "schema": {
+    "type": "object",
+    "required": [
+      "borrower",
+      "exposureAmount",
+      "internalRating"
+    ],
+    "properties": {
+      "borrower": {
+        "type": "string",
+        "title": "Borrower",
+        "default": "Acme Energy Corp"
+      },
+      "exposureAmount": {
+        "type": "number",
+        "title": "Exposure amount (USD)",
+        "minimum": 0,
+        "default": 20000000
+      },
+      "internalRating": {
+        "type": "string",
+        "title": "Internal rating",
+        "enum": [
+          "AAA",
+          "AA",
+          "A",
+          "BBB",
+          "BB",
+          "B",
+          "CCC"
+        ],
+        "default": "A"
+      },
+      "facilityType": {
+        "type": "string",
+        "title": "Facility",
+        "enum": [
+          "Revolving credit",
+          "Term loan",
+          "Derivatives line",
+          "Trade finance"
+        ],
+        "default": "Revolving credit"
+      }
+    }
+  },
+  "uiSchema": {}
+}

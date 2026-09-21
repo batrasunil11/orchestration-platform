@@ -1,0 +1,53 @@
+{
+  "key": "senior-review",
+  "title": "Senior KYC approval (four-eyes)",
+  "context": [
+    "caseReference",
+    "legalName",
+    "riskRating",
+    "eddRequired",
+    "sanctionsMatches",
+    "pepDetails",
+    "adverseMediaHeadlines",
+    "docReviewSummary",
+    "kycDecision",
+    "reviewComments"
+  ],
+  "schema": {
+    "type": "object",
+    "required": [
+      "seniorDecision"
+    ],
+    "properties": {
+      "seniorDecision": {
+        "type": "string",
+        "title": "Final decision",
+        "oneOf": [
+          {
+            "const": "APPROVE",
+            "title": "Confirm approval"
+          },
+          {
+            "const": "REJECT",
+            "title": "Overrule and reject"
+          }
+        ]
+      },
+      "seniorComments": {
+        "type": "string",
+        "title": "Comments"
+      }
+    }
+  },
+  "uiSchema": {
+    "seniorDecision": {
+      "ui:widget": "radio"
+    },
+    "seniorComments": {
+      "ui:widget": "textarea",
+      "ui:options": {
+        "rows": 3
+      }
+    }
+  }
+}

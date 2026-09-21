@@ -1,0 +1,29 @@
+{
+  "key": "more-information",
+  "title": "Additional information requested",
+  "context": [
+    "caseReference",
+    "legalName",
+    "reviewComments"
+  ],
+  "schema": {
+    "type": "object",
+    "required": [
+      "additionalInformation"
+    ],
+    "properties": {
+      "additionalInformation": {
+        "type": "string",
+        "title": "Information / documents supplied"
+      }
+    }
+  },
+  "uiSchema": {
+    "additionalInformation": {
+      "ui:widget": "textarea",
+      "ui:options": {
+        "rows": 4
+      }
+    }
+  }
+}

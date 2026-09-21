@@ -1,0 +1,250 @@
+{
+  "key": "onboarding-request",
+  "title": "New corporate client",
+  "processKey": "clientOnboarding",
+  "context": [],
+  "schema": {
+    "type": "object",
+    "required": [
+      "legalName",
+      "countryOfIncorporation",
+      "entityType",
+      "principalOwner",
+      "expectedAnnualVolume"
+    ],
+    "properties": {
+      "legalName": {
+        "type": "string",
+        "title": "Legal name",
+        "minLength": 2
+      },
+      "countryOfIncorporation": {
+        "type": "string",
+        "title": "Country of incorporation",
+        "oneOf": [
+          {
+            "const": "CA",
+            "title": "Canada"
+          },
+          {
+            "const": "US",
+            "title": "United States"
+          },
+          {
+            "const": "GB",
+            "title": "United Kingdom"
+          },
+          {
+            "const": "DE",
+            "title": "Germany"
+          },
+          {
+            "const": "FR",
+            "title": "France"
+          },
+          {
+            "const": "JP",
+            "title": "Japan"
+          },
+          {
+            "const": "AU",
+            "title": "Australia"
+          },
+          {
+            "const": "SG",
+            "title": "Singapore"
+          },
+          {
+            "const": "KY",
+            "title": "Cayman Islands"
+          },
+          {
+            "const": "VG",
+            "title": "British Virgin Islands"
+          },
+          {
+            "const": "PA",
+            "title": "Panama"
+          },
+          {
+            "const": "BS",
+            "title": "Bahamas"
+          },
+          {
+            "const": "TR",
+            "title": "Turkey"
+          },
+          {
+            "const": "NG",
+            "title": "Nigeria"
+          },
+          {
+            "const": "PK",
+            "title": "Pakistan"
+          },
+          {
+            "const": "VE",
+            "title": "Venezuela"
+          },
+          {
+            "const": "LB",
+            "title": "Lebanon"
+          },
+          {
+            "const": "IR",
+            "title": "Iran"
+          },
+          {
+            "const": "KP",
+            "title": "North Korea"
+          },
+          {
+            "const": "SY",
+            "title": "Syria"
+          },
+          {
+            "const": "CU",
+            "title": "Cuba"
+          },
+          {
+            "const": "MM",
+            "title": "Myanmar"
+          }
+        ],
+        "default": "CA"
+      },
+      "entityType": {
+        "type": "string",
+        "title": "Entity type",
+        "oneOf": [
+          {
+            "const": "CORPORATE",
+            "title": "Corporate"
+          },
+          {
+            "const": "FINANCIAL_INSTITUTION",
+            "title": "Financial institution"
+          },
+          {
+            "const": "FUND",
+            "title": "Fund"
+          },
+          {
+            "const": "SPV",
+            "title": "Special purpose vehicle"
+          },
+          {
+            "const": "TRUST",
+            "title": "Trust"
+          },
+          {
+            "const": "SOVEREIGN",
+            "title": "Sovereign / public body"
+          }
+        ],
+        "default": "CORPORATE"
+      },
+      "lei": {
+        "type": "string",
+        "title": "LEI (optional)",
+        "pattern": "^$|^[A-Z0-9]{20}$"
+      },
+      "principalOwner": {
+        "type": "string",
+        "title": "Principal owner / key controller"
+      },
+      "expectedAnnualVolume": {
+        "type": "number",
+        "title": "Expected annual volume (USD)",
+        "minimum": 0,
+        "default": 25000000
+      },
+      "products": {
+        "type": "array",
+        "title": "Products requested",
+        "uniqueItems": true,
+        "items": {
+          "type": "string",
+          "oneOf": [
+            {
+              "const": "FX",
+              "title": "FX"
+            },
+            {
+              "const": "RATES",
+              "title": "Rates"
+            },
+            {
+              "const": "CREDIT",
+              "title": "Credit"
+            },
+            {
+              "const": "EQUITIES",
+              "title": "Equities"
+            },
+            {
+              "const": "COMMODITIES",
+              "title": "Commodities"
+            }
+          ]
+        },
+        "default": [
+          "FX",
+          "RATES"
+        ]
+      },
+      "documentsProvided": {
+        "type": "array",
+        "title": "Documents provided",
+        "uniqueItems": true,
+        "items": {
+          "type": "string",
+          "oneOf": [
+            {
+              "const": "CERTIFICATE_OF_INCORPORATION",
+              "title": "Certificate of incorporation"
+            },
+            {
+              "const": "REGISTER_OF_DIRECTORS",
+              "title": "Register of directors"
+            },
+            {
+              "const": "OWNERSHIP_CHART",
+              "title": "Ownership chart (UBOs)"
+            },
+            {
+              "const": "FINANCIAL_STATEMENTS",
+              "title": "Audited financial statements"
+            },
+            {
+              "const": "TAX_FORM",
+              "title": "Tax form (W-8BEN-E / CRS)"
+            },
+            {
+              "const": "BOARD_RESOLUTION",
+              "title": "Board resolution"
+            }
+          ]
+        },
+        "default": [
+          "CERTIFICATE_OF_INCORPORATION",
+          "REGISTER_OF_DIRECTORS",
+          "OWNERSHIP_CHART",
+          "FINANCIAL_STATEMENTS",
+          "TAX_FORM"
+        ]
+      }
+    }
+  },
+  "uiSchema": {
+    "products": {
+      "ui:widget": "checkboxes"
+    },
+    "documentsProvided": {
+      "ui:widget": "checkboxes"
+    },
+    "lei": {
+      "ui:help": "20-character Legal Entity Identifier"
+    }
+  }
+}
