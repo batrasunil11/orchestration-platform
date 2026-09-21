@@ -9,16 +9,14 @@ import 'dmn-js/dist/assets/dmn-js-decision-table-controls.css';
 import 'dmn-js/dist/assets/dmn-js-literal-expression.css';
 import 'dmn-js/dist/assets/dmn-font/css/dmn-embedded.css';
 import { EditorFrame } from './EditorFrame';
-import { deployDecision, latestSource, testDecision, type DecisionTestCase, type DecisionTestResult } from '../api/models';
-import approvalAuthorityXml from '../../../usecases/credit-approval-routing/dmn/approval-authority.dmn?raw';
-import approvalAuthorityCases from '../../../usecases/credit-approval-routing/tests/approval-authority.tests.json';
-
-const DECISION_KEY = 'approvalAuthority';
-const FILE_NAME = 'approval-authority.dmn';
+import { ModelPicker } from './ModelPicker';
+import { deployDecision, latestSource, testDecision, type DecisionTestResult } from '../api/models';
+import { ALL_DECISIONS, type DecisionModel } from '../usecases/catalog';
 
 export function RulesEditor() {
   const container = useRef<HTMLDivElement>(null);
   const modeler = useRef<DmnModeler | null>(null);
+  const [model, setModel] = useState<DecisionModel>(ALL_DECISIONS[0]);
   const [results, setResults] = useState<DecisionTestResult[] | null>(null);
   const [testing, setTesting] = useState(false);
   const [testError, setTestError] = useState<string | null>(null);
@@ -26,19 +24,30 @@ export function RulesEditor() {
   useEffect(() => {
     const instance = new DmnModeler({ container: container.current! });
     modeler.current = instance;
+    return () => instance.destroy();
+  }, []);
+
+  useEffect(() => {
+    const instance = modeler.current!;
+    let cancelled = false;
+    setResults(null);
+    setTestError(null);
     // Reopen what was last deployed, or the use case's starting file
-    latestSource('DMN', DECISION_KEY)
+    latestSource('DMN', model.key)
       .catch(() => null)
-      .then((xml) => instance.importXML(xml ?? approvalAuthorityXml))
-      .then(() => {
+      .then((xml) => (cancelled ? null : instance.importXML(xml ?? model.xml)))
+      .then((result) => {
+        if (!result) return;
         // Open the table itself rather than the (empty) requirements diagram
         const table = instance.getViews().find((view) => view.type === 'decisionTable');
         if (table) {
           instance.open(table);
         }
       });
-    return () => instance.destroy();
-  }, []);
+    return () => {
+      cancelled = true;
+    };
+  }, [model]);
 
   const currentXml = async () => (await modeler.current!.saveXML({ format: true })).xml;
 
@@ -46,7 +55,7 @@ export function RulesEditor() {
     setTesting(true);
     setTestError(null);
     try {
-      setResults(await testDecision(await currentXml(), approvalAuthorityCases as DecisionTestCase[]));
+      setResults(await testDecision(await currentXml(), model.tests));
     } catch (e) {
       setResults(null);
       setTestError(e instanceof Error ? e.message : String(e));
@@ -56,21 +65,24 @@ export function RulesEditor() {
   };
 
   const deploy = async () => {
-    const { model, changes } = await deployDecision(FILE_NAME, await currentXml());
-    return `Deployed version ${model.version}. New requests use it immediately; ${changes.length} cell(s) were translated for the engine.`;
+    const { model: deployed, changes } = await deployDecision(model.fileName, await currentXml());
+    return `Deployed version ${deployed.version}. New cases use it immediately; ${changes.length} cell(s) were translated for the engine.`;
   };
 
   const passed = results?.filter((r) => r.passed).length ?? 0;
 
   return (
     <EditorFrame
-      title="Approval Authority Rules"
-      hint={'Each row is a rule, checked top to bottom. Lists like "BB","B" and ranges like [1..5] are fine. Run the tests, then deploy.'}
+      title={model.name}
+      hint={model.hint + ' Lists like "BB","B" and ranges like [1..5] are fine. Run the tests, then deploy.'}
       onDeploy={deploy}
       actions={
-        <Button variant="outlined" onClick={runTests} disabled={testing}>
-          {testing ? 'Running…' : `Run tests (${approvalAuthorityCases.length})`}
-        </Button>
+        <>
+          <ModelPicker label="Rules table" models={ALL_DECISIONS} value={model} onChange={setModel} />
+          <Button variant="outlined" onClick={runTests} disabled={testing}>
+            {testing ? 'Running…' : `Run tests (${model.tests.length})`}
+          </Button>
+        </>
       }
       footer={
         (results || testError) && (
