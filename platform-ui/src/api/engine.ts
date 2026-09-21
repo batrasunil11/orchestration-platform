@@ -7,22 +7,6 @@ export interface EngineTask {
   processInstanceId: string;
 }
 
-async function deploy(path: string, fileName: string, xml: string): Promise<string> {
-  const body = new FormData();
-  body.append('file', new Blob([xml], { type: 'text/xml' }), fileName);
-  const res = await fetch(path, { method: 'POST', body });
-  if (!res.ok) {
-    throw new Error(`Deploy failed (${res.status}): ${await res.text()}`);
-  }
-  return (await res.json()).id;
-}
-
-export const deployProcess = (fileName: string, xml: string) =>
-  deploy('/process-api/repository/deployments', fileName, xml);
-
-export const deployDecision = (fileName: string, xml: string) =>
-  deploy('/dmn-api/dmn-repository/deployments', fileName, xml);
-
 export async function startProcess(
   processDefinitionKey: string,
   variables: Record<string, string | number>

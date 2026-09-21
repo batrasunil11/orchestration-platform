@@ -1,0 +1,20 @@
+[
+  { "name": "Large exposure always goes to committee, even for a strong rating",
+    "inputs": { "exposureAmount": 75000000, "internalRating": "AA" },
+    "expected": { "approverLevel": "CREDIT_COMMITTEE", "requiresCommittee": true } },
+  { "name": "Weak rating goes to committee regardless of size",
+    "inputs": { "exposureAmount": 5000000, "internalRating": "B" },
+    "expected": { "approverLevel": "CREDIT_COMMITTEE", "requiresCommittee": true } },
+  { "name": "Mid-size, investment grade: managing director",
+    "inputs": { "exposureAmount": 20000000, "internalRating": "A" },
+    "expected": { "approverLevel": "MANAGING_DIRECTOR", "requiresCommittee": false } },
+  { "name": "Just under the committee threshold stays with the managing director",
+    "inputs": { "exposureAmount": 49999999, "internalRating": "BBB" },
+    "expected": { "approverLevel": "MANAGING_DIRECTOR", "requiresCommittee": false } },
+  { "name": "Small, investment grade: director",
+    "inputs": { "exposureAmount": 2000000, "internalRating": "BBB" },
+    "expected": { "approverLevel": "DIRECTOR", "requiresCommittee": false } },
+  { "name": "Exactly at the managing director threshold",
+    "inputs": { "exposureAmount": 10000000, "internalRating": "AAA" },
+    "expected": { "approverLevel": "MANAGING_DIRECTOR", "requiresCommittee": false } }
+]

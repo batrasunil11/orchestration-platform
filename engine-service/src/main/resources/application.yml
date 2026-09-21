@@ -9,6 +9,10 @@ spring:
     url: jdbc:h2:file:./data/engine;DB_CLOSE_ON_EXIT=FALSE
     username: sa
     password:
+  sql:
+    init:
+      # Create the platform's own tables (schema.sql) on every database, not only in-memory ones
+      mode: always
 
 flowable:
   database-schema-update: true

@@ -9,6 +9,7 @@ export default defineConfig({
   server: {
     port: 5173,
     proxy: {
+      '/api': engine,
       '/process-api': engine,
       '/dmn-api': engine,
       '/cmmn-api': engine

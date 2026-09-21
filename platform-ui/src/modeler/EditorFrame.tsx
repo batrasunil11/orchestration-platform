@@ -1,25 +1,32 @@
 import { useState, type ReactNode } from 'react';
 import { Alert, Box, Button, Paper, Snackbar, Stack, Typography } from '@mui/material';
+import { ApiError } from '../api/models';
 
 interface EditorFrameProps {
   title: string;
   hint: string;
   onDeploy: () => Promise<string>;
+  /** Extra buttons shown next to Deploy */
+  actions?: ReactNode;
+  /** Content shown under the editor, such as test results */
+  footer?: ReactNode;
   children: ReactNode;
 }
 
-// Shared chrome around the process and rules editors: title, deploy action, result message
-export function EditorFrame({ title, hint, onDeploy, children }: EditorFrameProps) {
+// Shared chrome around the process and rules editors: title, actions, result message
+export function EditorFrame({ title, hint, onDeploy, actions, footer, children }: EditorFrameProps) {
   const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null);
+  const [result, setResult] = useState<{ ok: boolean; message: string; details?: string[] } | null>(null);
 
   const deploy = async () => {
     setBusy(true);
     try {
-      const id = await onDeploy();
-      setResult({ ok: true, message: `Deployed. New runs use this version (deployment ${id}).` });
+      const message = await onDeploy();
+      setResult({ ok: true, message });
     } catch (e) {
-      setResult({ ok: false, message: e instanceof Error ? e.message : String(e) });
+      const details =
+        e instanceof ApiError ? e.errors.map((err) => `Rule ${err.rule}, ${err.column}: ${err.reason}`) : undefined;
+      setResult({ ok: false, message: e instanceof Error ? e.message : String(e), details });
     } finally {
       setBusy(false);
     }
@@ -34,6 +41,7 @@ export function EditorFrame({ title, hint, onDeploy, children }: EditorFrameProp
             {hint}
           </Typography>
         </Box>
+        {actions}
         <Button variant="contained" onClick={deploy} disabled={busy}>
           {busy ? 'Deploying…' : 'Deploy'}
         </Button>
@@ -41,9 +49,20 @@ export function EditorFrame({ title, hint, onDeploy, children }: EditorFrameProp
       <Paper variant="outlined" sx={{ flexGrow: 1, minHeight: 0, overflow: 'hidden' }}>
         {children}
       </Paper>
-      <Snackbar open={result !== null} autoHideDuration={6000} onClose={() => setResult(null)}>
+      {footer}
+      <Snackbar
+        open={result !== null}
+        autoHideDuration={result?.ok ? 6000 : null}
+        onClose={() => setResult(null)}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+      >
         <Alert severity={result?.ok ? 'success' : 'error'} onClose={() => setResult(null)}>
           {result?.message}
+          {result?.details?.map((line) => (
+            <Box key={line} component="div" sx={{ mt: 0.5 }}>
+              {line}
+            </Box>
+          ))}
         </Alert>
       </Snackbar>
     </Stack>
