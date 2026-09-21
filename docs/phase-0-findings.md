@@ -38,8 +38,7 @@ The translated form was tested and returns correct results for all cases. The an
 what gets stored and versioned; the translated file is only what the engine receives. Deploy must also
 reject any cell the translator does not understand, so nothing fails silently.
 
-Until the translator exists, `usecases/credit-approval-routing/dmn/approval-authority.dmn` holds the
-translated form.
+Update: the translator now exists (`engine-service/.../decisions/`). Analysts' files stay in FEEL form.
 
 ## Finding 2: Flowable needs its own editor extension
 
@@ -53,14 +52,9 @@ rather than depending on the small, stale community package. Phase 1 adds a prop
   already in `application.yml` for when PostgreSQL is available.
 - No Maven install needed: the repo carries the Maven wrapper.
 
-## Not yet verified
+## Since then
 
-The UI compiles, serves and talks to the engine, but the editors have not been checked by eye in a browser.
-
-## Next: Phase 1
-
-1. FEEL-to-Flowable translator with strict validation, plus tests.
-2. Properties panel for the Flowable attributes.
-3. Login with Keycloak (OIDC) and group-based task queues.
-4. Task forms from JSON Schema with `@rjsf/mui`.
-5. Model registry: versions, draft, review, approve, deploy.
+Phase 1 delivered the translator, the model registry, JSON Schema task forms, the inbox, the dashboard
+and all three use cases; every screen was checked in a headless browser. Remaining from the original
+list: the properties panel, login with Keycloak, and the review/approve lifecycle in the registry.
+See the README's Status section.

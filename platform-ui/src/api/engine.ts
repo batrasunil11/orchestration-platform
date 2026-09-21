@@ -78,7 +78,9 @@ async function post<T>(path: string, body: unknown): Promise<T> {
     }
     throw new Error(message);
   }
-  return res.status === 204 ? (undefined as T) : res.json();
+  // Flowable answers some actions (e.g. task completion) with 200 and an empty body
+  const text = await res.text();
+  return (text ? JSON.parse(text) : undefined) as T;
 }
 
 /** Maps form values to typed engine variables; arrays and objects travel as JSON. */

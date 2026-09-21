@@ -1,34 +1,69 @@
 # Orchestration Platform
 
-An open-source process and decision orchestration platform: business analysts change workflows and rules
-without code, developers plug in systems and AI agents, and everything runs on standard BPMN, DMN and CMMN.
+An open-source process and decision orchestration platform in the spirit of Decisions.com, built on
+Flowable 8, the bpmn.io editors and React MUI. Business analysts change workflows and rules tables in
+the browser, test them against saved cases and deploy them; developers plug in systems and AI agents;
+everything runs on standard BPMN and DMN with a full audit trail.
 
-| Part | What it is |
+Three capital-markets use cases ship as demos, all with synthetic data:
+
+| Use case | Shows |
 |---|---|
-| `engine-service` | Spring Boot 4 + Flowable 8 (process, rules and case engines) with REST APIs |
-| `platform-ui` | React + MUI front end: process editor, rules editor, work queue |
-| `usecases` | Demo use cases (models, rules, sample data). All data is synthetic. |
-| `docs` | Plans and findings |
+| **Credit approval routing** | a rules table analysts own decides the approver; change it, test it, deploy it |
+| **Client onboarding + KYC** | parallel screening connectors, an AI document review with human fallback, two rules tables, four-eyes approval, SLA escalation, CRM and limit set-up |
+| **Trade settlement exceptions** | event-style intake, straight-through processing, rules-based break routing, automatic repair, AI repair suggestions, cutoff escalation |
 
-## Run it locally
+## Run it
 
-Needs Java 21 and Node 22. No database or Docker needed yet: the engine uses a local H2 file.
+Needs Java 21, Node 22 and Python 3.10+. No database or Docker: the engine uses a local H2 file.
 
-```bash
-# 1. Engine (http://localhost:8080)
-cd engine-service
-./mvnw spring-boot:run
-
-# 2. UI (http://localhost:5173)
-cd platform-ui
-npm install
-npm run dev
+```powershell
+.\scripts\start-dev.ps1        # Windows: engine, UI and both agents, each in a window
+./scripts/start-dev.sh         # macOS / Linux
 ```
 
-In the UI: open **Rules** and press Deploy, open **Process** and press Deploy, then use **Work queue**
-to submit credit requests and watch them land in the right approver queue.
+Then open http://localhost:5173, go to **Models**, press **Deploy all demo models**, and follow
+[docs/demo-script.md](docs/demo-script.md). Or start the parts by hand:
+
+```bash
+cd engine-service && ./mvnw spring-boot:run          # http://localhost:8080
+cd platform-ui && npm install && npm run dev         # http://localhost:5173
+cd agents && python document_review_agent.py         # optional; processes fall back to humans without it
+cd agents && python settlement_repair_agent.py
+```
+
+To have an LLM write the agents' summaries, set `ANTHROPIC_API_KEY` (and `pip install anthropic`) or
+`OLLAMA_URL` before starting the agents. Without either they run deterministic checks only.
+
+## Repository
+
+| Folder | Contents |
+|---|---|
+| `engine-service` | Spring Boot 4 + Flowable 8 (BPMN, DMN, CMMN); platform API `/api/models` with FEEL→JUEL translation, sandbox testing and a model registry; REST connectors; mock external systems |
+| `platform-ui` | React + MUI: inbox with JSON Schema forms, start-a-case, process editor (bpmn-js), rules editor (dmn-js) with test runner, dashboard, model registry; theme isolated in `src/theme/theme.ts` |
+| `agents` | Python external workers: document review, settlement repair; pluggable LLM |
+| `usecases/*` | per use case: `bpmn/`, `dmn/`, `forms/` (JSON Schema), `tests/` (rules test cases) |
+| `docs` | [architecture](docs/architecture.md), [demo walkthrough](docs/demo-script.md), [phase 0 findings](docs/phase-0-findings.md) |
+| `scripts` | start everything for a local demo |
+
+## Tests
+
+```bash
+cd engine-service && ./mvnw test      # 42 tests: translator, registry, three end-to-end use case runs
+cd platform-ui && npm test            # editor extension round-trip
+cd agents && python -m unittest       # agent logic
+```
 
 ## Status
 
-Phase 0 (technical spike) is done. See [docs/phase-0-findings.md](docs/phase-0-findings.md).
-The REST API is unsecured for now; login (Keycloak / OIDC) arrives in Phase 1.
+Done: engine and platform API, translator, registry, editors with test runner, inbox and forms,
+dashboard, three use cases end to end, two agents, headless-browser check of every screen.
+
+Next: login (Keycloak/OIDC) replacing the personas; draft → review → approve lifecycle in the registry;
+properties panel in the process editor so analysts never see XML; Kafka intake for the trade feed;
+PostgreSQL via Docker Compose; MCP server so assistants can operate the platform.
+
+## Licences
+
+Flowable, Keycloak, PostgreSQL: Apache 2.0. React, MUI, RJSF: MIT. bpmn.io toolkits: bpmn.io licence
+(free for commercial use; the bpmn.io watermark must stay visible in the editors).
