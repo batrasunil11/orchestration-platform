@@ -245,6 +245,44 @@
     },
     "lei": {
       "ui:help": "20-character Legal Entity Identifier"
+    },
+    "ui:layout": {
+      "columns": 2,
+      "items": [
+        {
+          "section": "Client"
+        },
+        {
+          "field": "legalName"
+        },
+        {
+          "field": "countryOfIncorporation"
+        },
+        {
+          "field": "entityType"
+        },
+        {
+          "field": "lei"
+        },
+        {
+          "field": "principalOwner"
+        },
+        {
+          "field": "expectedAnnualVolume"
+        },
+        {
+          "section": "Products and documents",
+          "description": "What the client wants to trade and what they have provided"
+        },
+        {
+          "field": "products",
+          "span": 2
+        },
+        {
+          "field": "documentsProvided",
+          "span": 2
+        }
+      ]
     }
   }
 }

@@ -52,6 +52,20 @@ const addField = async (type) => {
   await palette().getByRole('button', { name: type, exact: true }).click();
   await page.waitForTimeout(300);
 };
+/** HTML5 drag and drop needs several mouse moves after the button goes down; Playwright's dragTo does one */
+const drag = async (source, target, targetOffsetY = 0.5) => {
+  const src = await source.boundingBox();
+  const dst = await target.boundingBox();
+  const to = { x: dst.x + dst.width / 2, y: dst.y + dst.height * targetOffsetY };
+  await page.mouse.move(src.x + src.width / 2, src.y + src.height / 2);
+  await page.mouse.down();
+  for (let i = 1; i <= 8; i++) {
+    await page.mouse.move(src.x + src.width / 2 + ((to.x - src.x - src.width / 2) * i) / 8, src.y + src.height / 2 + ((to.y - src.y - src.height / 2) * i) / 8);
+    await page.waitForTimeout(40);
+  }
+  await page.mouse.up();
+  await page.waitForTimeout(400);
+};
 const fieldNames = async () => (await fieldList().locator('.MuiListItemText-secondary').allTextContents()).map((t) => t.split(' · ')[0]);
 /** Publishes and returns the new version number */
 const publish = async () => {
@@ -170,13 +184,11 @@ await chooseOption(editor().getByRole('combobox', { name: /^Field/ }), 'Decision
 await fillAndTab(editor().getByLabel('equals'), 'REJECT');
 
 // Drag a control from the palette into the list, then drag it to the top, then remove it
-await palette().getByRole('button', { name: 'Date', exact: true }).dragTo(fieldList());
-await page.waitForTimeout(400);
+await drag(palette().getByRole('button', { name: 'Date', exact: true }), fieldList(), 0.95);
 check((await fieldNames()).includes('date4'), `dragged a Date control into the list (${(await fieldNames()).join(',')})`);
 const items = fieldList().locator('.MuiListItemButton-root');
 const dateIndex = (await fieldNames()).indexOf('date4');
-await items.nth(dateIndex).dragTo(items.nth(0));
-await page.waitForTimeout(400);
+await drag(items.nth(dateIndex), items.nth(0), 0.2);
 check((await fieldNames())[0] === 'date4', `dragged the field to the top (${(await fieldNames()).join(',')})`);
 await fieldList().getByRole('button', { name: 'remove date4', exact: true }).click();
 await page.waitForTimeout(300);
@@ -192,6 +204,30 @@ await page.waitForTimeout(400);
 const names = await fieldNames();
 check(names.join(',') === 'amountUsd,decision,reasonForRejection,narrative,facilities', `five fields in order (${names.join(',')})`);
 check(names.length === 5 && (await fieldList().textContent()).includes('only when decision = REJECT'), 'conditional field described in the list');
+
+// Layout: two columns on large screens, a section heading before the narrative, widths per field
+await chooseOption(page.getByRole('combobox', { name: /^Columns on large screens/ }), '2 columns');
+await addField('Section heading');
+await fillAndTab(editor().getByLabel('Heading'), 'Facility details');
+await fieldList().getByRole('button', { name: /^move section\d+ up/ }).click();
+await fieldList().getByRole('button', { name: /^move section\d+ up/ }).click();
+await page.waitForTimeout(300);
+const ordered = await fieldNames();
+check(ordered.join(',') === 'amountUsd,decision,reasonForRejection,section,narrative,facilities', `section placed before the narrative (${ordered.join(',')})`);
+check((await fieldList().textContent()).includes('1 of 2 columns') && (await fieldList().textContent()).includes('full width'), 'list shows each field width');
+const sideBySide = async () => {
+  const a = await preview().getByLabel('Amount (USD)').boundingBox();
+  const d = await preview().getByText('Decision', { exact: false }).first().boundingBox();
+  return a && d && Math.abs(a.y - d.y) < 60 && d.x > a.x + a.width - 5;
+};
+check(await sideBySide(), 'desktop preview shows amount and decision side by side');
+await preview().getByRole('button', { name: 'Phone' }).click();
+await page.waitForTimeout(500);
+check(!(await sideBySide()), 'phone preview stacks them in one column');
+await page.screenshot({ path: `${OUT}/forms-layout-phone.png` });
+await preview().getByRole('button', { name: 'Desktop' }).click();
+await page.waitForTimeout(500);
+check((await preview().textContent()).includes('Facility details'), 'section heading rendered in the preview');
 
 // The preview reacts: the reason appears only when Reject is chosen; the table stand-in takes rows
 check(!(await preview().textContent()).includes('Reason for rejection'), 'conditional field hidden by default');
@@ -219,7 +255,8 @@ check((await statusChip()).includes('Draft'), `status after save (${await status
 await page.reload({ waitUntil: 'networkidle' });
 await persona('All queues');
 await openFormInBuilder(new RegExp(formTitle));
-check((await fieldNames()).join(',') === 'amountUsd,decision,reasonForRejection,narrative,facilities', 'draft reopened with its fields after a reload');
+check((await fieldNames()).join(',') === 'amountUsd,decision,reasonForRejection,section,narrative,facilities', 'draft reopened with its fields and layout after a reload');
+check((await page.getByRole('combobox', { name: /^Columns on large screens/ }).textContent()).includes('2 columns'), 'column count kept');
 check((await publish()) === 1, 'published as version 1');
 check((await statusChip()).includes('Published version 1'), `status after publish (${await statusChip()})`);
 
@@ -239,6 +276,11 @@ await openInboxTask(caseId);
 check((await drawer().textContent()).includes('Amount (USD)'), 'inbox renders the new form on the task');
 check((await drawer().getByLabel('Amount (USD)').inputValue()) === '750000', `field pre-filled from the case variable (${await drawer().getByLabel('Amount (USD)').inputValue()})`);
 check((await drawer().textContent()).includes('Add row'), 'table control rendered in the inbox');
+const drawerBox = await drawer().boundingBox();
+const amountBox = await drawer().getByLabel('Amount (USD)').boundingBox();
+const decisionBox = await drawer().getByText('Decision', { exact: false }).first().boundingBox();
+check(drawerBox.width >= 800 && decisionBox.x > amountBox.x + amountBox.width - 5, `inbox drawer widened for the two-column form (${Math.round(drawerBox.width)}px) and lays it out side by side`);
+check((await drawer().textContent()).includes('Facility details'), 'section heading shown in the inbox');
 await drawer().getByLabel('Approve').check();
 await page.screenshot({ path: `${OUT}/forms-inbox.png` });
 await drawer().getByRole('button', { name: 'Complete task' }).click();

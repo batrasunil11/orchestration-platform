@@ -68,8 +68,9 @@ panel, platform palette, badges and validation in the process editor (guide sect
 on the dashboard with diagram progress, timeline, form, data and supervisor actions (guide section 3.7);
 new processes and rules tables from templates, drafts in the registry, import/export of BPMN and DMN
 files, uploads on the Models page, Start tab driven by the deployed processes (guide section 3.8);
-form builder with click-or-drag controls, live preview, conditional fields, rich text and table
-controls behind a component registry, pre-fill from case data, drafts and versioned publishing,
+form builder with click-or-drag controls, responsive multi-column layout with section headings,
+live preview at desktop/tablet/phone widths, conditional fields, rich text and table controls
+behind a component registry, pre-fill from case data, drafts and versioned publishing,
 forms picked from a drop-down on any step with "Open form" (guide section 3.9); command-line
 validator; connector and agent catalogue API; AI authoring skill.
 

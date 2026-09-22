@@ -2,7 +2,9 @@
 // schema the renderer uses. Pure so it is unit-tested against every bundled form.
 import type { FormDefinition } from '../usecases/catalog';
 
-export type FieldType = 'text' | 'longText' | 'number' | 'date' | 'boolean' | 'select' | 'multiselect' | 'richText' | 'table';
+import { clampColumns, isSection, layoutOf, type FormLayout, type LayoutItem } from './layout';
+
+export type FieldType = 'text' | 'longText' | 'number' | 'date' | 'boolean' | 'select' | 'multiselect' | 'richText' | 'table' | 'section';
 
 export const FIELD_TYPES: { value: FieldType; label: string; description: string }[] = [
   { value: 'text', label: 'Text', description: 'One line of text' },
@@ -13,8 +15,12 @@ export const FIELD_TYPES: { value: FieldType; label: string; description: string
   { value: 'select', label: 'Choice', description: 'One option from a list (drop-down or radio buttons)' },
   { value: 'multiselect', label: 'Several choices', description: 'Any number of options from a list' },
   { value: 'richText', label: 'Rich text', description: 'Formatted text (rich text editor)' },
-  { value: 'table', label: 'Table', description: 'Rows with columns, like a small spreadsheet' }
+  { value: 'table', label: 'Table', description: 'Rows with columns, like a small spreadsheet' },
+  { value: 'section', label: 'Section heading', description: 'A heading across the form that groups the fields after it' }
 ];
+
+/** Controls that take the full width of the form by default */
+export const WIDE_TYPES = new Set<FieldType>(['longText', 'richText', 'table', 'section']);
 
 export interface FieldOption {
   value: string;
@@ -54,6 +60,8 @@ export interface FieldSpec {
   defaultValues?: string[];
   /** Table fields: the columns of each row */
   columns?: ColumnSpec[];
+  /** Columns the field spans on a large screen (1 = one column, form columns = full width) */
+  span?: number;
   /** Show this field only when another field has a given value */
   showWhen?: { field: string; equals: string };
 }
@@ -63,8 +71,15 @@ export interface FormSpec {
   title: string;
   processKey?: string;
   context: string[];
+  /** Columns on large screens, 1 to 4 */
+  columns?: number;
   fields: FieldSpec[];
 }
+
+export const isDataField = (f: FieldSpec) => f.type !== 'section';
+
+/** Width of a field in columns: as set, else full width for wide controls and one column otherwise */
+export const effectiveSpan = (f: FieldSpec, columns: number) => Math.max(1, Math.min(f.span ?? (WIDE_TYPES.has(f.type) ? columns : 1), columns));
 
 type Schema = Record<string, unknown>;
 
@@ -129,6 +144,8 @@ function fieldSchema(f: FieldSpec): Schema {
         items: { type: 'object', properties: Object.fromEntries(columns.map((c) => [c.name, { type: c.type === 'number' ? 'number' : 'string', title: c.label }])) }
       };
     }
+    case 'section':
+      return base; // never stored: sections live in the layout only
   }
 }
 
@@ -152,7 +169,9 @@ export function toDefinition(spec: FormSpec): FormDefinition {
   const required: string[] = [];
   const allOf: Schema[] = [];
   const uiSchema: Record<string, unknown> = {};
-  spec.fields.forEach((f) => {
+  const columns = clampColumns(spec.columns ?? 1);
+  const dataFields = spec.fields.filter(isDataField);
+  dataFields.forEach((f) => {
     const schema = fieldSchema(f);
     if (f.showWhen?.field && f.showWhen.field !== f.name) {
       allOf.push({
@@ -169,7 +188,16 @@ export function toDefinition(spec: FormSpec): FormDefinition {
   const schema: Schema = { type: 'object', properties };
   if (required.length) schema.required = required;
   if (allOf.length) schema.allOf = allOf;
-  if (allOf.length) uiSchema['ui:order'] = [...spec.fields.map((f) => f.name), '*'];
+  if (allOf.length) uiSchema['ui:order'] = [...dataFields.map((f) => f.name), '*'];
+  // The layout is written only when it says something: several columns, a section, or a wider field
+  const items: LayoutItem[] = spec.fields.map((f) =>
+    f.type === 'section'
+      ? { section: f.label, ...(f.help ? { description: f.help } : {}) }
+      : { field: f.name, ...(effectiveSpan(f, columns) > 1 ? { span: effectiveSpan(f, columns) } : {}) }
+  );
+  if (columns > 1 || items.some((i) => isSection(i) || (i as { span?: number }).span)) {
+    uiSchema['ui:layout'] = { columns, items } satisfies FormLayout;
+  }
   const definition: FormDefinition = { key: spec.key, title: spec.title, context: spec.context, schema, uiSchema };
   if (spec.processKey) definition.processKey = spec.processKey;
   return definition;
@@ -246,7 +274,7 @@ export function fromDefinition(def: FormDefinition): FormSpec | null {
   const uiSchema = (def.uiSchema ?? {}) as Record<string, unknown>;
   const allowedTop = new Set(['type', 'properties', 'required', 'allOf', 'title', 'description']);
   if (Object.keys(schema).some((k) => !allowedTop.has(k))) return null;
-  if (Object.keys(uiSchema).some((k) => k.startsWith('ui:') && k !== 'ui:order')) return null;
+  if (Object.keys(uiSchema).some((k) => k.startsWith('ui:') && k !== 'ui:order' && k !== 'ui:layout')) return null;
 
   const fields: FieldSpec[] = [];
   for (const [name, s] of Object.entries(properties)) {
@@ -268,9 +296,28 @@ export function fromDefinition(def: FormDefinition): FormSpec | null {
       fields.push({ ...field, showWhen: { field: condField, equals: String(condSchema.const) } });
     }
   }
+  const layout = layoutOf(uiSchema);
+  if (layout) {
+    // The layout gives the order, the widths and the section headings
+    const byName = new Map(fields.map((f) => [f.name, f]));
+    const placed = new Set<string>();
+    const ordered: FieldSpec[] = [];
+    let sections = 0;
+    layout.items.forEach((item) => {
+      if (isSection(item)) {
+        sections += 1;
+        ordered.push({ name: `section${sections}`, label: item.section, type: 'section', required: false, help: item.description, span: layout.columns });
+      } else if (byName.has(item.field) && !placed.has(item.field)) {
+        placed.add(item.field);
+        ordered.push({ ...byName.get(item.field)!, span: Math.max(1, Math.min(item.span ?? 1, layout.columns)) });
+      }
+    });
+    fields.filter((f) => !placed.has(f.name)).forEach((f) => ordered.push({ ...f, span: layout.columns }));
+    return { key: def.key, title: def.title, processKey: def.processKey, context: def.context ?? [], columns: layout.columns, fields: ordered };
+  }
   const order = Array.isArray(uiSchema['ui:order']) ? (uiSchema['ui:order'] as string[]) : null;
   if (order) fields.sort((a, b) => indexIn(order, a.name) - indexIn(order, b.name));
-  return { key: def.key, title: def.title, processKey: def.processKey, context: def.context ?? [], fields };
+  return { key: def.key, title: def.title, processKey: def.processKey, context: def.context ?? [], columns: 1, fields };
 }
 
 const indexIn = (order: string[], name: string) => {

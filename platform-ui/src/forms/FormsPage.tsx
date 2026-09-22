@@ -34,7 +34,11 @@ import { publishForm } from '../api/forms';
 import { ALL_FORMS, ALL_PROCESSES, type FormDefinition } from '../usecases/catalog';
 import { TaskForm } from '.';
 import { loadForms } from './formsStore';
-import { DEFAULT_COLUMNS, FIELD_TYPES, fieldNameFrom, fromDefinition, sampleContext, toDefinition, type FieldSpec, type FieldType, type FormSpec } from './fieldModel';
+import { DEFAULT_COLUMNS, effectiveSpan, FIELD_TYPES, fieldNameFrom, fromDefinition, isDataField, sampleContext, toDefinition, type FieldSpec, type FieldType, type FormSpec } from './fieldModel';
+import { MAX_COLUMNS } from './layout';
+
+const PREVIEW_WIDTHS = { desktop: 1000, tablet: 700, phone: 400 } as const;
+type PreviewWidth = keyof typeof PREVIEW_WIDTHS;
 import { FieldEditor } from './FieldEditor';
 
 interface FormsPageProps {
@@ -65,6 +69,8 @@ export function FormsPage({ initialKey }: FormsPageProps) {
   const [newOpen, setNewOpen] = useState(false);
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
   const [dragOver, setDragOver] = useState<number | null>(null);
+  // Tablet width leaves room for the builder; desktop is one click away for 3- and 4-column forms
+  const [previewWidth, setPreviewWidth] = useState<PreviewWidth>('tablet');
   const [processes, setProcesses] = useState<{ key: string; name: string }[]>(ALL_PROCESSES.map((p) => ({ key: p.key, name: p.name })));
 
   const refreshModels = useCallback(async (selectKey?: string) => {
@@ -208,9 +214,9 @@ export function FormsPage({ initialKey }: FormsPageProps) {
   const addField = (type: FieldType, at?: number) => {
     if (!spec) return;
     const n = spec.fields.length + 1;
-    const label = `${FIELD_TYPES.find((t) => t.value === type)!.label} ${n}`;
+    const label = type === 'section' ? 'New section' : `${FIELD_TYPES.find((t) => t.value === type)!.label} ${n}`;
     const field: FieldSpec = {
-      name: fieldNameFrom(label),
+      name: type === 'section' ? `section${n}` : fieldNameFrom(label),
       label,
       type,
       required: false,
@@ -382,6 +388,13 @@ export function FormsPage({ initialKey }: FormsPageProps) {
                         onChange={(processKey) => change({ ...spec, processKey: processKey || undefined })}
                         helper="A start form appears on the Start tab and its fields become the case's first data."
                       />
+                      <SelectProp
+                        label="Columns on large screens"
+                        value={String(spec.columns ?? 1)}
+                        options={Array.from({ length: MAX_COLUMNS }, (_, i) => i + 1).map((n) => ({ value: String(n), label: n === 1 ? '1 column' : `${n} columns` }))}
+                        onChange={(v) => change({ ...spec, columns: Number(v) })}
+                        helper="Each field then chooses how many columns it takes. Medium screens show at most 2 columns, small screens 1."
+                      />
                       <TextProp
                         label="Case details shown read-only above the fields"
                         value={spec.context.join(', ')}
@@ -430,12 +443,20 @@ export function FormsPage({ initialKey }: FormsPageProps) {
                             <ListItemButton selected={i === selected} onClick={() => setSelected(i)} sx={{ cursor: 'grab' }}>
                               <ListItemText
                                 primary={
-                                  <span>
+                                  <span style={f.type === 'section' ? { fontWeight: 600 } : undefined}>
                                     {f.label}
                                     {f.required && ' *'}
                                   </span>
                                 }
-                                secondary={`${f.name} · ${FIELD_TYPES.find((t) => t.value === f.type)?.label ?? f.type}${f.showWhen ? ` · only when ${f.showWhen.field} = ${f.showWhen.equals}` : ''}`}
+                                secondary={
+                                  f.type === 'section'
+                                    ? 'section'
+                                    : `${f.name} · ${FIELD_TYPES.find((t) => t.value === f.type)?.label ?? f.type}${
+                                        (spec.columns ?? 1) > 1
+                                          ? ` · ${effectiveSpan(f, spec.columns ?? 1) >= (spec.columns ?? 1) ? 'full width' : `${effectiveSpan(f, spec.columns ?? 1)} of ${spec.columns} columns`}`
+                                          : ''
+                                      }${f.showWhen ? ` · only when ${f.showWhen.field} = ${f.showWhen.equals}` : ''}`
+                                }
                               />
                               <IconButton size="small" aria-label={`move ${f.name} up`} disabled={i === 0} onClick={(e) => (e.stopPropagation(), move(i, -1))}>
                                 <ArrowUpwardIcon fontSize="inherit" />
@@ -461,7 +482,8 @@ export function FormsPage({ initialKey }: FormsPageProps) {
                         <FieldEditor
                           key={`${selected}-${spec.fields[selected].name}`}
                           field={spec.fields[selected]}
-                          others={spec.fields.filter((_, i) => i !== selected)}
+                          others={spec.fields.filter((f, i) => i !== selected && isDataField(f))}
+                          columns={spec.columns ?? 1}
                           onChange={(field) => change({ ...spec, fields: spec.fields.map((f, i) => (i === selected ? field : f)) })}
                         />
                       ) : (
@@ -477,11 +499,18 @@ export function FormsPage({ initialKey }: FormsPageProps) {
           </Stack>
         </Box>
 
-        <Box sx={{ width: 440, flexShrink: 0, borderLeft: 1, borderColor: 'divider', overflow: 'auto', p: 2, bgcolor: 'background.default' }} data-testid="form-preview">
-          <Typography variant="overline" color="primary">
-            Preview
-          </Typography>
-          <Paper variant="outlined" sx={{ p: 2, mt: 1 }}>
+        <Box sx={{ width: PREVIEW_WIDTHS[previewWidth] + 32, flexShrink: 0, borderLeft: 1, borderColor: 'divider', overflow: 'auto', p: 2, bgcolor: 'background.default', transition: 'width 0.2s' }} data-testid="form-preview">
+          <Stack direction="row" sx={{ alignItems: 'center' }}>
+            <Typography variant="overline" color="primary" sx={{ flexGrow: 1 }}>
+              Preview
+            </Typography>
+            <ToggleButtonGroup size="small" exclusive value={previewWidth} onChange={(_, v) => v && setPreviewWidth(v)} aria-label="preview width">
+              <ToggleButton value="desktop">Desktop</ToggleButton>
+              <ToggleButton value="tablet">Tablet</ToggleButton>
+              <ToggleButton value="phone">Phone</ToggleButton>
+            </ToggleButtonGroup>
+          </Stack>
+          <Paper variant="outlined" sx={{ p: 2, mt: 1, width: PREVIEW_WIDTHS[previewWidth] - 32 }}>
             <Typography variant="subtitle1" gutterBottom>
               {definition.title}
             </Typography>

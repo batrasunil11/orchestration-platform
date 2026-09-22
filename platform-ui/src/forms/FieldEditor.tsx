@@ -1,12 +1,14 @@
 // Settings of one form field, in business language
 import { Stack, TextField, Typography } from '@mui/material';
 import { SelectProp, SwitchProp, TextProp } from '../modeler/properties/fields';
-import { DEFAULT_COLUMNS, fieldNameFrom, FIELD_TYPES, isValidFieldName, type ColumnSpec, type FieldSpec, type FieldType } from './fieldModel';
+import { DEFAULT_COLUMNS, effectiveSpan, fieldNameFrom, FIELD_TYPES, isValidFieldName, type ColumnSpec, type FieldSpec, type FieldType } from './fieldModel';
 
 interface FieldEditorProps {
   field: FieldSpec;
   /** Other fields of the form, for "show only when" */
   others: FieldSpec[];
+  /** Columns of the form on a large screen, for the width choice */
+  columns: number;
   onChange: (field: FieldSpec) => void;
 }
 
@@ -34,9 +36,19 @@ const parseColumns = (text: string): ColumnSpec[] =>
       return { name: fieldNameFrom(name) || name, label: label || name, type: type === 'number' ? 'number' : 'text' };
     });
 
-export function FieldEditor({ field, others, onChange }: FieldEditorProps) {
+export function FieldEditor({ field, others, columns, onChange }: FieldEditorProps) {
   const update = (changes: Partial<FieldSpec>) => onChange({ ...field, ...changes });
   const hasOptions = field.type === 'select' || field.type === 'multiselect';
+  if (field.type === 'section') {
+    return (
+      <Stack spacing={1.5}>
+        <Typography variant="subtitle2">Section heading</Typography>
+        <TextProp label="Heading" value={field.label} onCommit={(label) => update({ label })} helper="Shown across the form; the fields after it belong to this section." />
+        <TextProp label="Description" value={field.help} onCommit={(help) => update({ help: help || undefined })} helper="Optional line under the heading." />
+      </Stack>
+    );
+  }
+  const span = effectiveSpan(field, columns);
   return (
     <Stack spacing={1.5}>
       <TextProp
@@ -64,6 +76,15 @@ export function FieldEditor({ field, others, onChange }: FieldEditorProps) {
         onChange={(type) => update({ type: type as FieldType, options: hasOptions || type === 'select' || type === 'multiselect' ? (field.options ?? [{ value: 'OPTION_A', label: 'Option A' }, { value: 'OPTION_B', label: 'Option B' }]) : field.options })}
       />
       <SwitchProp label="Required" checked={field.required} onChange={(required) => update({ required })} />
+      {columns > 1 && (
+        <SelectProp
+          label="Width"
+          value={String(span)}
+          options={Array.from({ length: columns }, (_, i) => i + 1).map((n) => ({ value: String(n), label: n === columns ? `Full width (${n} columns)` : n === 1 ? '1 column' : `${n} columns` }))}
+          onChange={(v) => update({ span: Number(v) })}
+          helper="On large screens. Medium screens show at most 2 columns, small screens 1."
+        />
+      )}
       {hasOptions && (
         <TextField
           size="small"

@@ -457,6 +457,12 @@ side is a live preview that behaves exactly like the inbox.
   and type specifics: minimum and maximum for numbers, length limits and an optional pattern for text,
   the options for choices written one per line as `VALUE | Label`, the columns of a table as
   `name | Label | number`.
+- **Layout**: a form has a number of columns for large screens (1 to 4) and each field a width in
+  columns; long text, rich text and tables take the full width by default. *Section heading* controls
+  group the fields after them under a title. The layout follows the width of the panel the form sits in,
+  not the browser: a 3-column form is 3 columns on a wide page, 2 in a medium panel and 1 in a narrow
+  drawer, and the inbox widens its drawer for multi-column forms. The preview has Desktop, Tablet and
+  Phone widths to check all three.
 - **Case data in and out**: every field becomes a case variable with the field's name. When a task form
   has a field named like an existing variable, the field starts with the current value, so a task form
   can show and correct data entered earlier (for example the amount from the start form). *Case details
@@ -485,9 +491,11 @@ side is a live preview that behaves exactly like the inbox.
 Underneath: forms are `FORM` rows in the same registry as processes and rules tables (`/api/forms`
 lists the newest published version of each, `POST /api/forms` publishes; drafts go through
 `/api/models/drafts`). The builder's field list is converted to JSON Schema (`allOf` with `if`/`then`
-for conditional fields) and back; the renderer is the same react-jsonschema-form component behind the
-single swap point in `platform-ui/src/forms/index.ts`, so a different form library can take over the
-look without touching the builder or the screens.
+for conditional fields) and back; the layout is `"ui:layout"` in the display hints (columns, and an
+ordered list of fields with spans and section headings), rendered by a CSS grid with container
+queries; the renderer is the same react-jsonschema-form component behind the single swap point in
+`platform-ui/src/forms/index.ts`, so a different form library can take over the look without touching
+the builder or the screens.
 
 ---
 

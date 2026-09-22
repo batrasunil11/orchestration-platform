@@ -18,6 +18,7 @@ import { completeTask, listTasks, taskGroups, taskVariables, type EngineTask } f
 import { groupLabel, type Persona } from '../personas';
 import { TaskForm } from '../forms';
 import { useForms } from '../forms/formsStore';
+import { columnsOf } from '../forms/layout';
 
 interface InboxProps {
   persona: Persona;
@@ -126,7 +127,13 @@ export function Inbox({ persona }: InboxProps) {
         </List>
       </Paper>
 
-      <Drawer anchor="right" open={selected !== null} onClose={() => setSelected(null)} slotProps={{ paper: { sx: { width: { xs: '100%', sm: 520 }, p: 2 } } }}>
+      <Drawer
+        anchor="right"
+        open={selected !== null}
+        onClose={() => setSelected(null)}
+        // Wide enough for the form's columns: a multi-column form gets a page-like drawer
+        slotProps={{ paper: { sx: { width: { xs: '100%', sm: form && columnsOf(form.uiSchema) >= 2 ? Math.min(1100, 520 + 300 * (columnsOf(form.uiSchema) - 1)) : 520 }, p: 2 } } }}
+      >
         {selected && (
           <Stack spacing={2}>
             <Stack direction="row" sx={{ alignItems: 'flex-start' }}>

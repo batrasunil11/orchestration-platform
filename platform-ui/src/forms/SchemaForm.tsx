@@ -5,6 +5,9 @@ import type { RJSFSchema, UiSchema } from '@rjsf/utils';
 import { Box, Button, Stack, Table, TableBody, TableCell, TableRow, Typography } from '@mui/material';
 import type { FormRendererProps } from './FormRenderer';
 import { PLATFORM_FIELDS, PLATFORM_WIDGETS } from './widgets';
+import { LayoutObjectFieldTemplate } from './LayoutTemplate';
+
+const TEMPLATES = { ObjectFieldTemplate: LayoutObjectFieldTemplate };
 
 type SchemaFormProps = FormRendererProps;
 
@@ -68,6 +71,7 @@ export function SchemaForm({ form, context = {}, submitLabel, busy, onSubmit }: 
         validator={validator}
         widgets={PLATFORM_WIDGETS}
         fields={PLATFORM_FIELDS}
+        templates={TEMPLATES}
         onSubmit={({ formData }) => onSubmit(formData as Record<string, unknown>)}
         showErrorList={false}
       >

@@ -1,0 +1,49 @@
+/* Responsive form layout. Columns follow the width of the container the form sits in (a page, a
+   drawer, the builder's preview), not the browser window, so a 3-column form is 3 columns on a wide
+   page, 2 in a medium panel and 1 in a narrow drawer. */
+.form-layout-container {
+  container-type: inline-size;
+}
+
+.form-layout {
+  display: grid;
+  grid-template-columns: repeat(var(--form-cols, 1), minmax(0, 1fr));
+  column-gap: 16px;
+  row-gap: 8px;
+  align-items: start;
+}
+
+.form-layout > .form-cell {
+  min-width: 0;
+  grid-column: span var(--span, 1);
+}
+
+.form-layout > .form-section {
+  grid-column: 1 / -1;
+  padding-top: 8px;
+}
+
+.form-layout > .form-section:first-child {
+  padding-top: 0;
+}
+
+/* Medium containers: at most two columns; anything wider than one column takes the full row */
+@container (max-width: 899px) {
+  .form-layout {
+    grid-template-columns: repeat(var(--form-cols-md, 1), minmax(0, 1fr));
+  }
+  .form-layout > .form-cell[data-span='3'],
+  .form-layout > .form-cell[data-span='4'] {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Small containers: one column */
+@container (max-width: 599px) {
+  .form-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .form-layout > .form-cell {
+    grid-column: 1 / -1;
+  }
+}
