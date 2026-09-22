@@ -1,14 +1,16 @@
 package com.orchestration.platform.engine.registry;
 
 import java.io.StringReader;
+import java.util.Map;
 import javax.xml.XMLConstants;
+import tools.jackson.databind.json.JsonMapper;
 import javax.xml.parsers.DocumentBuilderFactory;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
 import org.xml.sax.InputSource;
 
-/** Works out what an uploaded file is (BPMN or DMN) and which model key and name it carries. */
+/** Works out what an uploaded file is (BPMN, DMN or a JSON form) and which model key and name it carries. */
 public final class ModelInspector {
 
     public record Info(ModelVersion.ModelType type, String key, String name) {
@@ -17,12 +19,35 @@ public final class ModelInspector {
     private ModelInspector() {
     }
 
-    public static Info inspect(String xml) {
-        Document doc = parse(xml);
+    /** Form definitions are JSON: { "key", "title", "schema", ... } */
+    @SuppressWarnings("unchecked")
+    private static Info inspectForm(String json) {
+        Map<String, Object> form;
+        try {
+            form = JsonMapper.builder().build().readValue(json, Map.class);
+        } catch (Exception e) {
+            throw new IllegalArgumentException("Not a readable form definition: " + e.getMessage(), e);
+        }
+        Object key = form.get("key");
+        Object title = form.get("title");
+        if (!(key instanceof String k) || k.isBlank()) {
+            throw new IllegalArgumentException("The form definition has no \"key\"");
+        }
+        if (!(form.get("schema") instanceof Map<?, ?>)) {
+            throw new IllegalArgumentException("The form definition has no \"schema\" object");
+        }
+        return new Info(ModelVersion.ModelType.FORM, k, title instanceof String t ? t : k);
+    }
+
+    public static Info inspect(String text) {
+        if (text != null && text.stripLeading().startsWith("{")) {
+            return inspectForm(text);
+        }
+        Document doc = parse(text);
         Element root = doc.getDocumentElement();
         String ns = root.getNamespaceURI() == null ? "" : root.getNamespaceURI();
         if (!"definitions".equals(root.getLocalName())) {
-            throw new IllegalArgumentException("Not a BPMN or DMN file: the root element is <" + root.getTagName() + ">");
+            throw new IllegalArgumentException("Not a BPMN, DMN or form file: the root element is <" + root.getTagName() + ">");
         }
         if (ns.contains("BPMN")) {
             Element process = firstExecutable(doc.getElementsByTagNameNS("*", "process"));

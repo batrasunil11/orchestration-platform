@@ -126,6 +126,7 @@ blockquote { margin: 0 0 14px; padding: 6px 16px; border-left: 3px solid var(--a
 <li class="h3"><a href="#s-36-the-properties-panel-editing-a-step-without-xml">3.6 The properties panel: editing a step without XML</a></li>
 <li class="h3"><a href="#s-37-the-case-monitor-every-case-its-form-and-its-actions-in-one-place">3.7 The case monitor: every case, its form and its actions in one place</a></li>
 <li class="h3"><a href="#s-38-new-processes-and-rules-tables-drafts-and-files-from-other-tools">3.8 New processes and rules tables, drafts, and files from other tools</a></li>
+<li class="h3"><a href="#s-39-the-form-builder">3.9 The form builder</a></li>
 <li class="h2"><a href="#s-4-repository-structure">4. Repository structure</a></li>
 <li class="h2"><a href="#s-5-how-to-run-it">5. How to run it</a></li>
 <li class="h3"><a href="#s-prerequisites">Prerequisites</a></li>
@@ -179,6 +180,7 @@ with the models carried over.</p>
 <div class="table-scroll"><table><thead><tr><th>Capability</th><th>How it is delivered</th></tr></thead><tbody><tr><td>Design a process</td><td>BPMN editor in the browser (bpmn.io) with a <strong>properties panel</strong> in business language: click any step to see and change its form, queue, due date, rules table, connector or AI agent; palette entries for <em>Human task</em>, <em>Rules task</em>, <em>Connector</em>, <em>AI agent</em>, <em>Call process</em>; a <strong>Check</strong> that lists problems before deploy (section 3.6). <strong>New</strong> processes and rules tables from templates, <strong>drafts</strong> saved in the registry, <strong>import and export</strong> of BPMN and DMN files made in any tool (section 3.8)</td></tr>
 <tr><td>Design decision logic</td><td>DMN decision-table editor in the browser, with <strong>saved test cases</strong> you run before deploying</td></tr>
 <tr><td>Work tasks</td><td>Inbox per role, each task with a form and the case&#39;s details</td></tr>
+<tr><td>Design forms</td><td><strong>Form builder</strong> in the browser: add fields (text, number, date, yes/no, choices), mark them required, show a field only when another has a given value, watch the live preview, save drafts, publish; forms are versioned in the registry and picked from a drop-down on any step (section 3.9)</td></tr>
 <tr><td>Start work</td><td>Start forms for each process; a trade-feed replay for the settlement case</td></tr>
 <tr><td>Integrate systems</td><td>Connectors: small Java classes that call a REST API and copy the reply into the case</td></tr>
 <tr><td>Use AI</td><td>Agents in Python that pick up work from the engine and return an opinion the rules or a person act on</td></tr>
@@ -186,10 +188,10 @@ with the models carried over.</p>
 <tr><td>Govern</td><td>Every deployed version is kept with the author&#39;s original file; the engine audits every step</td></tr>
 <tr><td>Monitor</td><td>Live dashboard: open cases, waiting and overdue tasks, throughput, SLA rate, queues, and a <strong>case monitor</strong>: every case in a table filtered by process and status; open one to see its progress on the diagram, the timeline, the waiting form (complete it there), all its data, and supervisor actions (section 3.7)</td></tr></tbody></table></div>
 <h3 id="s-what-is-deliberately-left-for-the-next-phase">What is deliberately left for the next phase</h3>
-<p>Forms created and stored in the platform (a form builder), login (users and groups come from a persona
-menu today), the review and approve steps of the model lifecycle (drafts exist; review and approval do
-not yet), Kafka intake for the trade feed, and PostgreSQL via Docker. All are listed in the roadmap in
-section 12; the form builder is planned in detail in <code>docs/plan-no-code-ui.md</code>.</p>
+<p>Login (users and groups come from a persona menu today), the review and approve steps of the model
+lifecycle (drafts exist; review and approval do not yet), Kafka intake for the trade feed, and
+PostgreSQL via Docker. All are listed in the roadmap in section 12. Everything in
+<code>docs/plan-no-code-ui.md</code> (case monitor, properties panel, authoring, forms) is delivered.</p>
 <hr>
 <h2 id="s-2-key-terminology">2. Key terminology</h2>
 <h3 id="s-21-bpmn---business-process-model-and-notation">2.1 BPMN - Business Process Model and Notation</h3>
@@ -494,6 +496,37 @@ note) until the form exists; forms stored in the platform are the next step of t
 works out the type, key and name from the file; <code>GET /api/models/{type}/{key}/working-copy</code> returns the
 draft, else the latest deployed file, else <em>none</em>; <code>GET /api/models/start-forms</code> reads the start events
 of the newest deployed processes.</p>
+<h3 id="s-39-the-form-builder">3.9 The form builder</h3>
+<p>The <strong>Forms</strong> tab is where the screens people fill in are made, without JSON. Pick a form or press
+<strong>New</strong> (name and key, like a process). The left side has the form&#39;s settings and its fields, the right
+side is a live preview that behaves exactly like the inbox.</p>
+<ul>
+<li><strong>Form settings</strong>: title; whether the form <em>starts a process</em> (it then appears on the Start tab and its
+fields become the case&#39;s first data) or is a task form; which case details are shown read-only above
+the fields (for example <code>legalName, riskRating</code>).</li>
+<li><strong>Fields</strong>: <em>Add field</em> offers text, long text, number, date, yes/no, choice (drop-down or radio
+buttons) and several choices (tick boxes). Each field has a label, a technical name (derived from the
+label, used as the case data field), required or not, a default, help text, a placeholder, and type
+specifics: minimum and maximum for numbers, length limits and an optional pattern for text, the
+options for choices written one per line as <code>VALUE | Label</code>. Reorder with the arrows.</li>
+<li><strong>Show only when</strong>: a field can appear only when another field has a given value, for example a
+<em>reason</em> that shows up when <em>decision</em> is REJECT. The preview reacts as you try it.</li>
+<li><strong>Preview</strong>: fill it in and press <em>Submit (preview)</em> to see exactly which case data the form would
+produce; nothing is sent anywhere.</li>
+<li><strong>Save draft / Publish</strong> work as for processes. A published form is picked up immediately by the inbox,
+the Start tab and the case monitor, and appears in the <em>Form</em> drop-down of every human task and start
+event in the process editor. Versions are kept in the registry with the author&#39;s file.</li>
+<li><strong>JSON</strong>: the same form as JSON Schema plus display hints, for developers and for forms that use
+settings the builder does not offer (nested objects, patterns beyond one field, custom widgets). Such
+forms open in JSON mode automatically. <em>File → Import / Export</em> exchange <code>.form.json</code> files, and the
+Models page upload accepts them too.</li>
+</ul>
+<p>Underneath: forms are <code>FORM</code> rows in the same registry as processes and rules tables (<code>/api/forms</code>
+lists the newest published version of each, <code>POST /api/forms</code> publishes; drafts go through
+<code>/api/models/drafts</code>). The builder&#39;s field list is converted to JSON Schema (<code>allOf</code> with <code>if</code>/<code>then</code>
+for conditional fields) and back; the renderer is the same react-jsonschema-form component behind the
+single swap point in <code>platform-ui/src/forms/index.ts</code>, so a different form library can take over the
+look without touching the builder or the screens.</p>
 <hr>
 <h2 id="s-4-repository-structure">4. Repository structure</h2>
 <pre><code>orchestration-platform/
@@ -557,6 +590,7 @@ cd agents         &amp;&amp; python -m unittest # agent logic
 cd platform-ui    &amp;&amp; npm run check:editor            # drives the process editor in a headless browser (engine and UI running)
 cd platform-ui    &amp;&amp; npm run check:cases             # drives the case monitor: start, open, act, complete (engine and UI running)
 cd platform-ui    &amp;&amp; npm run check:authoring         # new process from a template, draft, reload, deploy, start; new table; import, export, upload
+cd platform-ui    &amp;&amp; npm run check:forms             # build a form with a conditional field, preview, draft, publish, use it on a task, complete it
 cd platform-ui    &amp;&amp; npm run validate -- ../usecases/client-onboarding/bpmn/kyc-review.bpmn20.xml   # validate any BPMN file
 </code></pre>
 <h3 id="s-useful-addresses">Useful addresses</h3>

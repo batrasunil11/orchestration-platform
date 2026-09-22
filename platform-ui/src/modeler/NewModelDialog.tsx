@@ -17,7 +17,7 @@ import { isValidKey, PROCESS_TEMPLATES, toKey, type ProcessTemplate } from './te
 
 interface NewModelDialogProps {
   open: boolean;
-  kind: 'process' | 'rules';
+  kind: 'process' | 'rules' | 'form';
   existingKeys: string[];
   onClose: () => void;
   onCreate: (name: string, key: string, template: ProcessTemplate) => void;
@@ -47,14 +47,14 @@ export function NewModelDialog({ open, kind, existingKeys, onClose, onCreate }: 
         ? 'A model with this key already exists'
         : '';
   const canCreate = name.trim().length > 0 && effectiveKey.length > 0 && !keyProblem;
-  const noun = kind === 'process' ? 'process' : 'rules table';
+  const noun = kind === 'process' ? 'process' : kind === 'rules' ? 'rules table' : 'form';
 
   return (
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm">
       <DialogTitle>New {noun}</DialogTitle>
       <DialogContent>
         <Stack spacing={2} sx={{ mt: 1 }}>
-          <TextField autoFocus label="Name" value={name} onChange={(e) => setName(e.target.value)} fullWidth placeholder={kind === 'process' ? 'Limit breach escalation' : 'Limit band'} />
+          <TextField autoFocus label="Name" value={name} onChange={(e) => setName(e.target.value)} fullWidth placeholder={kind === 'process' ? 'Limit breach escalation' : kind === 'rules' ? 'Limit band' : 'Waiver request'} />
           <TextField
             label="Key"
             value={effectiveKey}
@@ -95,6 +95,11 @@ export function NewModelDialog({ open, kind, existingKeys, onClose, onCreate }: 
           {kind === 'rules' && (
             <Typography variant="body2" color="text.secondary">
               The table starts with one input, one output and one row. Rename them in the editor, add rows, then save a draft or deploy.
+            </Typography>
+          )}
+          {kind === 'form' && (
+            <Typography variant="body2" color="text.secondary">
+              The form starts empty. Add fields, watch the preview, then save a draft or publish. Its key is what a process step refers to.
             </Typography>
           )}
         </Stack>

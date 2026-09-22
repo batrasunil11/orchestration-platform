@@ -46,6 +46,7 @@ with the models carried over.
 | Design a process | BPMN editor in the browser (bpmn.io) with a **properties panel** in business language: click any step to see and change its form, queue, due date, rules table, connector or AI agent; palette entries for *Human task*, *Rules task*, *Connector*, *AI agent*, *Call process*; a **Check** that lists problems before deploy (section 3.6). **New** processes and rules tables from templates, **drafts** saved in the registry, **import and export** of BPMN and DMN files made in any tool (section 3.8) |
 | Design decision logic | DMN decision-table editor in the browser, with **saved test cases** you run before deploying |
 | Work tasks | Inbox per role, each task with a form and the case's details |
+| Design forms | **Form builder** in the browser: add fields (text, number, date, yes/no, choices), mark them required, show a field only when another has a given value, watch the live preview, save drafts, publish; forms are versioned in the registry and picked from a drop-down on any step (section 3.9) |
 | Start work | Start forms for each process; a trade-feed replay for the settlement case |
 | Integrate systems | Connectors: small Java classes that call a REST API and copy the reply into the case |
 | Use AI | Agents in Python that pick up work from the engine and return an opinion the rules or a person act on |
@@ -55,10 +56,10 @@ with the models carried over.
 
 ### What is deliberately left for the next phase
 
-Forms created and stored in the platform (a form builder), login (users and groups come from a persona
-menu today), the review and approve steps of the model lifecycle (drafts exist; review and approval do
-not yet), Kafka intake for the trade feed, and PostgreSQL via Docker. All are listed in the roadmap in
-section 12; the form builder is planned in detail in `docs/plan-no-code-ui.md`.
+Login (users and groups come from a persona menu today), the review and approve steps of the model
+lifecycle (drafts exist; review and approval do not yet), Kafka intake for the trade feed, and
+PostgreSQL via Docker. All are listed in the roadmap in section 12. Everything in
+`docs/plan-no-code-ui.md` (case monitor, properties panel, authoring, forms) is delivered.
 
 ---
 
@@ -440,6 +441,39 @@ works out the type, key and name from the file; `GET /api/models/{type}/{key}/wo
 draft, else the latest deployed file, else *none*; `GET /api/models/start-forms` reads the start events
 of the newest deployed processes.
 
+### 3.9 The form builder
+
+The **Forms** tab is where the screens people fill in are made, without JSON. Pick a form or press
+**New** (name and key, like a process). The left side has the form's settings and its fields, the right
+side is a live preview that behaves exactly like the inbox.
+
+- **Form settings**: title; whether the form *starts a process* (it then appears on the Start tab and its
+  fields become the case's first data) or is a task form; which case details are shown read-only above
+  the fields (for example `legalName, riskRating`).
+- **Fields**: *Add field* offers text, long text, number, date, yes/no, choice (drop-down or radio
+  buttons) and several choices (tick boxes). Each field has a label, a technical name (derived from the
+  label, used as the case data field), required or not, a default, help text, a placeholder, and type
+  specifics: minimum and maximum for numbers, length limits and an optional pattern for text, the
+  options for choices written one per line as `VALUE | Label`. Reorder with the arrows.
+- **Show only when**: a field can appear only when another field has a given value, for example a
+  *reason* that shows up when *decision* is REJECT. The preview reacts as you try it.
+- **Preview**: fill it in and press *Submit (preview)* to see exactly which case data the form would
+  produce; nothing is sent anywhere.
+- **Save draft / Publish** work as for processes. A published form is picked up immediately by the inbox,
+  the Start tab and the case monitor, and appears in the *Form* drop-down of every human task and start
+  event in the process editor. Versions are kept in the registry with the author's file.
+- **JSON**: the same form as JSON Schema plus display hints, for developers and for forms that use
+  settings the builder does not offer (nested objects, patterns beyond one field, custom widgets). Such
+  forms open in JSON mode automatically. *File → Import / Export* exchange `.form.json` files, and the
+  Models page upload accepts them too.
+
+Underneath: forms are `FORM` rows in the same registry as processes and rules tables (`/api/forms`
+lists the newest published version of each, `POST /api/forms` publishes; drafts go through
+`/api/models/drafts`). The builder's field list is converted to JSON Schema (`allOf` with `if`/`then`
+for conditional fields) and back; the renderer is the same react-jsonschema-form component behind the
+single swap point in `platform-ui/src/forms/index.ts`, so a different form library can take over the
+look without touching the builder or the screens.
+
 ---
 
 ## 4. Repository structure
@@ -523,6 +557,7 @@ cd agents         && python -m unittest # agent logic
 cd platform-ui    && npm run check:editor            # drives the process editor in a headless browser (engine and UI running)
 cd platform-ui    && npm run check:cases             # drives the case monitor: start, open, act, complete (engine and UI running)
 cd platform-ui    && npm run check:authoring         # new process from a template, draft, reload, deploy, start; new table; import, export, upload
+cd platform-ui    && npm run check:forms             # build a form with a conditional field, preview, draft, publish, use it on a task, complete it
 cd platform-ui    && npm run validate -- ../usecases/client-onboarding/bpmn/kyc-review.bpmn20.xml   # validate any BPMN file
 ```
 

@@ -15,9 +15,9 @@ import {
 import RefreshIcon from '@mui/icons-material/Refresh';
 import CloseIcon from '@mui/icons-material/Close';
 import { completeTask, listTasks, taskGroups, taskVariables, type EngineTask } from '../api/engine';
-import { formByKey } from '../usecases/catalog';
 import { groupLabel, type Persona } from '../personas';
 import { TaskForm } from '../forms';
+import { useForms } from '../forms/formsStore';
 
 interface InboxProps {
   persona: Persona;
@@ -77,7 +77,8 @@ export function Inbox({ persona }: InboxProps) {
     }
   };
 
-  const form = selected ? formByKey(selected.formKey) : undefined;
+  const { byKey } = useForms();
+  const form = selected ? byKey(selected.formKey) : undefined;
   const overdue = tasks.filter(isOverdue).length;
 
   return (

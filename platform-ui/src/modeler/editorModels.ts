@@ -4,10 +4,12 @@ import type { ModelVersion, DecisionTestCase } from '../api/models';
 
 export type ModelStatus = 'draft' | 'deployed' | 'file' | 'new';
 
+export type EditorModelType = 'BPMN' | 'DMN' | 'FORM';
+
 export interface EditorModel {
   key: string;
   name: string;
-  type: 'BPMN' | 'DMN';
+  type: EditorModelType;
   fileName: string;
   /** draft: a saved draft exists; deployed: only deployed versions; file: only the bundled demo file; new: not saved anywhere yet */
   status: ModelStatus;
@@ -29,7 +31,7 @@ interface LocalModel {
   hint: string;
 }
 
-export function mergeModels(type: 'BPMN' | 'DMN', local: LocalModel[], registry: ModelVersion[]): EditorModel[] {
+export function mergeModels(type: EditorModelType, local: LocalModel[], registry: ModelVersion[]): EditorModel[] {
   const byKey = new Map<string, EditorModel>();
   local.forEach((m) => byKey.set(m.key, { ...m, type, status: 'file', version: 0 }));
   registry

@@ -33,8 +33,8 @@ import {
   type HistoricActivity
 } from '../api/engine';
 import { canWork, groupLabel, type Persona } from '../personas';
-import { formByKey } from '../usecases/catalog';
 import { TaskForm } from '../forms';
+import { useForms } from '../forms/formsStore';
 import { CaseDiagram } from './CaseDiagram';
 import { STATUS_LABELS, type CaseRow } from './caseModel';
 
@@ -243,10 +243,11 @@ function TaskPanel({
   onComplete: (values: Record<string, unknown>) => void;
 }) {
   const [context, setContext] = useState<Record<string, unknown> | null>(null);
+  const { byKey } = useForms();
   useEffect(() => {
     taskVariables(task.id).then(setContext).catch(() => setContext({}));
   }, [task.id]);
-  const form = formByKey(task.formKey) ?? { key: 'generic', title: task.name, context: [], schema: { type: 'object', properties: {} }, uiSchema: {} };
+  const form = byKey(task.formKey) ?? { key: 'generic', title: task.name, context: [], schema: { type: 'object', properties: {} }, uiSchema: {} };
   const allowed = canWork(persona, queues, task.assignee);
   return (
     <Box>

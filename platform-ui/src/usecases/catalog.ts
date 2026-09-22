@@ -178,8 +178,9 @@ export const START_FORMS = ALL_FORMS.filter((f) => f.processKey);
 
 export const formByKey = (key: string | null | undefined) => ALL_FORMS.find((f) => f.key === key);
 
-/** All models in deploy order (rules before the processes that call them, sub-processes before parents). */
+/** All models in deploy order (forms and rules before the processes that use them, sub-processes before parents). */
 export const DEPLOY_ORDER = USE_CASES.flatMap((u) => [
+  ...u.forms.map((f) => ({ type: 'FORM' as const, key: f.key, fileName: `${f.key}.form.json`, xml: JSON.stringify(f, null, 2) })),
   ...u.decisions.map((d) => ({ type: 'DMN' as const, key: d.key, fileName: d.fileName, xml: d.xml })),
   ...[...u.processes].reverse().map((p) => ({ type: 'BPMN' as const, key: p.key, fileName: p.fileName, xml: p.xml }))
 ]);

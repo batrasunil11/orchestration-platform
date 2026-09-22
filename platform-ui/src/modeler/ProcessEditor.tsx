@@ -14,6 +14,7 @@ import { deleteDraft, deployProcess, listModels, saveDraft, workingCopy } from '
 import { listAgents, listConnectors } from '../api/catalog';
 import { ALL_DECISIONS, ALL_FORMS, ALL_PROCESSES } from '../usecases/catalog';
 import { ALL_GROUPS } from '../personas';
+import { loadForms } from '../forms/formsStore';
 import { PropertiesPanel, type EditorCatalog } from './properties/PropertiesPanel';
 import { platformPaletteModule } from './palette/platformPalette';
 import { installBadges } from './badges';
@@ -46,19 +47,27 @@ const contextFrom = (catalog: EditorCatalog): ValidationContext => ({
   formKeys: new Set(catalog.forms.map((f) => f.key))
 });
 
-/** Connectors and agents from the engine, deployed models from the registry; falls back to what ships with the UI */
+/** Connectors and agents from the engine, deployed models and published forms from the registry; falls back to what ships with the UI */
 async function loadCatalog(): Promise<EditorCatalog> {
-  const [connectors, agents, models] = await Promise.all([
+  const [connectors, agents, models, forms] = await Promise.all([
     listConnectors().catch(() => []),
     listAgents().catch(() => []),
-    listModels().catch(() => [])
+    listModels().catch(() => []),
+    loadForms(true)
   ]);
   const merge = (local: { key: string; name: string }[], type: 'DMN' | 'BPMN') => {
     const byKey = new Map(local.map((m) => [m.key, m]));
     models.filter((m) => m.type === type && m.status !== 'DRAFT').forEach((m) => byKey.set(m.key, { key: m.key, name: m.name }));
     return [...byKey.values()].sort((a, b) => a.name.localeCompare(b.name));
   };
-  return { ...LOCAL_CATALOG, connectors, agents, decisions: merge(LOCAL_CATALOG.decisions, 'DMN'), processes: merge(LOCAL_CATALOG.processes, 'BPMN') };
+  return {
+    ...LOCAL_CATALOG,
+    connectors,
+    agents,
+    decisions: merge(LOCAL_CATALOG.decisions, 'DMN'),
+    processes: merge(LOCAL_CATALOG.processes, 'BPMN'),
+    forms: forms.map((f) => ({ key: f.key, title: f.title }))
+  };
 }
 
 const NEW_HINT = 'Configure each step from the panel, save a draft as you go, and deploy when the check passes.';

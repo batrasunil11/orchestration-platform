@@ -17,6 +17,8 @@ import {
 import DownloadIcon from '@mui/icons-material/Download';
 import EditIcon from '@mui/icons-material/Edit';
 import { deployDecision, deployProcess, listModels, saveDraft, sourceUrl, type ModelVersion } from '../api/models';
+import { publishForm } from '../api/forms';
+import { loadForms } from '../forms/formsStore';
 import { DEPLOY_ORDER, USE_CASES } from '../usecases/catalog';
 
 interface ModelsPageProps {
@@ -51,16 +53,18 @@ export function ModelsPage({ onOpen }: ModelsPageProps) {
     for (const model of DEPLOY_ORDER) {
       try {
         const version =
-          model.type === 'DMN'
-            ? (await deployDecision(model.fileName, model.xml)).model.version
-            : (await deployProcess(model.fileName, model.xml)).version;
-        setLog((l) => [...l, `${model.type} ${model.key}: deployed version ${version}`]);
+          model.type === 'FORM'
+            ? (await publishForm(JSON.parse(model.xml))).version
+            : model.type === 'DMN'
+              ? (await deployDecision(model.fileName, model.xml)).model.version
+              : (await deployProcess(model.fileName, model.xml)).version;
+        setLog((l) => [...l, `${model.type} ${model.key}: ${model.type === 'FORM' ? 'published' : 'deployed'} version ${version}`]);
       } catch (e) {
         setLog((l) => [...l, `${model.type} ${model.key}: FAILED - ${e instanceof Error ? e.message : String(e)}`]);
       }
     }
     setBusy(false);
-    await refresh();
+    await Promise.all([refresh(), loadForms(true)]);
   };
 
   /** Files made in another tool land here as drafts; the editor opens them from the registry */
@@ -91,12 +95,12 @@ export function ModelsPage({ onOpen }: ModelsPageProps) {
           </Typography>
         </Stack>
         <Button variant="outlined" onClick={() => fileInput.current?.click()} disabled={busy}>
-          Upload BPMN / DMN files
+          Upload BPMN / DMN / form files
         </Button>
         <input
           ref={fileInput}
           type="file"
-          accept=".bpmn,.dmn,.xml,.bpmn20.xml"
+          accept=".bpmn,.dmn,.xml,.bpmn20.xml,.json"
           multiple
           hidden
           data-testid="upload-models"
@@ -134,7 +138,9 @@ export function ModelsPage({ onOpen }: ModelsPageProps) {
               {u.decisions.map((d) => (
                 <Chip key={d.key} size="small" color="primary" variant="outlined" label={`rules: ${d.name}`} onClick={() => onOpen('DMN', d.key)} />
               ))}
-              <Chip size="small" variant="outlined" label={`${u.forms.length} forms`} />
+              {u.forms.map((f) => (
+                <Chip key={f.key} size="small" color="secondary" variant="outlined" label={`form: ${f.title}`} onClick={() => onOpen('FORM', f.key)} />
+              ))}
             </Stack>
           </Paper>
         ))}
@@ -160,7 +166,7 @@ export function ModelsPage({ onOpen }: ModelsPageProps) {
             {models.map((m) => (
               <TableRow key={m.id} hover sx={m.status === 'DRAFT' ? { bgcolor: 'rgba(255, 210, 0, 0.08)' } : undefined}>
                 <TableCell>
-                  <Chip size="small" label={m.type} color={m.type === 'DMN' ? 'primary' : 'default'} variant="outlined" />
+                  <Chip size="small" label={m.type} color={m.type === 'DMN' ? 'primary' : m.type === 'FORM' ? 'secondary' : 'default'} variant="outlined" />
                 </TableCell>
                 <TableCell sx={{ fontFamily: 'monospace' }}>{m.key}</TableCell>
                 <TableCell>{m.name}</TableCell>

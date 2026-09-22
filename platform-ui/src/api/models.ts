@@ -19,7 +19,7 @@ export interface CellError {
 export interface ModelVersion {
   id: string;
   key: string;
-  type: 'BPMN' | 'DMN' | 'CMMN';
+  type: 'BPMN' | 'DMN' | 'CMMN' | 'FORM';
   name: string;
   version: number;
   fileName: string;

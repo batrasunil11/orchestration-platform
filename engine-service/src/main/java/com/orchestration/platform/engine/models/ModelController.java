@@ -84,7 +84,11 @@ public class ModelController {
         ModelInspector.Info info = ModelInspector.inspect(upload.xml());
         String fileName = upload.fileName() != null && !upload.fileName().isBlank()
                 ? upload.fileName()
-                : info.key() + (info.type() == ModelVersion.ModelType.DMN ? ".dmn" : ".bpmn20.xml");
+                : info.key() + switch (info.type()) {
+                    case DMN -> ".dmn";
+                    case FORM -> ".form.json";
+                    default -> ".bpmn20.xml";
+                };
         return registry.saveDraft(info.type(), info.key(), info.name(), fileName, upload.xml(), upload.author());
     }
 

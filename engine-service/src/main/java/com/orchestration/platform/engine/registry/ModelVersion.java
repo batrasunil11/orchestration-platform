@@ -15,5 +15,6 @@ public record ModelVersion(
         String author,
         Instant createdAt) {
 
-    public enum ModelType { BPMN, DMN, CMMN }
+    /** FORM versions hold a JSON Schema form definition in source_xml; they are published, not deployed to the engine. */
+    public enum ModelType { BPMN, DMN, CMMN, FORM }
 }

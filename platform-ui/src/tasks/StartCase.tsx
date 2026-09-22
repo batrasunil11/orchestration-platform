@@ -2,8 +2,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { Alert, Button, Paper, Stack, Tab, Tabs, Typography } from '@mui/material';
 import { startProcess } from '../api/engine';
 import { listStartForms, type StartForm } from '../api/models';
-import { formByKey, START_FORMS, type FormDefinition } from '../usecases/catalog';
+import { START_FORMS, type FormDefinition } from '../usecases/catalog';
 import { TaskForm } from '../forms';
+import { useForms } from '../forms/formsStore';
 
 // A morning's worth of trades with a deliberate mix of outcomes for the demo matching system
 const FEED_SAMPLE = [
@@ -46,6 +47,7 @@ export function StartCase() {
   const [index, setIndex] = useState(0);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const { byKey } = useForms();
 
   useEffect(() => {
     listStartForms()
@@ -56,14 +58,14 @@ export function StartCase() {
   // Deployed processes with a start form come first; the bundled demo forms cover an engine with nothing deployed
   const options = useMemo<StartOption[]>(() => {
     const deployed = (starts ?? []).map((s) => {
-      const known = formByKey(s.formKey);
+      const known = byKey(s.formKey);
       return known
         ? { processKey: s.processKey, title: known.title, form: { ...known, processKey: s.processKey } }
         : { processKey: s.processKey, title: s.processName ?? s.processKey, form: genericStart(s), unknownForm: s.formKey };
     });
     const missing = START_FORMS.filter((f) => !deployed.some((d) => d.processKey === f.processKey)).map((f) => ({ processKey: f.processKey!, title: f.title, form: f }));
     return [...deployed, ...missing].sort((a, b) => a.title.localeCompare(b.title));
-  }, [starts]);
+  }, [starts, byKey]);
 
   const option = options[Math.min(index, Math.max(options.length - 1, 0))];
 

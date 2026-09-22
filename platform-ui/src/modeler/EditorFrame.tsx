@@ -20,11 +20,13 @@ interface EditorFrameProps {
   footer?: ReactNode;
   /** A message from an action other than Deploy (save, import, export) */
   notice?: Notice | null;
+  /** Text of the main button; "Publish" for forms */
+  deployLabel?: string;
   children: ReactNode;
 }
 
-// Shared chrome around the process and rules editors: title, actions, result message
-export function EditorFrame({ title, hint, status, onDeploy, actions, footer, notice, children }: EditorFrameProps) {
+// Shared chrome around the process, rules and form editors: title, actions, result message
+export function EditorFrame({ title, hint, status, onDeploy, actions, footer, notice, deployLabel = 'Deploy', children }: EditorFrameProps) {
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<Notice | null>(null);
 
@@ -62,7 +64,7 @@ export function EditorFrame({ title, hint, status, onDeploy, actions, footer, no
         </Box>
         {actions}
         <Button variant="contained" onClick={deploy} disabled={busy}>
-          {busy ? 'Deploying…' : 'Deploy'}
+          {busy ? 'Working…' : deployLabel}
         </Button>
       </Stack>
       <Paper variant="outlined" sx={{ flexGrow: 1, minHeight: 0, overflow: 'hidden' }}>

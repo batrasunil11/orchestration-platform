@@ -182,6 +182,10 @@ since drafts are the first half of it.
 
 ### Step 4: Forms (storage first, builder later)
 
+**Status: delivered on 2026-09-22**, both parts (guide section 3.9): forms are versioned in the registry
+with drafts and publishing, and the visual builder with live preview and conditional fields is in the
+Forms tab. The renderer stays behind one swap point so another form library can replace the look.
+
 **Step 4a, storage, do this early.** Forms move from files into the registry as a FORM model type with the
 same JSON Schema content they have today, served by `/api/forms`. The inbox, the Start page and the case
 monitor load a form by key from the API. A simple **form editor** page shows the JSON on the left and the

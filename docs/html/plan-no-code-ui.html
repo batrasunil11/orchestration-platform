@@ -254,6 +254,9 @@ templates are small BPMN files we ship. The UI&#39;s catalog file is replaced by
 <p><strong>Effort.</strong> About 3 days. This also delivers the draft-review-approve lifecycle that was on the roadmap,
 since drafts are the first half of it.</p>
 <h3 id="s-step-4-forms-storage-first-builder-later">Step 4: Forms (storage first, builder later)</h3>
+<p><strong>Status: delivered on 2026-09-22</strong>, both parts (guide section 3.9): forms are versioned in the registry
+with drafts and publishing, and the visual builder with live preview and conditional fields is in the
+Forms tab. The renderer stays behind one swap point so another form library can replace the look.</p>
 <p><strong>Step 4a, storage, do this early.</strong> Forms move from files into the registry as a FORM model type with the
 same JSON Schema content they have today, served by <code>/api/forms</code>. The inbox, the Start page and the case
 monitor load a form by key from the API. A simple <strong>form editor</strong> page shows the JSON on the left and the

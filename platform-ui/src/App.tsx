@@ -4,11 +4,13 @@ import { Inbox } from './tasks/Inbox';
 import { StartCase } from './tasks/StartCase';
 import { ProcessEditor } from './modeler/ProcessEditor';
 import { RulesEditor } from './modeler/RulesEditor';
+import { FormsPage } from './forms/FormsPage';
 import { Dashboard } from './dashboard/Dashboard';
 import { ModelsPage } from './models/ModelsPage';
 import { PERSONAS } from './personas';
 
-const TABS = ['Inbox', 'Start', 'Process', 'Rules', 'Dashboard', 'Models'];
+const TABS = ['Inbox', 'Start', 'Process', 'Rules', 'Forms', 'Dashboard', 'Models'];
+const EDITOR_TABS = new Set([2, 3, 4]);
 
 export function App() {
   const [tab, setTab] = useState(0);
@@ -16,6 +18,7 @@ export function App() {
   // Models to show first when another screen asks to open one
   const [rulesKey, setRulesKey] = useState<string | undefined>();
   const [processKey, setProcessKey] = useState<string | undefined>();
+  const [formKey, setFormKey] = useState<string | undefined>();
   const persona = PERSONAS.find((p) => p.id === personaId)!;
 
   return (
@@ -51,7 +54,7 @@ export function App() {
           </TextField>
         </Toolbar>
       </AppBar>
-      <Box sx={{ flexGrow: 1, minHeight: 0, p: 2, overflow: tab === 2 || tab === 3 ? 'hidden' : 'auto' }}>
+      <Box sx={{ flexGrow: 1, minHeight: 0, p: 2, overflow: EDITOR_TABS.has(tab) ? 'hidden' : 'auto' }}>
         {tab === 0 && <Inbox persona={persona} />}
         {tab === 1 && <StartCase />}
         {tab === 2 && (
@@ -64,13 +67,17 @@ export function App() {
           />
         )}
         {tab === 3 && <RulesEditor initialKey={rulesKey} />}
-        {tab === 4 && <Dashboard persona={persona} />}
-        {tab === 5 && (
+        {tab === 4 && <FormsPage initialKey={formKey} />}
+        {tab === 5 && <Dashboard persona={persona} />}
+        {tab === 6 && (
           <ModelsPage
             onOpen={(type, key) => {
               if (type === 'DMN') {
                 setRulesKey(key);
                 setTab(3);
+              } else if (type === 'FORM') {
+                setFormKey(key);
+                setTab(4);
               } else {
                 setProcessKey(key);
                 setTab(2);
