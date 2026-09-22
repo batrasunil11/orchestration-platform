@@ -45,6 +45,8 @@ then you can create whole new processes, then you can create the forms those pro
 
 ### Step 1: Case Monitor (the dashboard table)
 
+**Status: delivered on 2026-09-22** (guide section 3.7), including move-to-step.
+
 **What you will see.** A new **Cases** page (or a section under Dashboard) with:
 
 - Filters across the top: process (all deployed processes), status (running, waiting on a person, waiting on

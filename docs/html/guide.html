@@ -124,6 +124,7 @@ blockquote { margin: 0 0 14px; padding: 6px 16px; border-left: 3px solid var(--a
 <li class="h3"><a href="#s-34-agents-python">3.4 agents (Python)</a></li>
 <li class="h3"><a href="#s-35-data-flow-of-one-change-by-an-analyst">3.5 Data flow of one change by an analyst</a></li>
 <li class="h3"><a href="#s-36-the-properties-panel-editing-a-step-without-xml">3.6 The properties panel: editing a step without XML</a></li>
+<li class="h3"><a href="#s-37-the-case-monitor-every-case-its-form-and-its-actions-in-one-place">3.7 The case monitor: every case, its form and its actions in one place</a></li>
 <li class="h2"><a href="#s-4-repository-structure">4. Repository structure</a></li>
 <li class="h2"><a href="#s-5-how-to-run-it">5. How to run it</a></li>
 <li class="h3"><a href="#s-prerequisites">Prerequisites</a></li>
@@ -182,12 +183,11 @@ with the models carried over.</p>
 <tr><td>Use AI</td><td>Agents in Python that pick up work from the engine and return an opinion the rules or a person act on</td></tr>
 <tr><td>Enforce SLAs</td><td>Due dates, priorities, timers and escalation tasks in the models</td></tr>
 <tr><td>Govern</td><td>Every deployed version is kept with the author&#39;s original file; the engine audits every step</td></tr>
-<tr><td>Monitor</td><td>Live dashboard: open cases, waiting and overdue tasks, throughput, SLA rate, queues</td></tr></tbody></table></div>
+<tr><td>Monitor</td><td>Live dashboard: open cases, waiting and overdue tasks, throughput, SLA rate, queues, and a <strong>case monitor</strong>: every case in a table filtered by process and status; open one to see its progress on the diagram, the timeline, the waiting form (complete it there), all its data, and supervisor actions (section 3.7)</td></tr></tbody></table></div>
 <h3 id="s-what-is-deliberately-left-for-the-next-phase">What is deliberately left for the next phase</h3>
-<p>A case monitor on the dashboard (every case in a table with its status, form and actions), creating new
-processes and forms from the UI, login (users and groups come from a persona menu today), an approval
-workflow for model changes (draft → review → approve), Kafka intake for the trade feed, and PostgreSQL
-via Docker. All are listed in the roadmap in section 12; the first three are planned in detail in
+<p>Creating new processes and forms from the UI, login (users and groups come from a persona menu today),
+an approval workflow for model changes (draft → review → approve), Kafka intake for the trade feed, and
+PostgreSQL via Docker. All are listed in the roadmap in section 12; the first is planned in detail in
 <code>docs/plan-no-code-ui.md</code>.</p>
 <hr>
 <h2 id="s-2-key-terminology">2. Key terminology</h2>
@@ -433,6 +433,36 @@ validation runs from the command line, <code>npm run validate -- &lt;file&gt;</c
 AI assistant are checked the same way; the repository also carries a Claude Code skill
 (<code>.claude/skills/bpmn-authoring/SKILL.md</code>) that teaches an assistant the platform&#39;s conventions, the exact
 XML shapes, and the validate-test-deploy loop.</p>
+<h3 id="s-37-the-case-monitor-every-case-its-form-and-its-actions-in-one-place">3.7 The case monitor: every case, its form and its actions in one place</h3>
+<p>The <strong>Dashboard</strong> tab shows, under the figures, a table with one row per case: subject (client name,
+trade id, or the case reference), process, when it started, the current step, which queue it is waiting
+on and who has picked it up, the due date, and a status:</p>
+<div class="table-scroll"><table><thead><tr><th>Status</th><th>Meaning</th></tr></thead><tbody><tr><td>Waiting on a person</td><td>a task sits in a queue or with a person</td></tr>
+<tr><td>Waiting on a system or agent</td><td>a connector, a rules table, an AI agent or a timer is in progress</td></tr>
+<tr><td>Running</td><td>between steps</td></tr>
+<tr><td>Suspended</td><td>paused by a supervisor; nothing runs until it is resumed</td></tr>
+<tr><td>Completed</td><td>reached an end event</td></tr>
+<tr><td>Cancelled</td><td>stopped by a supervisor, with a reason kept in history</td></tr></tbody></table></div>
+<p>Overdue cases are flagged in red. Filter by process, by status (open, waiting on a person, waiting on a
+system, overdue, suspended, completed, cancelled, all) or by text (client, trade, step, queue). Sub-cases
+such as a KYC review are folded into their parent.</p>
+<p>Click a row and the case opens on the right with four tabs:</p>
+<ul>
+<li><strong>Overview</strong>: the diagram of the exact version the case runs on, with finished steps in green and the
+current step in blue, and <em>What happened</em>: every step with its time, who did it and how long it took;
+steps of a sub-case are listed indented under the calling step.</li>
+<li><strong>Form</strong>: the task waiting on a person, rendered with the same form the inbox uses and pre-filled with
+the case data. It can be completed right there when the current persona belongs to the task&#39;s queue;
+otherwise the panel says which queue it sits in.</li>
+<li><strong>Data</strong>: every variable of the case.</li>
+<li><strong>Actions</strong> (supervisor personas): assign the task to a named user or put it back in the queue, change
+its due date, suspend or resume the case, cancel it with a reason, and <em>move to another step</em> to
+correct a case that went the wrong way.</li>
+</ul>
+<p>Underneath: the historic process-instance query with variables included (one call for the whole table),
+the unfinished historic activities (one call for every current step), the runtime task list with its
+candidate groups, and the task and process-instance endpoints for the actions. The diagram comes from
+the deployed definition&#39;s own XML, so an old case still shows the version it started on.</p>
 <hr>
 <h2 id="s-4-repository-structure">4. Repository structure</h2>
 <pre><code>orchestration-platform/
@@ -494,6 +524,7 @@ or <code>OLLAMA_URL=http://localhost:11434</code> before starting them.</p>
 cd platform-ui    &amp;&amp; npm test           # editor extension, conditions, durations, element model, validation
 cd agents         &amp;&amp; python -m unittest # agent logic
 cd platform-ui    &amp;&amp; npm run check:editor            # drives the process editor in a headless browser (engine and UI running)
+cd platform-ui    &amp;&amp; npm run check:cases             # drives the case monitor: start, open, act, complete (engine and UI running)
 cd platform-ui    &amp;&amp; npm run validate -- ../usecases/client-onboarding/bpmn/kyc-review.bpmn20.xml   # validate any BPMN file
 </code></pre>
 <h3 id="s-useful-addresses">Useful addresses</h3>

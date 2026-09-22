@@ -152,3 +152,104 @@ export const listFinishedTasks = () =>
   get<Page<HistoricTask>>('/process-api/history/historic-task-instances?finished=true&size=500&sort=endTime&order=desc').then(
     (p) => p.data
   );
+
+/* ------------------------- case monitor ------------------------- */
+
+async function put<T>(path: string, body: unknown): Promise<T> {
+  const res = await fetch(path, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  if (!res.ok) {
+    let message = `${res.status} ${res.statusText}`;
+    try {
+      message = (await res.json()).message ?? message;
+    } catch {
+      // keep status text
+    }
+    throw new Error(message);
+  }
+  const text = await res.text();
+  return (text ? JSON.parse(text) : undefined) as T;
+}
+
+async function del(path: string): Promise<void> {
+  const res = await fetch(path, { method: 'DELETE' });
+  if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
+}
+
+/** A case (process instance) from history: running or finished, with its variables */
+export interface HistoricCase {
+  id: string;
+  businessKey: string | null;
+  processDefinitionId: string;
+  processDefinitionName: string | null;
+  startTime: string;
+  endTime: string | null;
+  durationInMillis: number | null;
+  deleteReason: string | null;
+  superProcessInstanceId: string | null;
+  variables: EngineVariable[];
+}
+
+export interface HistoricActivity {
+  id: string;
+  activityId: string;
+  activityName: string | null;
+  activityType: string;
+  processInstanceId: string;
+  taskId: string | null;
+  assignee: string | null;
+  startTime: string;
+  endTime: string | null;
+  durationInMillis: number | null;
+  calledProcessInstanceId: string | null;
+}
+
+export interface ProcessDefinition {
+  id: string;
+  key: string;
+  name: string | null;
+  version: number;
+}
+
+/** Every case, newest first, with variables included in the same call */
+export const listCases = () =>
+  post<Page<HistoricCase>>('/process-api/query/historic-process-instances', {
+    includeProcessVariables: true,
+    size: 500,
+    sort: 'startTime',
+    order: 'desc'
+  }).then((p) => p.data);
+
+/** Every activity currently in progress across all cases (one call, used for the "current step" column) */
+export const listOpenActivities = () =>
+  post<Page<HistoricActivity>>('/process-api/query/historic-activity-instances', { finished: false, size: 1000 }).then((p) => p.data);
+
+export const caseActivities = (processInstanceId: string) =>
+  get<Page<HistoricActivity>>(
+    `/process-api/history/historic-activity-instances?processInstanceId=${processInstanceId}&size=500&sort=startTime&order=asc`
+  ).then((p) => p.data);
+
+export const listDefinitions = () =>
+  get<Page<ProcessDefinition>>('/process-api/repository/process-definitions?latest=true&size=100&sort=name').then((p) => p.data);
+
+/** The BPMN XML of the exact version a case runs on */
+export async function definitionXml(processDefinitionId: string): Promise<string> {
+  const res = await fetch(`/process-api/repository/process-definitions/${processDefinitionId}/resourcedata`);
+  if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
+  return res.text();
+}
+
+export const updateTask = (taskId: string, changes: { assignee?: string | null; dueDate?: string | null; priority?: number }) =>
+  put<EngineTask>(`/process-api/runtime/tasks/${taskId}`, changes);
+
+export const suspendCase = (processInstanceId: string, suspend: boolean) =>
+  put<ProcessInstance>(`/process-api/runtime/process-instances/${processInstanceId}`, { action: suspend ? 'suspend' : 'activate' });
+
+export const cancelCase = (processInstanceId: string, reason: string) =>
+  del(`/process-api/runtime/process-instances/${processInstanceId}?deleteReason=${encodeURIComponent(reason)}`);
+
+/** Moves a running case from its current step(s) to another step of the same process */
+export const moveCase = (processInstanceId: string, fromActivityIds: string[], toActivityId: string) =>
+  post<void>(`/process-api/runtime/process-instances/${processInstanceId}/change-state`, {
+    cancelActivityIds: fromActivityIds,
+    startActivityIds: [toActivityId]
+  });

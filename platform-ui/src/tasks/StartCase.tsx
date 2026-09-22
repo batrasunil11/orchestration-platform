@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Alert, Button, Paper, Stack, Tab, Tabs, Typography } from '@mui/material';
 import { startProcess } from '../api/engine';
 import { START_FORMS } from '../usecases/catalog';
-import { SchemaForm } from '../forms/SchemaForm';
+import { TaskForm } from '../forms';
 
 // A morning's worth of trades with a deliberate mix of outcomes for the demo matching system
 const FEED_SAMPLE = [
@@ -74,7 +74,7 @@ export function StartCase() {
         </Paper>
       )}
       <Paper variant="outlined" sx={{ p: 2 }}>
-        <SchemaForm key={form.key} form={form} submitLabel="Submit" busy={busy} onSubmit={submit} />
+        <TaskForm key={form.key} form={form} submitLabel="Submit" busy={busy} onSubmit={submit} />
       </Paper>
     </Stack>
   );

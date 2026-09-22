@@ -1,0 +1,11 @@
+/* Highlights on the read-only case diagram */
+.step-done .djs-visual > :nth-child(1) {
+  fill: #e8f5e9 !important;
+  stroke: #2e7d32 !important;
+}
+
+.step-current .djs-visual > :nth-child(1) {
+  fill: #e3f0fb !important;
+  stroke: #005daa !important;
+  stroke-width: 3px !important;
+}

@@ -51,14 +51,13 @@ with the models carried over.
 | Use AI | Agents in Python that pick up work from the engine and return an opinion the rules or a person act on |
 | Enforce SLAs | Due dates, priorities, timers and escalation tasks in the models |
 | Govern | Every deployed version is kept with the author's original file; the engine audits every step |
-| Monitor | Live dashboard: open cases, waiting and overdue tasks, throughput, SLA rate, queues |
+| Monitor | Live dashboard: open cases, waiting and overdue tasks, throughput, SLA rate, queues, and a **case monitor**: every case in a table filtered by process and status; open one to see its progress on the diagram, the timeline, the waiting form (complete it there), all its data, and supervisor actions (section 3.7) |
 
 ### What is deliberately left for the next phase
 
-A case monitor on the dashboard (every case in a table with its status, form and actions), creating new
-processes and forms from the UI, login (users and groups come from a persona menu today), an approval
-workflow for model changes (draft → review → approve), Kafka intake for the trade feed, and PostgreSQL
-via Docker. All are listed in the roadmap in section 12; the first three are planned in detail in
+Creating new processes and forms from the UI, login (users and groups come from a persona menu today),
+an approval workflow for model changes (draft → review → approve), Kafka intake for the trade feed, and
+PostgreSQL via Docker. All are listed in the roadmap in section 12; the first is planned in detail in
 `docs/plan-no-code-ui.md`.
 
 ---
@@ -368,6 +367,43 @@ AI assistant are checked the same way; the repository also carries a Claude Code
 (`.claude/skills/bpmn-authoring/SKILL.md`) that teaches an assistant the platform's conventions, the exact
 XML shapes, and the validate-test-deploy loop.
 
+### 3.7 The case monitor: every case, its form and its actions in one place
+
+The **Dashboard** tab shows, under the figures, a table with one row per case: subject (client name,
+trade id, or the case reference), process, when it started, the current step, which queue it is waiting
+on and who has picked it up, the due date, and a status:
+
+| Status | Meaning |
+|---|---|
+| Waiting on a person | a task sits in a queue or with a person |
+| Waiting on a system or agent | a connector, a rules table, an AI agent or a timer is in progress |
+| Running | between steps |
+| Suspended | paused by a supervisor; nothing runs until it is resumed |
+| Completed | reached an end event |
+| Cancelled | stopped by a supervisor, with a reason kept in history |
+
+Overdue cases are flagged in red. Filter by process, by status (open, waiting on a person, waiting on a
+system, overdue, suspended, completed, cancelled, all) or by text (client, trade, step, queue). Sub-cases
+such as a KYC review are folded into their parent.
+
+Click a row and the case opens on the right with four tabs:
+
+- **Overview**: the diagram of the exact version the case runs on, with finished steps in green and the
+  current step in blue, and *What happened*: every step with its time, who did it and how long it took;
+  steps of a sub-case are listed indented under the calling step.
+- **Form**: the task waiting on a person, rendered with the same form the inbox uses and pre-filled with
+  the case data. It can be completed right there when the current persona belongs to the task's queue;
+  otherwise the panel says which queue it sits in.
+- **Data**: every variable of the case.
+- **Actions** (supervisor personas): assign the task to a named user or put it back in the queue, change
+  its due date, suspend or resume the case, cancel it with a reason, and *move to another step* to
+  correct a case that went the wrong way.
+
+Underneath: the historic process-instance query with variables included (one call for the whole table),
+the unfinished historic activities (one call for every current step), the runtime task list with its
+candidate groups, and the task and process-instance endpoints for the actions. The diagram comes from
+the deployed definition's own XML, so an old case still shows the version it started on.
+
 ---
 
 ## 4. Repository structure
@@ -449,6 +485,7 @@ cd engine-service && ./mvnw test        # 42 tests: translator, registry, credit
 cd platform-ui    && npm test           # editor extension, conditions, durations, element model, validation
 cd agents         && python -m unittest # agent logic
 cd platform-ui    && npm run check:editor            # drives the process editor in a headless browser (engine and UI running)
+cd platform-ui    && npm run check:cases             # drives the case monitor: start, open, act, complete (engine and UI running)
 cd platform-ui    && npm run validate -- ../usecases/client-onboarding/bpmn/kyc-review.bpmn20.xml   # validate any BPMN file
 ```
 

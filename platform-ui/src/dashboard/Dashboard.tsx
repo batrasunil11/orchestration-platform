@@ -11,7 +11,8 @@ import {
   type HistoricTask,
   type ProcessInstance
 } from '../api/engine';
-import { groupLabel } from '../personas';
+import { groupLabel, type Persona } from '../personas';
+import { CaseMonitor } from '../cases/CaseMonitor';
 
 interface Snapshot {
   tasks: EngineTask[];
@@ -48,7 +49,7 @@ function StatTile({ label, value, hint }: { label: string; value: string | numbe
 }
 
 // Live operational view built from the engine's runtime and history APIs
-export function Dashboard() {
+export function Dashboard({ persona }: { persona: Persona }) {
   const theme = useTheme();
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -133,6 +134,8 @@ export function Dashboard() {
         <StatTile label="Completed cases" value={finishedParents.length} hint={avgCycle ? `avg cycle ${formatDuration(avgCycle)}` : undefined} />
         <StatTile label="Tasks within SLA" value={slaRate === null ? '—' : `${slaRate}%`} hint={`${snapshot.finishedTasks.length} completed tasks`} />
       </Stack>
+
+      <CaseMonitor persona={persona} />
 
       <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
         <Paper variant="outlined" sx={{ p: 2, flex: 1 }}>

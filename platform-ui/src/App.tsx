@@ -62,7 +62,7 @@ export function App() {
           />
         )}
         {tab === 3 && <RulesEditor initialKey={rulesKey} />}
-        {tab === 4 && <Dashboard />}
+        {tab === 4 && <Dashboard persona={persona} />}
         {tab === 5 && <ModelsPage />}
       </Box>
     </Box>

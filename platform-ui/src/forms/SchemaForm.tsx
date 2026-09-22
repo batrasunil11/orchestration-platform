@@ -2,16 +2,9 @@ import Form from '@rjsf/mui';
 import validator from '@rjsf/validator-ajv8';
 import type { RJSFSchema, UiSchema } from '@rjsf/utils';
 import { Box, Button, Stack, Table, TableBody, TableCell, TableRow, Typography } from '@mui/material';
-import type { FormDefinition } from '../usecases/catalog';
+import type { FormRendererProps } from './FormRenderer';
 
-interface SchemaFormProps {
-  form: FormDefinition;
-  /** Process variables; those listed in form.context are shown read-only */
-  context?: Record<string, unknown>;
-  submitLabel: string;
-  busy?: boolean;
-  onSubmit: (values: Record<string, unknown>) => void;
-}
+type SchemaFormProps = FormRendererProps;
 
 const labelOf = (name: string) =>
   name.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase());

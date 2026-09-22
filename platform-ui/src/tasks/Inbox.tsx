@@ -17,7 +17,7 @@ import CloseIcon from '@mui/icons-material/Close';
 import { completeTask, listTasks, taskGroups, taskVariables, type EngineTask } from '../api/engine';
 import { formByKey } from '../usecases/catalog';
 import { groupLabel, type Persona } from '../personas';
-import { SchemaForm } from '../forms/SchemaForm';
+import { TaskForm } from '../forms';
 
 interface InboxProps {
   persona: Persona;
@@ -141,9 +141,9 @@ export function Inbox({ persona }: InboxProps) {
               </IconButton>
             </Stack>
             {form ? (
-              <SchemaForm form={form} context={context} submitLabel="Complete task" busy={busy} onSubmit={complete} />
+              <TaskForm form={form} context={context} submitLabel="Complete task" busy={busy} onSubmit={complete} />
             ) : (
-              <SchemaForm
+              <TaskForm
                 form={{ key: 'generic', title: selected.name, context: Object.keys(context), schema: { type: 'object', properties: {} }, uiSchema: {} }}
                 context={context}
                 submitLabel="Complete task"
