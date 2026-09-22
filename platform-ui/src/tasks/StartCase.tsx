@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Alert, Button, Paper, Stack, Tab, Tabs, Typography } from '@mui/material';
 import { startProcess } from '../api/engine';
-import { START_FORMS } from '../usecases/catalog';
+import { listStartForms, type StartForm } from '../api/models';
+import { formByKey, START_FORMS, type FormDefinition } from '../usecases/catalog';
 import { TaskForm } from '../forms';
 
 // A morning's worth of trades with a deliberate mix of outcomes for the demo matching system
@@ -16,17 +17,62 @@ const FEED_SAMPLE = [
   { counterparty: 'Northstar Funds', assetClass: 'IRS', notional: 30_000_000, currency: 'USD', hoursToCutoff: 8 }
 ];
 
+interface StartOption {
+  processKey: string;
+  title: string;
+  form: FormDefinition;
+  /** The process's start form is not registered in the UI; the case starts with the fields below */
+  unknownForm?: string;
+}
+
+/** A minimal form for processes whose start form the UI does not know yet */
+const genericStart = (s: StartForm): FormDefinition => ({
+  key: `start-${s.processKey}`,
+  title: s.processName ?? s.processKey,
+  processKey: s.processKey,
+  context: [],
+  schema: {
+    type: 'object',
+    properties: {
+      subject: { type: 'string', title: 'Subject (client, trade or reference)' },
+      note: { type: 'string', title: 'Note' }
+    }
+  },
+  uiSchema: { note: { 'ui:widget': 'textarea' } }
+});
+
 export function StartCase() {
+  const [starts, setStarts] = useState<StartForm[] | null>(null);
   const [index, setIndex] = useState(0);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
-  const form = START_FORMS[index];
+
+  useEffect(() => {
+    listStartForms()
+      .then(setStarts)
+      .catch(() => setStarts([]));
+  }, []);
+
+  // Deployed processes with a start form come first; the bundled demo forms cover an engine with nothing deployed
+  const options = useMemo<StartOption[]>(() => {
+    const deployed = (starts ?? []).map((s) => {
+      const known = formByKey(s.formKey);
+      return known
+        ? { processKey: s.processKey, title: known.title, form: { ...known, processKey: s.processKey } }
+        : { processKey: s.processKey, title: s.processName ?? s.processKey, form: genericStart(s), unknownForm: s.formKey };
+    });
+    const missing = START_FORMS.filter((f) => !deployed.some((d) => d.processKey === f.processKey)).map((f) => ({ processKey: f.processKey!, title: f.title, form: f }));
+    return [...deployed, ...missing].sort((a, b) => a.title.localeCompare(b.title));
+  }, [starts]);
+
+  const option = options[Math.min(index, Math.max(options.length - 1, 0))];
 
   const submit = async (values: Record<string, unknown>) => {
+    if (!option) return;
     setBusy(true);
     try {
-      const instance = await startProcess(form.processKey!, values);
-      setMessage({ ok: true, text: `Started ${form.title.toLowerCase()} (case ${instance.id.slice(0, 8)}). Check the inbox.` });
+      const instance = await startProcess(option.processKey, values);
+      setMessage({ ok: true, text: `Started ${option.title.toLowerCase()} (case ${instance.id.slice(0, 8)}). Check the inbox or the dashboard.` });
     } catch (e) {
       setMessage({ ok: false, text: e instanceof Error ? e.message : String(e) });
     } finally {
@@ -51,16 +97,27 @@ export function StartCase() {
     }
   };
 
+  if (!option) {
+    return (
+      <Typography color="text.secondary">{starts === null ? 'Loading…' : 'No process can be started yet. Deploy one with a start form.'}</Typography>
+    );
+  }
+
   return (
     <Stack spacing={2} sx={{ maxWidth: 720 }}>
       <Typography variant="h6">Start a case</Typography>
-      <Tabs value={index} onChange={(_, v) => setIndex(v)}>
-        {START_FORMS.map((f) => (
-          <Tab key={f.key} label={f.title} />
+      <Tabs value={Math.min(index, options.length - 1)} onChange={(_, v) => setIndex(v)} variant="scrollable">
+        {options.map((o) => (
+          <Tab key={o.processKey} label={o.title} />
         ))}
       </Tabs>
       {message && <Alert severity={message.ok ? 'success' : 'error'} onClose={() => setMessage(null)}>{message.text}</Alert>}
-      {form.processKey === 'settlementException' && (
+      {option.unknownForm && (
+        <Alert severity="info">
+          This process asks for the form "{option.unknownForm}", which the platform does not have yet. Until it exists the case starts with the fields below.
+        </Alert>
+      )}
+      {option.processKey === 'settlementException' && (
         <Paper variant="outlined" sx={{ p: 2 }}>
           <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
             <Typography variant="body2" sx={{ flexGrow: 1 }}>
@@ -74,7 +131,7 @@ export function StartCase() {
         </Paper>
       )}
       <Paper variant="outlined" sx={{ p: 2 }}>
-        <TaskForm key={form.key} form={form} submitLabel="Submit" busy={busy} onSubmit={submit} />
+        <TaskForm key={option.processKey} form={option.form} submitLabel="Submit" busy={busy} onSubmit={submit} />
       </Paper>
     </Stack>
   );

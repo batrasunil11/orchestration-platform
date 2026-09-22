@@ -1,26 +1,32 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Box, Button, Chip, Paper, Stack, Typography } from '@mui/material';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Box, Button, Chip, ListItemText, Menu, MenuItem, Paper, Stack, Typography } from '@mui/material';
+import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
 import BpmnModeler from 'bpmn-js/lib/Modeler';
 import 'bpmn-js/dist/assets/diagram-js.css';
 import 'bpmn-js/dist/assets/bpmn-js.css';
 import 'bpmn-js/dist/assets/bpmn-font/css/bpmn-embedded.css';
 import './editor.css';
 import flowableModdle from './flowable-moddle.json';
-import { EditorFrame } from './EditorFrame';
+import { EditorFrame, type Notice } from './EditorFrame';
 import { ModelPicker } from './ModelPicker';
-import { deployProcess, latestSource, listModels } from '../api/models';
+import { NewModelDialog } from './NewModelDialog';
+import { deleteDraft, deployProcess, listModels, saveDraft, workingCopy } from '../api/models';
 import { listAgents, listConnectors } from '../api/catalog';
-import { ALL_DECISIONS, ALL_FORMS, ALL_PROCESSES, type ProcessModel } from '../usecases/catalog';
+import { ALL_DECISIONS, ALL_FORMS, ALL_PROCESSES } from '../usecases/catalog';
 import { ALL_GROUPS } from '../personas';
 import { PropertiesPanel, type EditorCatalog } from './properties/PropertiesPanel';
 import { platformPaletteModule } from './palette/platformPalette';
 import { installBadges } from './badges';
 import { validateDefinitions, type Problem, type ValidationContext } from './validate';
 import { service, type Canvas, type ElementRegistry, type EventBus, type Selection } from './services';
+import { mergeModels, statusLabel, type EditorModel } from './editorModels';
+import { downloadText, inspectModel, processTemplate, type ProcessTemplate } from './templates';
 
 interface ProcessEditorProps {
   /** Called when the analyst asks to open a rules table from a rules task */
   onOpenDecision?: (key: string) => void;
+  /** Process to open first (for example from the Models page) */
+  initialKey?: string;
 }
 
 const LOCAL_CATALOG: EditorCatalog = {
@@ -40,7 +46,7 @@ const contextFrom = (catalog: EditorCatalog): ValidationContext => ({
   formKeys: new Set(catalog.forms.map((f) => f.key))
 });
 
-/** Connectors and agents from the engine, models from the registry; falls back to what ships with the UI */
+/** Connectors and agents from the engine, deployed models from the registry; falls back to what ships with the UI */
 async function loadCatalog(): Promise<EditorCatalog> {
   const [connectors, agents, models] = await Promise.all([
     listConnectors().catch(() => []),
@@ -49,18 +55,31 @@ async function loadCatalog(): Promise<EditorCatalog> {
   ]);
   const merge = (local: { key: string; name: string }[], type: 'DMN' | 'BPMN') => {
     const byKey = new Map(local.map((m) => [m.key, m]));
-    models.filter((m) => m.type === type).forEach((m) => byKey.set(m.key, { key: m.key, name: m.name }));
+    models.filter((m) => m.type === type && m.status !== 'DRAFT').forEach((m) => byKey.set(m.key, { key: m.key, name: m.name }));
     return [...byKey.values()].sort((a, b) => a.name.localeCompare(b.name));
   };
   return { ...LOCAL_CATALOG, connectors, agents, decisions: merge(LOCAL_CATALOG.decisions, 'DMN'), processes: merge(LOCAL_CATALOG.processes, 'BPMN') };
 }
 
-export function ProcessEditor({ onOpenDecision }: ProcessEditorProps) {
+const NEW_HINT = 'Configure each step from the panel, save a draft as you go, and deploy when the check passes.';
+
+export function ProcessEditor({ onOpenDecision, initialKey }: ProcessEditorProps) {
   const container = useRef<HTMLDivElement>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const importing = useRef(false);
+  const pendingXml = useRef<string | null>(null);
   const [modeler, setModeler] = useState<BpmnModeler | null>(null);
-  const [model, setModel] = useState<ProcessModel>(ALL_PROCESSES[0]);
+  const [models, setModels] = useState<EditorModel[]>(() => mergeModels('BPMN', ALL_PROCESSES, []));
+  const [model, setModel] = useState<EditorModel>(
+    () => models.find((m) => m.key === initialKey) ?? models.find((m) => m.key === ALL_PROCESSES[0].key) ?? models[0]
+  );
+  const [reloadToken, setReloadToken] = useState(0);
   const [catalog, setCatalog] = useState<EditorCatalog>(LOCAL_CATALOG);
   const [problems, setProblems] = useState<Problem[] | null>(null);
+  const [dirty, setDirty] = useState(false);
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const [newOpen, setNewOpen] = useState(false);
+  const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
 
   useEffect(() => {
     const instance = new BpmnModeler({
@@ -70,29 +89,66 @@ export function ProcessEditor({ onOpenDecision }: ProcessEditorProps) {
       additionalModules: [platformPaletteModule]
     });
     installBadges(instance);
+    const eventBus = service<EventBus>(instance, 'eventBus');
+    eventBus.on('commandStack.changed', () => {
+      if (!importing.current) setDirty(true);
+    });
     setModeler(instance);
     return () => instance.destroy();
   }, []);
 
-  useEffect(() => {
-    loadCatalog().then(setCatalog);
+  /** Re-reads the registry and keeps the current selection (or selects a key) without reloading the diagram */
+  const refreshModels = useCallback(async (selectKey?: string) => {
+    const registry = await listModels().catch(() => []);
+    const merged = mergeModels('BPMN', ALL_PROCESSES, registry);
+    // Models that exist only in this editor (new, or whose draft was just discarded) stay listed as unsaved
+    const unsaved = (prev: EditorModel[]) =>
+      prev.filter((m) => !merged.some((r) => r.key === m.key)).map((m) => ({ ...m, status: 'new' as const, draftId: undefined }));
+    setModels((prev) => [...merged, ...unsaved(prev)].sort((a, b) => a.name.localeCompare(b.name)));
+    setModel((prev) => merged.find((m) => m.key === (selectKey ?? prev.key)) ?? unsaved([prev])[0]);
+    setCatalog(await loadCatalog());
   }, []);
 
+  useEffect(() => {
+    refreshModels(initialKey);
+  }, [refreshModels, initialKey]);
+
+  const importXml = useCallback(
+    async (xml: string) => {
+      if (!modeler) return;
+      importing.current = true;
+      try {
+        await modeler.importXML(xml);
+        service<Canvas>(modeler, 'canvas').zoom('fit-viewport');
+      } finally {
+        setTimeout(() => {
+          importing.current = false;
+        }, 50);
+      }
+      setDirty(false);
+    },
+    [modeler]
+  );
+
+  // Opens the model's working copy (draft, else last deployed, else the bundled file) whenever the key changes
   useEffect(() => {
     if (!modeler) return;
     let cancelled = false;
     setProblems(null);
-    // Reopen what was last deployed, or the use case's starting file
-    latestSource('BPMN', model.key)
-      .catch(() => null)
-      .then((xml) => (cancelled ? null : modeler.importXML(xml ?? model.xml)))
-      .then((result) => {
-        if (result) service<Canvas>(modeler, 'canvas').zoom('fit-viewport');
-      });
+    (async () => {
+      let xml = pendingXml.current;
+      pendingXml.current = null;
+      if (!xml) {
+        const copy = await workingCopy('BPMN', model.key).catch(() => null);
+        xml = copy?.xml ?? model.xml ?? null;
+      }
+      if (!cancelled && xml) await importXml(xml);
+    })();
     return () => {
       cancelled = true;
     };
-  }, [modeler, model]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [modeler, model.key, reloadToken, importXml]);
 
   const validate = useMemo(
     () => () => (modeler ? validateDefinitions(modeler.getDefinitions(), contextFrom(catalog)) : []),
@@ -125,6 +181,8 @@ export function ProcessEditor({ onOpenDecision }: ProcessEditorProps) {
     service<Canvas>(modeler, 'canvas').scrollToElement(element, 80);
   };
 
+  const currentXml = async () => (await modeler!.saveXML({ format: true })).xml!;
+
   const deploy = async () => {
     const found = validate();
     setProblems(found);
@@ -132,10 +190,79 @@ export function ProcessEditor({ onOpenDecision }: ProcessEditorProps) {
     if (errors.length) {
       throw new Error(`${errors.length} problem${errors.length > 1 ? 's' : ''} must be fixed before deploying; see the list under the diagram.`);
     }
-    const { xml } = await modeler!.saveXML({ format: true });
-    const deployed = await deployProcess(model.fileName, xml!);
+    const deployed = await deployProcess(model.fileName, await currentXml());
+    setDirty(false);
+    await refreshModels(deployed.key);
     return `Deployed version ${deployed.version}. Running cases finish on their old version; new ones use this.`;
   };
+
+  const act = async (label: string, action: () => Promise<string | void>) => {
+    try {
+      const message = await action();
+      setNotice({ ok: true, message: message ?? label });
+    } catch (e) {
+      setNotice({ ok: false, message: e instanceof Error ? e.message : String(e) });
+    }
+  };
+
+  const save = () =>
+    act('Draft saved.', async () => {
+      const saved = await saveDraft(await currentXml(), model.fileName);
+      setDirty(false);
+      await refreshModels(saved.key);
+      return `Draft of "${saved.name || saved.key}" saved. It is not deployed; running cases are unaffected.`;
+    });
+
+  const create = (name: string, key: string, template: ProcessTemplate) => {
+    setNewOpen(false);
+    const created: EditorModel = { key, name, type: 'BPMN', fileName: `${key}.bpmn20.xml`, status: 'new', version: 0, xml: processTemplate(template, key, name), hint: NEW_HINT };
+    pendingXml.current = created.xml!;
+    setModels((prev) => [...prev, created].sort((a, b) => a.name.localeCompare(b.name)));
+    setModel(created);
+    setNotice({ ok: true, message: `"${name}" created. Configure its steps, then save a draft or deploy.` });
+  };
+
+  const importFile = async (file: File) => {
+    const text = await file.text();
+    const info = inspectModel(text);
+    if (!info || info.type !== 'BPMN') {
+      setNotice({ ok: false, message: `${file.name} is not a BPMN file (a DMN table goes to the Rules tab).` });
+      return;
+    }
+    const existing = models.find((m) => m.key === info.key);
+    const opened: EditorModel = existing
+      ? { ...existing, fileName: file.name }
+      : { key: info.key, name: info.name || info.key, type: 'BPMN', fileName: file.name, status: 'new', version: 0, hint: NEW_HINT };
+    if (existing && existing.key === model.key) {
+      await importXml(text);
+      setDirty(true);
+    } else {
+      pendingXml.current = text;
+      setModels((prev) => (existing ? prev : [...prev, opened].sort((a, b) => a.name.localeCompare(b.name))));
+      setModel(opened);
+      setTimeout(() => setDirty(true), 200);
+    }
+    setNotice({
+      ok: true,
+      message: existing
+        ? `${file.name} opened as a new version of "${existing.name}". Save a draft or deploy to keep it.`
+        : `${file.name} opened as "${opened.name}". Save a draft or deploy to keep it.`
+    });
+  };
+
+  const exportFile = () => act('Exported.', async () => {
+    downloadText(model.fileName, await currentXml());
+    return `${model.fileName} downloaded.`;
+  });
+
+  const removeDraft = () =>
+    act('Draft deleted.', async () => {
+      if (!model.draftId) return;
+      await deleteDraft(model.draftId);
+      await refreshModels(model.key);
+      setReloadToken((t) => t + 1);
+      return model.version ? `Draft discarded; showing deployed version ${model.version}.` : 'Draft discarded.';
+    });
 
   const errors = problems?.filter((p) => p.level === 'error').length ?? 0;
   const warnings = problems?.filter((p) => p.level === 'warning').length ?? 0;
@@ -144,10 +271,65 @@ export function ProcessEditor({ onOpenDecision }: ProcessEditorProps) {
     <EditorFrame
       title={model.name}
       hint={model.hint + ' Click any step to see and change what it does.'}
+      status={
+        <>
+          <Chip size="small" label={statusLabel(model)} color={model.status === 'draft' ? 'warning' : model.status === 'deployed' ? 'success' : 'default'} variant="outlined" />
+          {dirty && <Chip size="small" label="unsaved changes" color="warning" />}
+        </>
+      }
       onDeploy={deploy}
+      notice={notice}
       actions={
         <>
-          <ModelPicker label="Process" models={ALL_PROCESSES} value={model} onChange={setModel} />
+          <ModelPicker label="Process" models={models} value={model} onChange={setModel} caption={statusLabel} />
+          <Button variant="outlined" onClick={() => setNewOpen(true)}>
+            New
+          </Button>
+          <Button variant="outlined" endIcon={<ArrowDropDownIcon />} onClick={(e) => setMenuAnchor(e.currentTarget)}>
+            File
+          </Button>
+          <Menu open={menuAnchor !== null} anchorEl={menuAnchor} onClose={() => setMenuAnchor(null)}>
+            <MenuItem
+              onClick={() => {
+                setMenuAnchor(null);
+                fileInput.current?.click();
+              }}
+            >
+              <ListItemText primary="Import a BPMN file…" secondary="Made here or in another tool" />
+            </MenuItem>
+            <MenuItem
+              onClick={() => {
+                setMenuAnchor(null);
+                exportFile();
+              }}
+            >
+              <ListItemText primary="Export as file" secondary={model.fileName} />
+            </MenuItem>
+            <MenuItem
+              disabled={model.status !== 'draft'}
+              onClick={() => {
+                setMenuAnchor(null);
+                removeDraft();
+              }}
+            >
+              <ListItemText primary="Discard draft" secondary="Back to the deployed version" />
+            </MenuItem>
+          </Menu>
+          <input
+            ref={fileInput}
+            type="file"
+            accept=".bpmn,.xml,.bpmn20.xml"
+            hidden
+            data-testid="import-bpmn"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              e.target.value = '';
+              if (file) importFile(file);
+            }}
+          />
+          <Button variant="outlined" onClick={save} sx={{ whiteSpace: 'nowrap' }}>
+            Save draft
+          </Button>
           <Button variant="outlined" onClick={() => setProblems(validate())}>
             Check
           </Button>
@@ -181,6 +363,7 @@ export function ProcessEditor({ onOpenDecision }: ProcessEditorProps) {
         <Box ref={container} sx={{ flex: 1, minWidth: 0 }} />
         <PropertiesPanel modeler={modeler} catalog={catalog} onOpenDecision={onOpenDecision} />
       </Box>
+      <NewModelDialog open={newOpen} kind="process" existingKeys={models.map((m) => m.key)} onClose={() => setNewOpen(false)} onCreate={create} />
     </EditorFrame>
   );
 }

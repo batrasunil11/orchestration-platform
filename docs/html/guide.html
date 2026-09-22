@@ -125,6 +125,7 @@ blockquote { margin: 0 0 14px; padding: 6px 16px; border-left: 3px solid var(--a
 <li class="h3"><a href="#s-35-data-flow-of-one-change-by-an-analyst">3.5 Data flow of one change by an analyst</a></li>
 <li class="h3"><a href="#s-36-the-properties-panel-editing-a-step-without-xml">3.6 The properties panel: editing a step without XML</a></li>
 <li class="h3"><a href="#s-37-the-case-monitor-every-case-its-form-and-its-actions-in-one-place">3.7 The case monitor: every case, its form and its actions in one place</a></li>
+<li class="h3"><a href="#s-38-new-processes-and-rules-tables-drafts-and-files-from-other-tools">3.8 New processes and rules tables, drafts, and files from other tools</a></li>
 <li class="h2"><a href="#s-4-repository-structure">4. Repository structure</a></li>
 <li class="h2"><a href="#s-5-how-to-run-it">5. How to run it</a></li>
 <li class="h3"><a href="#s-prerequisites">Prerequisites</a></li>
@@ -175,7 +176,7 @@ This platform assembles the same capabilities from open-source parts, in a way t
 a bank without buying a licence, and is designed so that a licensed product could replace the core later
 with the models carried over.</p>
 <h3 id="s-what-it-does-today">What it does today</h3>
-<div class="table-scroll"><table><thead><tr><th>Capability</th><th>How it is delivered</th></tr></thead><tbody><tr><td>Design a process</td><td>BPMN editor in the browser (bpmn.io) with a <strong>properties panel</strong> in business language: click any step to see and change its form, queue, due date, rules table, connector or AI agent; palette entries for <em>Human task</em>, <em>Rules task</em>, <em>Connector</em>, <em>AI agent</em>, <em>Call process</em>; a <strong>Check</strong> that lists problems before deploy (section 3.6)</td></tr>
+<div class="table-scroll"><table><thead><tr><th>Capability</th><th>How it is delivered</th></tr></thead><tbody><tr><td>Design a process</td><td>BPMN editor in the browser (bpmn.io) with a <strong>properties panel</strong> in business language: click any step to see and change its form, queue, due date, rules table, connector or AI agent; palette entries for <em>Human task</em>, <em>Rules task</em>, <em>Connector</em>, <em>AI agent</em>, <em>Call process</em>; a <strong>Check</strong> that lists problems before deploy (section 3.6). <strong>New</strong> processes and rules tables from templates, <strong>drafts</strong> saved in the registry, <strong>import and export</strong> of BPMN and DMN files made in any tool (section 3.8)</td></tr>
 <tr><td>Design decision logic</td><td>DMN decision-table editor in the browser, with <strong>saved test cases</strong> you run before deploying</td></tr>
 <tr><td>Work tasks</td><td>Inbox per role, each task with a form and the case&#39;s details</td></tr>
 <tr><td>Start work</td><td>Start forms for each process; a trade-feed replay for the settlement case</td></tr>
@@ -185,10 +186,10 @@ with the models carried over.</p>
 <tr><td>Govern</td><td>Every deployed version is kept with the author&#39;s original file; the engine audits every step</td></tr>
 <tr><td>Monitor</td><td>Live dashboard: open cases, waiting and overdue tasks, throughput, SLA rate, queues, and a <strong>case monitor</strong>: every case in a table filtered by process and status; open one to see its progress on the diagram, the timeline, the waiting form (complete it there), all its data, and supervisor actions (section 3.7)</td></tr></tbody></table></div>
 <h3 id="s-what-is-deliberately-left-for-the-next-phase">What is deliberately left for the next phase</h3>
-<p>Creating new processes and forms from the UI, login (users and groups come from a persona menu today),
-an approval workflow for model changes (draft → review → approve), Kafka intake for the trade feed, and
-PostgreSQL via Docker. All are listed in the roadmap in section 12; the first is planned in detail in
-<code>docs/plan-no-code-ui.md</code>.</p>
+<p>Forms created and stored in the platform (a form builder), login (users and groups come from a persona
+menu today), the review and approve steps of the model lifecycle (drafts exist; review and approval do
+not yet), Kafka intake for the trade feed, and PostgreSQL via Docker. All are listed in the roadmap in
+section 12; the form builder is planned in detail in <code>docs/plan-no-code-ui.md</code>.</p>
 <hr>
 <h2 id="s-2-key-terminology">2. Key terminology</h2>
 <h3 id="s-21-bpmn---business-process-model-and-notation">2.1 BPMN - Business Process Model and Notation</h3>
@@ -463,6 +464,36 @@ correct a case that went the wrong way.</li>
 the unfinished historic activities (one call for every current step), the runtime task list with its
 candidate groups, and the task and process-instance endpoints for the actions. The diagram comes from
 the deployed definition&#39;s own XML, so an old case still shows the version it started on.</p>
+<h3 id="s-38-new-processes-and-rules-tables-drafts-and-files-from-other-tools">3.8 New processes and rules tables, drafts, and files from other tools</h3>
+<p><strong>New.</strong> In the Process tab, <strong>New</strong> asks for a name (the key is derived, for example
+<em>Limit breach escalation</em> becomes <code>limitBreachEscalation</code>) and a starting point: <em>one human task</em>,
+<em>rules then route</em> (start, rules task, decision with two paths to two human tasks) or <em>empty</em>. The
+diagram opens with the &quot;Not saved yet&quot; chip, the problems list says what is still to choose, and the
+panel is where you choose it. In the Rules tab, <strong>New</strong> creates a table with one input, one output and
+one row, ready to be renamed and filled.</p>
+<p><strong>Drafts.</strong> <strong>Save draft</strong> stores the current model in the registry with status <em>Draft</em> (one draft per
+model), without deploying it. Nothing runs on a draft: cases keep using the deployed version. Reopening
+the model, in the editor or from the Models page, opens the draft. <strong>Deploy</strong> promotes it: the draft
+disappears and version <em>n+1</em> appears. <em>File → Discard draft</em> returns to the deployed version. The chip
+next to the title always says where you are: <em>Not saved yet</em>, <em>Draft, never deployed</em>, <em>Draft (deployed
+version n exists)</em>, <em>Deployed version n</em>, plus <em>unsaved changes</em> while you edit.</p>
+<p><strong>Files from other tools.</strong> Analysts who prefer another modeller can work there and bring the file
+here: any tool that writes standard BPMN 2.0 or DMN 1.3 XML will do. <em>File → Import</em> opens a <code>.bpmn</code> or
+<code>.dmn</code> file in the editor; the platform reads the key and name from the file, and if the key already
+exists the file becomes the next version of that model. <em>File → Export</em> downloads the current diagram.
+On the Models page, <strong>Upload BPMN / DMN files</strong> saves several files as drafts in one go, and every row
+has <em>Open</em> (in the right editor) and <em>Download</em>. Files from other tools carry their own dialect for the
+engine-specific settings (Camunda&#39;s <code>camunda:</code> attributes, for example): the diagram and the standard
+parts open as they are; the queue, form, rules table, connector or agent of each step are set in the
+panel, and <em>Check</em> lists what is still missing before the file can be deployed.</p>
+<p><strong>Start tab.</strong> The Start tab now lists every deployed process that has a start form, read from the
+deployed files, so a process created or uploaded here can be started without any change to the UI. If a
+process names a form the platform does not have yet, the case starts with a minimal form (subject and
+note) until the form exists; forms stored in the platform are the next step of the plan.</p>
+<p>Underneath: registry rows with status <code>DRAFT</code> and version 0, one per model; <code>POST /api/models/drafts</code>
+works out the type, key and name from the file; <code>GET /api/models/{type}/{key}/working-copy</code> returns the
+draft, else the latest deployed file, else <em>none</em>; <code>GET /api/models/start-forms</code> reads the start events
+of the newest deployed processes.</p>
 <hr>
 <h2 id="s-4-repository-structure">4. Repository structure</h2>
 <pre><code>orchestration-platform/
@@ -525,6 +556,7 @@ cd platform-ui    &amp;&amp; npm test           # editor extension, conditions, 
 cd agents         &amp;&amp; python -m unittest # agent logic
 cd platform-ui    &amp;&amp; npm run check:editor            # drives the process editor in a headless browser (engine and UI running)
 cd platform-ui    &amp;&amp; npm run check:cases             # drives the case monitor: start, open, act, complete (engine and UI running)
+cd platform-ui    &amp;&amp; npm run check:authoring         # new process from a template, draft, reload, deploy, start; new table; import, export, upload
 cd platform-ui    &amp;&amp; npm run validate -- ../usecases/client-onboarding/bpmn/kyc-review.bpmn20.xml   # validate any BPMN file
 </code></pre>
 <h3 id="s-useful-addresses">Useful addresses</h3>

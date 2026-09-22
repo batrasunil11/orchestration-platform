@@ -89,6 +89,42 @@ export async function listModels(): Promise<ModelVersion[]> {
   return res.json();
 }
 
+export interface WorkingCopy {
+  status: 'DRAFT' | 'DEPLOYED';
+  version: number;
+  xml: string;
+}
+
+/** What an editor should open: the draft if there is one, otherwise the latest deployed file; null if neither exists. */
+export async function workingCopy(type: ModelVersion['type'], key: string): Promise<WorkingCopy | null> {
+  const res = await fetch(`/api/models/${type}/${encodeURIComponent(key)}/working-copy`);
+  if (!res.ok) throw new ApiError(`${res.status} ${res.statusText}`);
+  const copy = (await res.json()) as { status: string; version: number; xml: string | null };
+  return copy.status === 'NONE' || !copy.xml ? null : (copy as WorkingCopy);
+}
+
+/** Saves a BPMN or DMN file as a draft; the kind, key and name are read from the file itself. */
+export const saveDraft = (xml: string, fileName?: string) => post<ModelVersion>('/api/models/drafts', { fileName, xml });
+
+export async function deleteDraft(id: string): Promise<void> {
+  const res = await fetch(`/api/models/drafts/${id}`, { method: 'DELETE' });
+  if (!res.ok) throw new ApiError(`${res.status} ${res.statusText}`);
+}
+
+export interface StartForm {
+  processKey: string;
+  processName: string | null;
+  formKey: string;
+}
+
+export async function listStartForms(): Promise<StartForm[]> {
+  const res = await fetch('/api/models/start-forms');
+  if (!res.ok) throw new ApiError(`${res.status} ${res.statusText}`);
+  return res.json();
+}
+
+export const sourceUrl = (id: string) => `/api/models/${id}/source`;
+
 /** The author's last deployed file for a model, or null if it has never been deployed. */
 export async function latestSource(type: ModelVersion['type'], key: string): Promise<string | null> {
   const res = await fetch(`/api/models/${type}/${encodeURIComponent(key)}/latest-source`);

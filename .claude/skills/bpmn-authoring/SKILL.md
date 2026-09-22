@@ -37,7 +37,10 @@ client, counterparty or institution-internal details.
    `POST /api/models/decisions/test` with `{ "xml": "<dmn…>", "cases": [...] }`; or press "Run tests" in the UI.
 6. Deploy through the platform API, never straight to Flowable:
    `POST /api/models/processes` and `POST /api/models/decisions` with `{ "fileName", "xml", "author" }`
-   (decisions before the processes that use them; called processes before their callers).
+   (decisions before the processes that use them; called processes before their callers). To hand a
+   model to an analyst for review instead of deploying it, save it as a draft: `POST /api/models/drafts`
+   with `{ "fileName", "xml", "author" }` (type, key and name are read from the file); it then appears
+   on the Models page and opens in the editor.
 7. Run the case end to end: start via `POST /process-api/runtime/process-instances`
    `{ "processDefinitionKey", "variables": [{ "name", "type", "value" }] }`, complete tasks via
    `POST /process-api/runtime/tasks/{id}` `{ "action": "complete", "variables": [...] }`.

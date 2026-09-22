@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
-import { Box, Button, Chip, Paper, Stack, Typography } from '@mui/material';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Box, Button, Chip, ListItemText, Menu, MenuItem, Paper, Stack, Typography } from '@mui/material';
+import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
 import DmnModeler from 'dmn-js/lib/Modeler';
 import 'dmn-js/dist/assets/diagram-js.css';
 import 'dmn-js/dist/assets/dmn-js-shared.css';
@@ -8,23 +9,37 @@ import 'dmn-js/dist/assets/dmn-js-decision-table.css';
 import 'dmn-js/dist/assets/dmn-js-decision-table-controls.css';
 import 'dmn-js/dist/assets/dmn-js-literal-expression.css';
 import 'dmn-js/dist/assets/dmn-font/css/dmn-embedded.css';
-import { EditorFrame } from './EditorFrame';
+import { EditorFrame, type Notice } from './EditorFrame';
 import { ModelPicker } from './ModelPicker';
-import { deployDecision, latestSource, testDecision, type DecisionTestResult } from '../api/models';
-import { ALL_DECISIONS, type DecisionModel } from '../usecases/catalog';
+import { NewModelDialog } from './NewModelDialog';
+import { deleteDraft, deployDecision, listModels, saveDraft, testDecision, workingCopy, type DecisionTestResult } from '../api/models';
+import { ALL_DECISIONS } from '../usecases/catalog';
+import { mergeModels, statusLabel, type EditorModel } from './editorModels';
+import { decisionTemplate, downloadText, inspectModel } from './templates';
 
 interface RulesEditorProps {
   /** Rules table to open first (for example when coming from a rules task in the process editor) */
   initialKey?: string;
 }
 
+const NEW_HINT = 'Rename the input and output, add rows, then save a draft or deploy.';
+
 export function RulesEditor({ initialKey }: RulesEditorProps) {
   const container = useRef<HTMLDivElement>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
   const modeler = useRef<DmnModeler | null>(null);
-  const [model, setModel] = useState<DecisionModel>(ALL_DECISIONS.find((d) => d.key === initialKey) ?? ALL_DECISIONS[0]);
+  const pendingXml = useRef<string | null>(null);
+  const [models, setModels] = useState<EditorModel[]>(() => mergeModels('DMN', ALL_DECISIONS, []));
+  const [model, setModel] = useState<EditorModel>(
+    () => models.find((d) => d.key === initialKey) ?? models.find((d) => d.key === ALL_DECISIONS[0].key) ?? models[0]
+  );
+  const [reloadToken, setReloadToken] = useState(0);
   const [results, setResults] = useState<DecisionTestResult[] | null>(null);
   const [testing, setTesting] = useState(false);
   const [testError, setTestError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const [newOpen, setNewOpen] = useState(false);
+  const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
 
   useEffect(() => {
     const instance = new DmnModeler({ container: container.current! });
@@ -32,31 +47,49 @@ export function RulesEditor({ initialKey }: RulesEditorProps) {
     return () => instance.destroy();
   }, []);
 
+  const refreshModels = useCallback(async (selectKey?: string) => {
+    const registry = await listModels().catch(() => []);
+    const merged = mergeModels('DMN', ALL_DECISIONS, registry);
+    const unsaved = (prev: EditorModel[]) =>
+      prev.filter((m) => !merged.some((r) => r.key === m.key)).map((m) => ({ ...m, status: 'new' as const, draftId: undefined }));
+    setModels((prev) => [...merged, ...unsaved(prev)].sort((a, b) => a.name.localeCompare(b.name)));
+    setModel((prev) => merged.find((m) => m.key === (selectKey ?? prev.key)) ?? unsaved([prev])[0]);
+  }, []);
+
   useEffect(() => {
+    refreshModels(initialKey);
+  }, [refreshModels, initialKey]);
+
+  const importXml = useCallback(async (xml: string) => {
     const instance = modeler.current!;
+    await instance.importXML(xml);
+    // Open the table itself rather than the (empty) requirements diagram
+    const table = instance.getViews().find((view) => view.type === 'decisionTable');
+    if (table) await instance.open(table);
+  }, []);
+
+  useEffect(() => {
     let cancelled = false;
     setResults(null);
     setTestError(null);
-    // Reopen what was last deployed, or the use case's starting file
-    latestSource('DMN', model.key)
-      .catch(() => null)
-      .then((xml) => (cancelled ? null : instance.importXML(xml ?? model.xml)))
-      .then((result) => {
-        if (!result) return;
-        // Open the table itself rather than the (empty) requirements diagram
-        const table = instance.getViews().find((view) => view.type === 'decisionTable');
-        if (table) {
-          instance.open(table);
-        }
-      });
+    (async () => {
+      let xml = pendingXml.current;
+      pendingXml.current = null;
+      if (!xml) {
+        const copy = await workingCopy('DMN', model.key).catch(() => null);
+        xml = copy?.xml ?? model.xml ?? null;
+      }
+      if (!cancelled && xml) await importXml(xml);
+    })();
     return () => {
       cancelled = true;
     };
-  }, [model]);
+  }, [model.key, reloadToken, importXml]);
 
   const currentXml = async () => (await modeler.current!.saveXML({ format: true })).xml;
 
   const runTests = async () => {
+    if (!model.tests?.length) return;
     setTesting(true);
     setTestError(null);
     try {
@@ -71,22 +104,137 @@ export function RulesEditor({ initialKey }: RulesEditorProps) {
 
   const deploy = async () => {
     const { model: deployed, changes } = await deployDecision(model.fileName, await currentXml());
+    await refreshModels(deployed.key);
     return `Deployed version ${deployed.version}. New cases use it immediately; ${changes.length} cell(s) were translated for the engine.`;
   };
 
+  const act = async (action: () => Promise<string | void>) => {
+    try {
+      const message = await action();
+      if (message) setNotice({ ok: true, message });
+    } catch (e) {
+      setNotice({ ok: false, message: e instanceof Error ? e.message : String(e) });
+    }
+  };
+
+  const save = () =>
+    act(async () => {
+      const saved = await saveDraft(await currentXml(), model.fileName);
+      await refreshModels(saved.key);
+      return `Draft of "${saved.name || saved.key}" saved. Processes keep using the deployed version until you deploy.`;
+    });
+
+  const create = (name: string, key: string) => {
+    setNewOpen(false);
+    const created: EditorModel = { key, name, type: 'DMN', fileName: `${key}.dmn`, status: 'new', version: 0, xml: decisionTemplate(key, name), hint: NEW_HINT };
+    pendingXml.current = created.xml!;
+    setModels((prev) => [...prev, created].sort((a, b) => a.name.localeCompare(b.name)));
+    setModel(created);
+    setNotice({ ok: true, message: `"${name}" created. Edit the table, then save a draft or deploy.` });
+  };
+
+  const importFile = async (file: File) => {
+    const text = await file.text();
+    const info = inspectModel(text);
+    if (!info || info.type !== 'DMN') {
+      setNotice({ ok: false, message: `${file.name} is not a DMN file (a process goes to the Process tab).` });
+      return;
+    }
+    const existing = models.find((m) => m.key === info.key);
+    const opened: EditorModel = existing
+      ? { ...existing, fileName: file.name }
+      : { key: info.key, name: info.name || info.key, type: 'DMN', fileName: file.name, status: 'new', version: 0, hint: NEW_HINT };
+    if (existing && existing.key === model.key) {
+      await importXml(text);
+    } else {
+      pendingXml.current = text;
+      setModels((prev) => (existing ? prev : [...prev, opened].sort((a, b) => a.name.localeCompare(b.name))));
+      setModel(opened);
+    }
+    setNotice({ ok: true, message: `${file.name} opened as "${opened.name}". Save a draft or deploy to keep it.` });
+  };
+
+  const exportFile = () =>
+    act(async () => {
+      downloadText(model.fileName, await currentXml());
+      return `${model.fileName} downloaded.`;
+    });
+
+  const removeDraft = () =>
+    act(async () => {
+      if (!model.draftId) return;
+      await deleteDraft(model.draftId);
+      await refreshModels(model.key);
+      setReloadToken((t) => t + 1);
+      return model.version ? `Draft discarded; showing deployed version ${model.version}.` : 'Draft discarded.';
+    });
+
   const passed = results?.filter((r) => r.passed).length ?? 0;
+  const testCount = model.tests?.length ?? 0;
 
   return (
     <EditorFrame
       title={model.name}
-      hint={model.hint + ' Lists like "BB","B" and ranges like [1..5] are fine. Run the tests, then deploy.'}
+      hint={model.hint + ' Lists like "BB","B" and ranges like [1..5] are fine.' + (testCount ? ' Run the tests, then deploy.' : '')}
+      status={<Chip size="small" label={statusLabel(model)} color={model.status === 'draft' ? 'warning' : model.status === 'deployed' ? 'success' : 'default'} variant="outlined" />}
       onDeploy={deploy}
+      notice={notice}
       actions={
         <>
-          <ModelPicker label="Rules table" models={ALL_DECISIONS} value={model} onChange={setModel} />
-          <Button variant="outlined" onClick={runTests} disabled={testing}>
-            {testing ? 'Running…' : `Run tests (${model.tests.length})`}
+          <ModelPicker label="Rules table" models={models} value={model} onChange={setModel} caption={statusLabel} />
+          <Button variant="outlined" onClick={() => setNewOpen(true)}>
+            New
           </Button>
+          <Button variant="outlined" endIcon={<ArrowDropDownIcon />} onClick={(e) => setMenuAnchor(e.currentTarget)}>
+            File
+          </Button>
+          <Menu open={menuAnchor !== null} anchorEl={menuAnchor} onClose={() => setMenuAnchor(null)}>
+            <MenuItem
+              onClick={() => {
+                setMenuAnchor(null);
+                fileInput.current?.click();
+              }}
+            >
+              <ListItemText primary="Import a DMN file…" secondary="Made here or in another tool" />
+            </MenuItem>
+            <MenuItem
+              onClick={() => {
+                setMenuAnchor(null);
+                exportFile();
+              }}
+            >
+              <ListItemText primary="Export as file" secondary={model.fileName} />
+            </MenuItem>
+            <MenuItem
+              disabled={model.status !== 'draft'}
+              onClick={() => {
+                setMenuAnchor(null);
+                removeDraft();
+              }}
+            >
+              <ListItemText primary="Discard draft" secondary="Back to the deployed version" />
+            </MenuItem>
+          </Menu>
+          <input
+            ref={fileInput}
+            type="file"
+            accept=".dmn,.xml"
+            hidden
+            data-testid="import-dmn"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              e.target.value = '';
+              if (file) importFile(file);
+            }}
+          />
+          <Button variant="outlined" onClick={save} sx={{ whiteSpace: 'nowrap' }}>
+            Save draft
+          </Button>
+          {testCount > 0 && (
+            <Button variant="outlined" onClick={runTests} disabled={testing}>
+              {testing ? 'Running…' : `Run tests (${testCount})`}
+            </Button>
+          )}
         </>
       }
       footer={
@@ -120,6 +268,7 @@ export function RulesEditor({ initialKey }: RulesEditorProps) {
       }
     >
       <Box ref={container} sx={{ height: '100%', overflow: 'auto' }} />
+      <NewModelDialog open={newOpen} kind="rules" existingKeys={models.map((m) => m.key)} onClose={() => setNewOpen(false)} onCreate={create} />
     </EditorFrame>
   );
 }

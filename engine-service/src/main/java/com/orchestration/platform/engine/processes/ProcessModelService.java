@@ -1,5 +1,6 @@
 package com.orchestration.platform.engine.processes;
 
+import com.orchestration.platform.engine.registry.ModelInspector;
 import com.orchestration.platform.engine.registry.ModelRegistry;
 import com.orchestration.platform.engine.registry.ModelVersion;
 import java.io.StringReader;
@@ -66,5 +67,33 @@ public class ProcessModelService {
 
     public List<ModelVersion> list() {
         return registry.list();
+    }
+
+    /** A deployed process that people can start through a form. */
+    public record StartForm(String processKey, String processName, String formKey) {
+    }
+
+    /** Start forms of the newest deployed version of every process, read from the start events. */
+    public List<StartForm> startForms() {
+        return registry.latestDeployed(ModelVersion.ModelType.BPMN).stream()
+                .map(v -> registry.sourceXml(v.id()).map(xml -> new StartForm(v.key(), v.name(), startFormKey(xml))).orElse(null))
+                .filter(s -> s != null && s.formKey() != null)
+                .toList();
+    }
+
+    private static String startFormKey(String xml) {
+        try {
+            NodeList starts = ModelInspector.parse(xml).getElementsByTagNameNS("*", "startEvent");
+            for (int i = 0; i < starts.getLength(); i++) {
+                Element start = (Element) starts.item(i);
+                String formKey = start.getAttributeNS("http://flowable.org/bpmn", "formKey");
+                if (formKey != null && !formKey.isBlank()) {
+                    return formKey;
+                }
+            }
+            return null;
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
     }
 }

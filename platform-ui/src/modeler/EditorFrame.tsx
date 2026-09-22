@@ -1,22 +1,36 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Alert, Box, Button, Paper, Snackbar, Stack, Typography } from '@mui/material';
 import { ApiError } from '../api/models';
+
+export interface Notice {
+  ok: boolean;
+  message: string;
+  details?: string[];
+}
 
 interface EditorFrameProps {
   title: string;
   hint: string;
+  /** Chips shown next to the title (draft, deployed version, unsaved changes) */
+  status?: ReactNode;
   onDeploy: () => Promise<string>;
   /** Extra buttons shown next to Deploy */
   actions?: ReactNode;
   /** Content shown under the editor, such as test results */
   footer?: ReactNode;
+  /** A message from an action other than Deploy (save, import, export) */
+  notice?: Notice | null;
   children: ReactNode;
 }
 
 // Shared chrome around the process and rules editors: title, actions, result message
-export function EditorFrame({ title, hint, onDeploy, actions, footer, children }: EditorFrameProps) {
+export function EditorFrame({ title, hint, status, onDeploy, actions, footer, notice, children }: EditorFrameProps) {
   const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<{ ok: boolean; message: string; details?: string[] } | null>(null);
+  const [result, setResult] = useState<Notice | null>(null);
+
+  useEffect(() => {
+    if (notice) setResult(notice);
+  }, [notice]);
 
   const deploy = async () => {
     setBusy(true);
@@ -35,8 +49,13 @@ export function EditorFrame({ title, hint, onDeploy, actions, footer, children }
   return (
     <Stack spacing={1.5} sx={{ height: '100%' }}>
       <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
-        <Box sx={{ flexGrow: 1 }}>
-          <Typography variant="h6">{title}</Typography>
+        <Box sx={{ flexGrow: 1, minWidth: 0 }}>
+          <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }} useFlexGap>
+            <Typography variant="h6" data-testid="editor-title">
+              {title}
+            </Typography>
+            {status}
+          </Stack>
           <Typography variant="body2" color="text.secondary">
             {hint}
           </Typography>

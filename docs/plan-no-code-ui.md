@@ -154,6 +154,9 @@ palette and badges (1), validation and connector catalogue endpoint (1).
 
 ### Step 3: Create new processes and rules tables from the UI
 
+**Status: delivered on 2026-09-22** (guide section 3.8), including import/export of files, uploads on
+the Models page and a Start tab that follows the deployed processes.
+
 **What you will see.**
 
 - A **New process** button in the editor. You give a name (the key is derived), pick a use case folder and a

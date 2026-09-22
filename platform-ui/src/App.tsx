@@ -13,8 +13,9 @@ const TABS = ['Inbox', 'Start', 'Process', 'Rules', 'Dashboard', 'Models'];
 export function App() {
   const [tab, setTab] = useState(0);
   const [personaId, setPersonaId] = useState(PERSONAS[0].id);
-  // Rules table to show when the process editor asks to open one
+  // Models to show first when another screen asks to open one
   const [rulesKey, setRulesKey] = useState<string | undefined>();
+  const [processKey, setProcessKey] = useState<string | undefined>();
   const persona = PERSONAS.find((p) => p.id === personaId)!;
 
   return (
@@ -55,6 +56,7 @@ export function App() {
         {tab === 1 && <StartCase />}
         {tab === 2 && (
           <ProcessEditor
+            initialKey={processKey}
             onOpenDecision={(key) => {
               setRulesKey(key);
               setTab(3);
@@ -63,7 +65,19 @@ export function App() {
         )}
         {tab === 3 && <RulesEditor initialKey={rulesKey} />}
         {tab === 4 && <Dashboard persona={persona} />}
-        {tab === 5 && <ModelsPage />}
+        {tab === 5 && (
+          <ModelsPage
+            onOpen={(type, key) => {
+              if (type === 'DMN') {
+                setRulesKey(key);
+                setTab(3);
+              } else {
+                setProcessKey(key);
+                setTab(2);
+              }
+            }}
+          />
+        )}
       </Box>
     </Box>
   );

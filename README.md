@@ -55,6 +55,7 @@ cd platform-ui && npm test            # editor extension, conditions, durations,
 cd agents && python -m unittest       # agent logic
 cd platform-ui && npm run check:editor   # drives the process editor in a headless browser (engine + UI running)
 cd platform-ui && npm run check:cases    # drives the case monitor: start, open, act on and complete a case
+cd platform-ui && npm run check:authoring   # new process from a template, draft, reload, deploy, start; new table; import, export, upload
 cd platform-ui && npm run validate -- ../usecases/client-onboarding/bpmn/kyc-review.bpmn20.xml   # validate a BPMN file
 ```
 
@@ -64,12 +65,13 @@ Done: engine and platform API, translator, registry, editors with test runner, i
 dashboard, three use cases end to end, two agents, headless-browser check of every screen; properties
 panel, platform palette, badges and validation in the process editor (guide section 3.6); case monitor
 on the dashboard with diagram progress, timeline, form, data and supervisor actions (guide section 3.7);
+new processes and rules tables from templates, drafts in the registry, import/export of BPMN and DMN
+files, uploads on the Models page, Start tab driven by the deployed processes (guide section 3.8);
 command-line validator; connector and agent catalogue API; AI authoring skill.
 
-Next, in order (see [docs/plan-no-code-ui.md](docs/plan-no-code-ui.md)): new processes and rules tables
-created from the UI with drafts in the registry; forms stored in the registry, then a visual form builder.
-After that: login (Keycloak/OIDC) replacing the personas; Kafka intake for the trade feed; PostgreSQL via
-Docker Compose; MCP server.
+Next, in order (see [docs/plan-no-code-ui.md](docs/plan-no-code-ui.md)): forms stored in the registry,
+then a visual form builder. After that: login (Keycloak/OIDC) replacing the personas; review/approve
+steps for drafts; Kafka intake for the trade feed; PostgreSQL via Docker Compose; MCP server.
 
 ## Licences
 
