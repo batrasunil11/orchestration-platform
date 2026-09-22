@@ -13,10 +13,15 @@ import { ModelPicker } from './ModelPicker';
 import { deployDecision, latestSource, testDecision, type DecisionTestResult } from '../api/models';
 import { ALL_DECISIONS, type DecisionModel } from '../usecases/catalog';
 
-export function RulesEditor() {
+interface RulesEditorProps {
+  /** Rules table to open first (for example when coming from a rules task in the process editor) */
+  initialKey?: string;
+}
+
+export function RulesEditor({ initialKey }: RulesEditorProps) {
   const container = useRef<HTMLDivElement>(null);
   const modeler = useRef<DmnModeler | null>(null);
-  const [model, setModel] = useState<DecisionModel>(ALL_DECISIONS[0]);
+  const [model, setModel] = useState<DecisionModel>(ALL_DECISIONS.find((d) => d.key === initialKey) ?? ALL_DECISIONS[0]);
   const [results, setResults] = useState<DecisionTestResult[] | null>(null);
   const [testing, setTesting] = useState(false);
   const [testError, setTestError] = useState<string | null>(null);

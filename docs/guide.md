@@ -43,7 +43,7 @@ with the models carried over.
 
 | Capability | How it is delivered |
 |---|---|
-| Design a process | BPMN editor in the browser (bpmn.io), deploy with one click |
+| Design a process | BPMN editor in the browser (bpmn.io) with a **properties panel** in business language: click any step to see and change its form, queue, due date, rules table, connector or AI agent; palette entries for *Human task*, *Rules task*, *Connector*, *AI agent*, *Call process*; a **Check** that lists problems before deploy (section 3.6) |
 | Design decision logic | DMN decision-table editor in the browser, with **saved test cases** you run before deploying |
 | Work tasks | Inbox per role, each task with a form and the case's details |
 | Start work | Start forms for each process; a trade-feed replay for the settlement case |
@@ -55,9 +55,11 @@ with the models carried over.
 
 ### What is deliberately left for the next phase
 
-Login (users and groups come from a persona menu today), an approval workflow for model changes
-(draft → review → approve), a property panel in the process editor so analysts never see XML, Kafka
-intake for the trade feed, and PostgreSQL via Docker. All are listed in the roadmap in section 12.
+A case monitor on the dashboard (every case in a table with its status, form and actions), creating new
+processes and forms from the UI, login (users and groups come from a persona menu today), an approval
+workflow for model changes (draft → review → approve), Kafka intake for the trade feed, and PostgreSQL
+via Docker. All are listed in the roadmap in section 12; the first three are planned in detail in
+`docs/plan-no-code-ui.md`.
 
 ---
 
@@ -285,7 +287,7 @@ Vite proxies API calls to the engine so there is no cross-origin configuration.
 |---|---|
 | **Inbox** | lists tasks for the persona's groups from `/process-api/runtime/tasks`; opening a task loads its variables and candidate groups and renders the task's form (matched by `formKey`) |
 | **Start** | one tab per process that has a start form; the settlement tab also has *Replay trade feed* |
-| **Process** | `bpmn-js` Modeler in a `<div>`, with a small **Flowable extension** we wrote so Flowable-specific attributes (candidate groups, form keys, connector names) survive editing; *Deploy* posts the XML to `/api/models/processes` |
+| **Process** | `bpmn-js` Modeler in a `<div>`, with a small **Flowable extension** we wrote so Flowable-specific attributes (candidate groups, form keys, connector names) survive editing; a **properties panel** (our own MUI component, section 3.6) shows and edits the selected element; platform entries in the palette; badges on system steps; *Check* validates; *Deploy* validates again and posts the XML to `/api/models/processes` |
 | **Rules** | `dmn-js` Modeler opened directly on the decision table; *Run tests* posts the current table plus the saved test cases; *Deploy* posts to `/api/models/decisions` and reports how many cells were translated |
 | **Dashboard** | runtime and history queries aggregated in the browser; MUI X Charts bar charts |
 | **Models** | the registry table plus *Deploy all demo models* |
@@ -324,6 +326,47 @@ one-line change.
 4. The next case that reaches the business rule task uses version *n+1*. Cases already past that step
    are unaffected; cases started earlier but not yet at that step also pick up *n+1* (rules are resolved
    at evaluation time).
+
+### 3.6 The properties panel: editing a step without XML
+
+Open the **Process** tab and click any box, arrow or event. The panel on the right shows what that
+element does, in business language, and every change is written straight into the diagram (undo with
+Ctrl+Z as usual). Click the empty canvas to see the process itself.
+
+| When you click | You can see and set |
+|---|---|
+| the empty canvas | process name, key, who may start it |
+| a start event | the start form |
+| a human task | the form, the queue (a group, or `${variable}` when a rules table decides), due in (minutes/hours/days), priority, an optional assignee |
+| a rules task | the rules table (drop-down of deployed tables), what it reads and writes, and an *Open table* button that jumps to the Rules tab |
+| a connector | the connector (drop-down of the connectors registered in the engine) with the case data it reads and writes |
+| an AI agent task | the agent (drop-down of configured agents), what it reads and writes, and a reminder to add a timer fallback |
+| a call to another process | the process to call, whether to pass all case data, and the results to copy back |
+| an arrow leaving a decision | *Otherwise path* on/off, or a condition built as *field - operator - value* (for example `riskRating` *equals* `HIGH`); *Write an expression instead* for anything more complex |
+| a decision (diamond) | the otherwise path and a summary of every outgoing path's condition |
+| a timer | how long it waits, and whether it stops the step or runs alongside it |
+| an end event | plain end, or end with an error code |
+
+Every element also has *Notes for the team* (BPMN documentation) and an **Advanced** section showing the
+raw Flowable attributes for developers. System steps carry a badge (*Rules*, *Connector*, *AI agent*,
+*Set data*, *Process*) because Flowable draws all of them as the same gear icon. The palette's lower group
+adds a *Human task*, *Rules task*, *Connector*, *AI agent task* or *Call process* with the right settings
+already in place.
+
+**Check** (and every Deploy) runs the platform's validation: a start and an end; every step connected;
+human tasks with a form and a queue; rules tasks naming a deployed table; connectors and agents that exist;
+agent tasks with a timer fallback; each path out of a decision with a condition or marked as otherwise;
+timers with a duration; called processes that exist. Problems appear under the diagram in plain language;
+clicking one selects the element. Errors block deployment, warnings do not.
+
+How it works: the panel listens to bpmn-js selection and change events and writes through its modelling
+service, so the XML, the undo stack and the diagram stay consistent. Drop-downs are fed by
+`/api/catalog/connectors` (every connector bean describes what it reads and writes),
+`/api/catalog/agents` (from `platform.agents` in `application.yml`) and the model registry. The same
+validation runs from the command line, `npm run validate -- <file>`, so files written by hand or by an
+AI assistant are checked the same way; the repository also carries a Claude Code skill
+(`.claude/skills/bpmn-authoring/SKILL.md`) that teaches an assistant the platform's conventions, the exact
+XML shapes, and the validate-test-deploy loop.
 
 ---
 
@@ -403,8 +446,10 @@ or `OLLAMA_URL=http://localhost:11434` before starting them.
 
 ```bash
 cd engine-service && ./mvnw test        # 42 tests: translator, registry, credit / onboarding / settlement end to end
-cd platform-ui    && npm test           # editor extension round-trip
+cd platform-ui    && npm test           # editor extension, conditions, durations, element model, validation
 cd agents         && python -m unittest # agent logic
+cd platform-ui    && npm run check:editor            # drives the process editor in a headless browser (engine and UI running)
+cd platform-ui    && npm run validate -- ../usecases/client-onboarding/bpmn/kyc-review.bpmn20.xml   # validate any BPMN file
 ```
 
 ### Useful addresses

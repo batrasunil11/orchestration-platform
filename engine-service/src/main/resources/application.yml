@@ -26,6 +26,20 @@ management:
       exposure:
         include: health,info
 
+# AI agents (Flowable external workers) the editor can offer. Each runs as its own process; see agents/.
+platform:
+  agents:
+    - topic: ai-document-review
+      label: AI document review
+      description: Checks the documents provided against what the entity type requires and rates its confidence.
+      reads: [legalName, entityType, documentsProvided]
+      writes: [docConfidence, docReviewSummary, missingDocuments]
+    - topic: ai-settlement-repair
+      label: AI settlement repair suggestion
+      description: Proposes how to repair a settlement break from the match details.
+      reads: [tradeId, matchStatus, matchDetails, counterparty, notional, currency]
+      writes: [repairSuggestion, repairConfidence]
+
 ---
 spring:
   config:

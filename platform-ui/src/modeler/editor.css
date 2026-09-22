@@ -1,0 +1,24 @@
+/* Platform additions to the bpmn-js editor: badges on system steps and the AI palette entry */
+.platform-badge {
+  background: #005daa;
+  color: #fff;
+  font: 600 10px/1 'Roboto', 'Helvetica', 'Arial', sans-serif;
+  letter-spacing: 0.02em;
+  padding: 3px 6px;
+  border-radius: 3px;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+
+.djs-palette .platform-agent-entry {
+  font: 700 12px/46px 'Roboto', 'Helvetica', 'Arial', sans-serif;
+  text-align: center;
+  color: #005daa;
+}
+
+/* Selected elements get a stronger outline so the link to the panel is obvious */
+.djs-element.selected .djs-outline {
+  stroke: #005daa;
+  stroke-width: 2px;
+}

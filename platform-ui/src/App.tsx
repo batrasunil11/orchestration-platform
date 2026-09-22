@@ -13,6 +13,8 @@ const TABS = ['Inbox', 'Start', 'Process', 'Rules', 'Dashboard', 'Models'];
 export function App() {
   const [tab, setTab] = useState(0);
   const [personaId, setPersonaId] = useState(PERSONAS[0].id);
+  // Rules table to show when the process editor asks to open one
+  const [rulesKey, setRulesKey] = useState<string | undefined>();
   const persona = PERSONAS.find((p) => p.id === personaId)!;
 
   return (
@@ -51,8 +53,15 @@ export function App() {
       <Box sx={{ flexGrow: 1, minHeight: 0, p: 2, overflow: tab === 2 || tab === 3 ? 'hidden' : 'auto' }}>
         {tab === 0 && <Inbox persona={persona} />}
         {tab === 1 && <StartCase />}
-        {tab === 2 && <ProcessEditor />}
-        {tab === 3 && <RulesEditor />}
+        {tab === 2 && (
+          <ProcessEditor
+            onOpenDecision={(key) => {
+              setRulesKey(key);
+              setTab(3);
+            }}
+          />
+        )}
+        {tab === 3 && <RulesEditor initialKey={rulesKey} />}
         {tab === 4 && <Dashboard />}
         {tab === 5 && <ModelsPage />}
       </Box>

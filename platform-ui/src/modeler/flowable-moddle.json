@@ -45,6 +45,7 @@
       "extends": ["bpmn:ServiceTask"],
       "properties": [
         { "name": "type", "isAttr": true, "type": "String" },
+        { "name": "topic", "isAttr": true, "type": "String" },
         { "name": "class", "isAttr": true, "type": "String" },
         { "name": "expression", "isAttr": true, "type": "String" },
         { "name": "delegateExpression", "isAttr": true, "type": "String" },
@@ -69,30 +70,34 @@
       ]
     },
     {
+      "name": "In",
+      "superClass": ["Element"],
+      "meta": { "allowedIn": ["bpmn:CallActivity"] },
+      "properties": [
+        { "name": "source", "isAttr": true, "type": "String" },
+        { "name": "sourceExpression", "isAttr": true, "type": "String" },
+        { "name": "target", "isAttr": true, "type": "String" }
+      ]
+    },
+    {
+      "name": "Out",
+      "superClass": ["Element"],
+      "meta": { "allowedIn": ["bpmn:CallActivity"] },
+      "properties": [
+        { "name": "source", "isAttr": true, "type": "String" },
+        { "name": "sourceExpression", "isAttr": true, "type": "String" },
+        { "name": "target", "isAttr": true, "type": "String" }
+      ]
+    },
+    {
       "name": "Field",
       "superClass": ["Element"],
       "meta": { "allowedIn": ["bpmn:ServiceTask", "bpmn:BusinessRuleTask", "bpmn:SendTask"] },
       "properties": [
         { "name": "name", "isAttr": true, "type": "String" },
         { "name": "stringValue", "isAttr": true, "type": "String" },
-        { "name": "expressionValue", "isAttr": true, "xml": { "serialize": "property" }, "type": "String" },
-        { "name": "string", "type": "FieldString" },
-        { "name": "expression", "type": "FieldExpression" }
-      ]
-    },
-    {
-      "name": "FieldString",
-      "superClass": ["Element"],
-      "xml": { "tagAlias": "lowerCase" },
-      "properties": [
-        { "name": "body", "isBody": true, "type": "String" }
-      ]
-    },
-    {
-      "name": "FieldExpression",
-      "superClass": ["Element"],
-      "properties": [
-        { "name": "body", "isBody": true, "type": "String" }
+        { "name": "string", "type": "String" },
+        { "name": "expression", "type": "String" }
       ]
     },
     {

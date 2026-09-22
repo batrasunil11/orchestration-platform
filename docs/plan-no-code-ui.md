@@ -91,6 +91,9 @@ table gets slow with thousands of cases.
 
 ### Step 2: Properties panel and smart palette (the important one)
 
+**Status: delivered on 2026-09-22** (guide section 3.6). Also delivered with it: a connector and agent
+catalogue API, a command-line validator, and a skill so AI assistants author models the same way.
+
 **What you will see.** In the Process editor, click any box, arrow or event and a panel opens on the right
 showing its settings in business language. Nothing is typed in XML. The panel changes with what you click:
 

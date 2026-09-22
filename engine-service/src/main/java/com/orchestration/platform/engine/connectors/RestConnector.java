@@ -1,6 +1,7 @@
 package com.orchestration.platform.engine.connectors;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import org.flowable.engine.delegate.BpmnError;
 import org.flowable.engine.delegate.DelegateExecution;
@@ -13,10 +14,17 @@ import org.springframework.web.client.RestClientException;
 /**
  * Base for connectors that post process data to a system over REST and copy the reply into process
  * variables. A failing call raises a BPMN error ({@code CONNECTOR_FAILED}) that a model can catch.
+ *
+ * <p>Every connector describes itself ({@link #label()}, {@link #reads()}, {@link #writes()}) so the
+ * process editor can list it and show analysts which case data it needs and produces.
  */
-abstract class RestConnector implements JavaDelegate {
+public abstract class RestConnector implements JavaDelegate {
 
     private static final Logger log = LoggerFactory.getLogger(RestConnector.class);
+
+    /** What the editor shows for a connector: its bean name, a label and the variables it uses. */
+    public record ConnectorInfo(String name, String label, List<String> reads, List<String> writes) {
+    }
 
     private final RestClient rest;
 
@@ -26,11 +34,26 @@ abstract class RestConnector implements JavaDelegate {
 
     protected abstract String url();
 
-    /** Variables to send, taken from the execution. */
-    protected abstract Map<String, Object> request(DelegateExecution execution);
+    /** Human-readable name shown in the editor. */
+    public abstract String label();
+
+    /** Process variables the connector sends. */
+    public abstract List<String> reads();
+
+    /** Process variables the connector sets from the reply. */
+    public abstract List<String> writes();
+
+    /** Variables to send, taken from the execution; by default exactly {@link #reads()}. */
+    protected Map<String, Object> request(DelegateExecution execution) {
+        return vars(execution, reads().toArray(String[]::new));
+    }
 
     /** Variables to set from the reply. */
     protected abstract Map<String, Object> response(Map<String, Object> reply);
+
+    public ConnectorInfo info(String beanName) {
+        return new ConnectorInfo(beanName, label(), reads(), writes());
+    }
 
     @Override
     @SuppressWarnings("unchecked")

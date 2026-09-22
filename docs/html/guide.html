@@ -123,6 +123,7 @@ blockquote { margin: 0 0 14px; padding: 6px 16px; border-left: 3px solid var(--a
 <li class="h3"><a href="#s-33-platform-ui-react-mui">3.3 platform-ui (React + MUI)</a></li>
 <li class="h3"><a href="#s-34-agents-python">3.4 agents (Python)</a></li>
 <li class="h3"><a href="#s-35-data-flow-of-one-change-by-an-analyst">3.5 Data flow of one change by an analyst</a></li>
+<li class="h3"><a href="#s-36-the-properties-panel-editing-a-step-without-xml">3.6 The properties panel: editing a step without XML</a></li>
 <li class="h2"><a href="#s-4-repository-structure">4. Repository structure</a></li>
 <li class="h2"><a href="#s-5-how-to-run-it">5. How to run it</a></li>
 <li class="h3"><a href="#s-prerequisites">Prerequisites</a></li>
@@ -173,7 +174,7 @@ This platform assembles the same capabilities from open-source parts, in a way t
 a bank without buying a licence, and is designed so that a licensed product could replace the core later
 with the models carried over.</p>
 <h3 id="s-what-it-does-today">What it does today</h3>
-<div class="table-scroll"><table><thead><tr><th>Capability</th><th>How it is delivered</th></tr></thead><tbody><tr><td>Design a process</td><td>BPMN editor in the browser (bpmn.io), deploy with one click</td></tr>
+<div class="table-scroll"><table><thead><tr><th>Capability</th><th>How it is delivered</th></tr></thead><tbody><tr><td>Design a process</td><td>BPMN editor in the browser (bpmn.io) with a <strong>properties panel</strong> in business language: click any step to see and change its form, queue, due date, rules table, connector or AI agent; palette entries for <em>Human task</em>, <em>Rules task</em>, <em>Connector</em>, <em>AI agent</em>, <em>Call process</em>; a <strong>Check</strong> that lists problems before deploy (section 3.6)</td></tr>
 <tr><td>Design decision logic</td><td>DMN decision-table editor in the browser, with <strong>saved test cases</strong> you run before deploying</td></tr>
 <tr><td>Work tasks</td><td>Inbox per role, each task with a form and the case&#39;s details</td></tr>
 <tr><td>Start work</td><td>Start forms for each process; a trade-feed replay for the settlement case</td></tr>
@@ -183,9 +184,11 @@ with the models carried over.</p>
 <tr><td>Govern</td><td>Every deployed version is kept with the author&#39;s original file; the engine audits every step</td></tr>
 <tr><td>Monitor</td><td>Live dashboard: open cases, waiting and overdue tasks, throughput, SLA rate, queues</td></tr></tbody></table></div>
 <h3 id="s-what-is-deliberately-left-for-the-next-phase">What is deliberately left for the next phase</h3>
-<p>Login (users and groups come from a persona menu today), an approval workflow for model changes
-(draft → review → approve), a property panel in the process editor so analysts never see XML, Kafka
-intake for the trade feed, and PostgreSQL via Docker. All are listed in the roadmap in section 12.</p>
+<p>A case monitor on the dashboard (every case in a table with its status, form and actions), creating new
+processes and forms from the UI, login (users and groups come from a persona menu today), an approval
+workflow for model changes (draft → review → approve), Kafka intake for the trade feed, and PostgreSQL
+via Docker. All are listed in the roadmap in section 12; the first three are planned in detail in
+<code>docs/plan-no-code-ui.md</code>.</p>
 <hr>
 <h2 id="s-2-key-terminology">2. Key terminology</h2>
 <h3 id="s-21-bpmn---business-process-model-and-notation">2.1 BPMN - Business Process Model and Notation</h3>
@@ -360,7 +363,7 @@ setting four environment variables. Oracle and SQL Server are supported by Flowa
 Vite proxies API calls to the engine so there is no cross-origin configuration.</p>
 <div class="table-scroll"><table><thead><tr><th>Screen</th><th>How it is made</th></tr></thead><tbody><tr><td><strong>Inbox</strong></td><td>lists tasks for the persona&#39;s groups from <code>/process-api/runtime/tasks</code>; opening a task loads its variables and candidate groups and renders the task&#39;s form (matched by <code>formKey</code>)</td></tr>
 <tr><td><strong>Start</strong></td><td>one tab per process that has a start form; the settlement tab also has <em>Replay trade feed</em></td></tr>
-<tr><td><strong>Process</strong></td><td><code>bpmn-js</code> Modeler in a <code>&lt;div&gt;</code>, with a small <strong>Flowable extension</strong> we wrote so Flowable-specific attributes (candidate groups, form keys, connector names) survive editing; <em>Deploy</em> posts the XML to <code>/api/models/processes</code></td></tr>
+<tr><td><strong>Process</strong></td><td><code>bpmn-js</code> Modeler in a <code>&lt;div&gt;</code>, with a small <strong>Flowable extension</strong> we wrote so Flowable-specific attributes (candidate groups, form keys, connector names) survive editing; a <strong>properties panel</strong> (our own MUI component, section 3.6) shows and edits the selected element; platform entries in the palette; badges on system steps; <em>Check</em> validates; <em>Deploy</em> validates again and posts the XML to <code>/api/models/processes</code></td></tr>
 <tr><td><strong>Rules</strong></td><td><code>dmn-js</code> Modeler opened directly on the decision table; <em>Run tests</em> posts the current table plus the saved test cases; <em>Deploy</em> posts to <code>/api/models/decisions</code> and reports how many cells were translated</td></tr>
 <tr><td><strong>Dashboard</strong></td><td>runtime and history queries aggregated in the browser; MUI X Charts bar charts</td></tr>
 <tr><td><strong>Models</strong></td><td>the registry table plus <em>Deploy all demo models</em></td></tr></tbody></table></div>
@@ -397,6 +400,39 @@ deploys, and records version <em>n+1</em> in the registry with the original file
 are unaffected; cases started earlier but not yet at that step also pick up <em>n+1</em> (rules are resolved
 at evaluation time).</li>
 </ol>
+<h3 id="s-36-the-properties-panel-editing-a-step-without-xml">3.6 The properties panel: editing a step without XML</h3>
+<p>Open the <strong>Process</strong> tab and click any box, arrow or event. The panel on the right shows what that
+element does, in business language, and every change is written straight into the diagram (undo with
+Ctrl+Z as usual). Click the empty canvas to see the process itself.</p>
+<div class="table-scroll"><table><thead><tr><th>When you click</th><th>You can see and set</th></tr></thead><tbody><tr><td>the empty canvas</td><td>process name, key, who may start it</td></tr>
+<tr><td>a start event</td><td>the start form</td></tr>
+<tr><td>a human task</td><td>the form, the queue (a group, or <code>${variable}</code> when a rules table decides), due in (minutes/hours/days), priority, an optional assignee</td></tr>
+<tr><td>a rules task</td><td>the rules table (drop-down of deployed tables), what it reads and writes, and an <em>Open table</em> button that jumps to the Rules tab</td></tr>
+<tr><td>a connector</td><td>the connector (drop-down of the connectors registered in the engine) with the case data it reads and writes</td></tr>
+<tr><td>an AI agent task</td><td>the agent (drop-down of configured agents), what it reads and writes, and a reminder to add a timer fallback</td></tr>
+<tr><td>a call to another process</td><td>the process to call, whether to pass all case data, and the results to copy back</td></tr>
+<tr><td>an arrow leaving a decision</td><td><em>Otherwise path</em> on/off, or a condition built as <em>field - operator - value</em> (for example <code>riskRating</code> <em>equals</em> <code>HIGH</code>); <em>Write an expression instead</em> for anything more complex</td></tr>
+<tr><td>a decision (diamond)</td><td>the otherwise path and a summary of every outgoing path&#39;s condition</td></tr>
+<tr><td>a timer</td><td>how long it waits, and whether it stops the step or runs alongside it</td></tr>
+<tr><td>an end event</td><td>plain end, or end with an error code</td></tr></tbody></table></div>
+<p>Every element also has <em>Notes for the team</em> (BPMN documentation) and an <strong>Advanced</strong> section showing the
+raw Flowable attributes for developers. System steps carry a badge (<em>Rules</em>, <em>Connector</em>, <em>AI agent</em>,
+<em>Set data</em>, <em>Process</em>) because Flowable draws all of them as the same gear icon. The palette&#39;s lower group
+adds a <em>Human task</em>, <em>Rules task</em>, <em>Connector</em>, <em>AI agent task</em> or <em>Call process</em> with the right settings
+already in place.</p>
+<p><strong>Check</strong> (and every Deploy) runs the platform&#39;s validation: a start and an end; every step connected;
+human tasks with a form and a queue; rules tasks naming a deployed table; connectors and agents that exist;
+agent tasks with a timer fallback; each path out of a decision with a condition or marked as otherwise;
+timers with a duration; called processes that exist. Problems appear under the diagram in plain language;
+clicking one selects the element. Errors block deployment, warnings do not.</p>
+<p>How it works: the panel listens to bpmn-js selection and change events and writes through its modelling
+service, so the XML, the undo stack and the diagram stay consistent. Drop-downs are fed by
+<code>/api/catalog/connectors</code> (every connector bean describes what it reads and writes),
+<code>/api/catalog/agents</code> (from <code>platform.agents</code> in <code>application.yml</code>) and the model registry. The same
+validation runs from the command line, <code>npm run validate -- &lt;file&gt;</code>, so files written by hand or by an
+AI assistant are checked the same way; the repository also carries a Claude Code skill
+(<code>.claude/skills/bpmn-authoring/SKILL.md</code>) that teaches an assistant the platform&#39;s conventions, the exact
+XML shapes, and the validate-test-deploy loop.</p>
 <hr>
 <h2 id="s-4-repository-structure">4. Repository structure</h2>
 <pre><code>orchestration-platform/
@@ -455,8 +491,10 @@ cd agents        &amp;&amp; python settlement_repair_agent.py # optional: settle
 or <code>OLLAMA_URL=http://localhost:11434</code> before starting them.</p>
 <h3 id="s-run-the-tests">Run the tests</h3>
 <pre><code class="language-bash">cd engine-service &amp;&amp; ./mvnw test        # 42 tests: translator, registry, credit / onboarding / settlement end to end
-cd platform-ui    &amp;&amp; npm test           # editor extension round-trip
+cd platform-ui    &amp;&amp; npm test           # editor extension, conditions, durations, element model, validation
 cd agents         &amp;&amp; python -m unittest # agent logic
+cd platform-ui    &amp;&amp; npm run check:editor            # drives the process editor in a headless browser (engine and UI running)
+cd platform-ui    &amp;&amp; npm run validate -- ../usecases/client-onboarding/bpmn/kyc-review.bpmn20.xml   # validate any BPMN file
 </code></pre>
 <h3 id="s-useful-addresses">Useful addresses</h3>
 <div class="table-scroll"><table><thead><tr><th>What</th><th>Where</th></tr></thead><tbody><tr><td>UI</td><td><a href="http://localhost:5173">http://localhost:5173</a></td></tr>

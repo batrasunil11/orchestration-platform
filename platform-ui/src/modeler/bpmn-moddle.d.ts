@@ -5,6 +5,7 @@ declare module 'bpmn-moddle' {
 
   export class BpmnModdle {
     constructor(extensions?: Record<string, unknown>);
+    create(type: string, attrs?: Record<string, unknown>): ModdleElement;
     fromXML(xml: string): Promise<{ rootElement: ModdleElement; warnings: unknown[] }>;
     toXML(element: ModdleElement, options?: { format?: boolean }): Promise<{ xml: string }>;
   }

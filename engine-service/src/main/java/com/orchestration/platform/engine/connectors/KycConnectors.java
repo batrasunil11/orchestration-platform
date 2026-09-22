@@ -2,7 +2,6 @@ package com.orchestration.platform.engine.connectors;
 
 import java.util.List;
 import java.util.Map;
-import org.flowable.engine.delegate.DelegateExecution;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
@@ -25,8 +24,16 @@ final class KycConnectors {
             return props.sanctionsUrl();
         }
 
-        protected Map<String, Object> request(DelegateExecution execution) {
-            return vars(execution, "legalName", "countryOfIncorporation", "principalOwner");
+        public String label() {
+            return "Sanctions screening";
+        }
+
+        public List<String> reads() {
+            return List.of("legalName", "countryOfIncorporation", "principalOwner");
+        }
+
+        public List<String> writes() {
+            return List.of("sanctionsHit", "sanctionsMatches");
         }
 
         protected Map<String, Object> response(Map<String, Object> reply) {
@@ -49,8 +56,16 @@ final class KycConnectors {
             return props.pepUrl();
         }
 
-        protected Map<String, Object> request(DelegateExecution execution) {
-            return vars(execution, "legalName", "principalOwner");
+        public String label() {
+            return "PEP check";
+        }
+
+        public List<String> reads() {
+            return List.of("legalName", "principalOwner");
+        }
+
+        public List<String> writes() {
+            return List.of("pepHit", "pepDetails");
         }
 
         protected Map<String, Object> response(Map<String, Object> reply) {
@@ -73,8 +88,16 @@ final class KycConnectors {
             return props.adverseMediaUrl();
         }
 
-        protected Map<String, Object> request(DelegateExecution execution) {
-            return vars(execution, "legalName");
+        public String label() {
+            return "Adverse media search";
+        }
+
+        public List<String> reads() {
+            return List.of("legalName");
+        }
+
+        public List<String> writes() {
+            return List.of("adverseMediaScore", "adverseMediaHeadlines");
         }
 
         protected Map<String, Object> response(Map<String, Object> reply) {
@@ -97,8 +120,16 @@ final class KycConnectors {
             return props.crmUrl();
         }
 
-        protected Map<String, Object> request(DelegateExecution execution) {
-            return vars(execution, "legalName", "countryOfIncorporation", "entityType", "caseReference", "riskRating");
+        public String label() {
+            return "Create client in CRM";
+        }
+
+        public List<String> reads() {
+            return List.of("legalName", "countryOfIncorporation", "entityType", "caseReference", "riskRating");
+        }
+
+        public List<String> writes() {
+            return List.of("clientId");
         }
 
         protected Map<String, Object> response(Map<String, Object> reply) {
@@ -119,8 +150,16 @@ final class KycConnectors {
             return props.tradingLimitsUrl();
         }
 
-        protected Map<String, Object> request(DelegateExecution execution) {
-            return vars(execution, "clientId", "expectedAnnualVolume", "riskRating");
+        public String label() {
+            return "Set up trading limits";
+        }
+
+        public List<String> reads() {
+            return List.of("clientId", "expectedAnnualVolume", "riskRating");
+        }
+
+        public List<String> writes() {
+            return List.of("limitId", "approvedLimit");
         }
 
         protected Map<String, Object> response(Map<String, Object> reply) {
