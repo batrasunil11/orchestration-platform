@@ -43,7 +43,7 @@ To have an LLM write the agents' summaries, set `ANTHROPIC_API_KEY` (and `pip in
 | `platform-ui` | React + MUI: inbox with JSON Schema forms, start-a-case, process editor (bpmn-js), rules editor (dmn-js) with test runner, dashboard, model registry; theme isolated in `src/theme/theme.ts` |
 | `agents` | Python external workers: document review, settlement repair; pluggable LLM |
 | `usecases/*` | per use case: `bpmn/`, `dmn/`, `forms/` (JSON Schema), `tests/` (rules test cases) |
-| `docs` | [architecture](docs/architecture.md), [demo walkthrough](docs/demo-script.md), [phase 0 findings](docs/phase-0-findings.md) |
+| `docs` | [**complete guide**](docs/guide.md) (terminology, architecture, use cases, routing patterns), [architecture](docs/architecture.md), [demo walkthrough](docs/demo-script.md), [phase 0 findings](docs/phase-0-findings.md); presentable HTML versions in `docs/html/` (`npm run docs` in platform-ui), rendered diagrams in `docs/img/` (`npm run diagrams`) |
 | `scripts` | start everything for a local demo |
 
 ## Tests

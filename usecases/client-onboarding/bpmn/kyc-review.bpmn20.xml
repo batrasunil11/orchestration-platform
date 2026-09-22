@@ -72,7 +72,7 @@
     <sequenceFlow id="f_to_auto" name="Auto" sourceRef="reviewLevelGw" targetRef="autoApprove">
       <conditionExpression xsi:type="tFormalExpression" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">${reviewLevel == 'AUTO'}</conditionExpression>
     </sequenceFlow>
-    <sequenceFlow id="f_to_analyst" name="Human review" sourceRef="reviewLevelGw" targetRef="analystReview" />
+    <sequenceFlow id="f_to_analyst" sourceRef="reviewLevelGw" targetRef="analystReview" />
 
     <serviceTask id="autoApprove" name="Approve automatically"
                  flowable:expression="${execution.setVariable('kycDecision', 'APPROVE')}">
@@ -95,7 +95,7 @@
     <endEvent id="escalationEnd" name="Escalation handled" />
 
     <sequenceFlow id="f_analyst_gw" sourceRef="analystReview" targetRef="afterAnalystGw" />
-    <exclusiveGateway id="afterAnalystGw" name="Analyst decision?" default="f_analyst_final" />
+    <exclusiveGateway id="afterAnalystGw" name="Decision?" default="f_analyst_final" />
     <sequenceFlow id="f_need_senior" name="Senior sign-off needed" sourceRef="afterAnalystGw" targetRef="seniorReview">
       <conditionExpression xsi:type="tFormalExpression" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">${reviewLevel == 'SENIOR' &amp;&amp; kycDecision == 'APPROVE'}</conditionExpression>
     </sequenceFlow>
@@ -127,7 +127,7 @@
       <bpmndi:BPMNShape id="s_pep" bpmnElement="pep"><dc:Bounds x="340" y="160" width="140" height="80" /></bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="s_media" bpmnElement="adverseMedia"><dc:Bounds x="340" y="260" width="140" height="80" /></bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="s_ai" bpmnElement="aiReview"><dc:Bounds x="340" y="380" width="140" height="80" /></bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="s_aiTimeout" bpmnElement="aiTimeout"><dc:Bounds x="450" y="442" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_aiTimeout" bpmnElement="aiTimeout"><dc:Bounds x="450" y="442" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="372" y="470" width="88" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="s_aiFallback" bpmnElement="aiFallback"><dc:Bounds x="530" y="500" width="140" height="60" /></bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="s_aiMerge" bpmnElement="aiMerge" isMarkerVisible="true"><dc:Bounds x="730" y="395" width="50" height="50" /></bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="s_join" bpmnElement="join"><dc:Bounds x="830" y="255" width="50" height="50" /></bpmndi:BPMNShape>
@@ -136,10 +136,10 @@
       <bpmndi:BPMNShape id="s_reviewLevelGw" bpmnElement="reviewLevelGw" isMarkerVisible="true"><dc:Bounds x="1290" y="255" width="50" height="50" /></bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="s_autoApprove" bpmnElement="autoApprove"><dc:Bounds x="1380" y="120" width="140" height="80" /></bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="s_analystReview" bpmnElement="analystReview"><dc:Bounds x="1380" y="240" width="140" height="80" /></bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="s_reviewOverdue" bpmnElement="reviewOverdue"><dc:Bounds x="1480" y="302" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_reviewOverdue" bpmnElement="reviewOverdue"><dc:Bounds x="1480" y="302" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="1520" y="330" width="40" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="s_chaseOverdue" bpmnElement="chaseOverdue"><dc:Bounds x="1380" y="380" width="140" height="80" /></bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="s_escalationEnd" bpmnElement="escalationEnd"><dc:Bounds x="1570" y="402" width="36" height="36" /></bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="s_afterAnalystGw" bpmnElement="afterAnalystGw" isMarkerVisible="true"><dc:Bounds x="1570" y="255" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_escalationEnd" bpmnElement="escalationEnd"><dc:Bounds x="1570" y="402" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="1533" y="445" width="110" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_afterAnalystGw" bpmnElement="afterAnalystGw" isMarkerVisible="true"><dc:Bounds x="1570" y="255" width="50" height="50" /><bpmndi:BPMNLabel><dc:Bounds x="1543" y="226" width="50" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="s_moreInfo" bpmnElement="moreInfo"><dc:Bounds x="1570" y="500" width="140" height="80" /></bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="s_seniorReview" bpmnElement="seniorReview"><dc:Bounds x="1660" y="240" width="140" height="80" /></bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="s_applySenior" bpmnElement="applySenior"><dc:Bounds x="1840" y="240" width="140" height="80" /></bpmndi:BPMNShape>
@@ -161,14 +161,14 @@
       <bpmndi:BPMNEdge id="e_join_country" bpmnElement="f_join_country"><di:waypoint x="880" y="280" /><di:waypoint x="930" y="280" /></bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="e_country_rating" bpmnElement="f_country_rating"><di:waypoint x="1070" y="280" /><di:waypoint x="1110" y="280" /></bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="e_rating_gw" bpmnElement="f_rating_gw"><di:waypoint x="1250" y="280" /><di:waypoint x="1290" y="280" /></bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="e_to_auto" bpmnElement="f_to_auto"><di:waypoint x="1315" y="255" /><di:waypoint x="1315" y="160" /><di:waypoint x="1380" y="160" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_to_auto" bpmnElement="f_to_auto"><di:waypoint x="1315" y="255" /><di:waypoint x="1315" y="160" /><di:waypoint x="1380" y="160" /><bpmndi:BPMNLabel><dc:Bounds x="1322" y="196" width="24" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="e_to_analyst" bpmnElement="f_to_analyst"><di:waypoint x="1340" y="280" /><di:waypoint x="1380" y="280" /></bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="e_auto_merge" bpmnElement="f_auto_merge"><di:waypoint x="1520" y="160" /><di:waypoint x="2045" y="160" /><di:waypoint x="2045" y="255" /></bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="e_overdue_chase" bpmnElement="f_overdue_chase"><di:waypoint x="1498" y="338" /><di:waypoint x="1498" y="380" /></bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="e_chase_end" bpmnElement="f_chase_end"><di:waypoint x="1520" y="420" /><di:waypoint x="1570" y="420" /></bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="e_analyst_gw" bpmnElement="f_analyst_gw"><di:waypoint x="1520" y="280" /><di:waypoint x="1570" y="280" /></bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="e_need_senior" bpmnElement="f_need_senior"><di:waypoint x="1620" y="280" /><di:waypoint x="1660" y="280" /></bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="e_need_info" bpmnElement="f_need_info"><di:waypoint x="1595" y="305" /><di:waypoint x="1595" y="500" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_need_senior" bpmnElement="f_need_senior"><di:waypoint x="1620" y="280" /><di:waypoint x="1660" y="280" /><bpmndi:BPMNLabel><dc:Bounds x="1618" y="322" width="78" height="27" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_need_info" bpmnElement="f_need_info"><di:waypoint x="1595" y="305" /><di:waypoint x="1595" y="500" /><bpmndi:BPMNLabel><dc:Bounds x="1602" y="400" width="84" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="e_analyst_final" bpmnElement="f_analyst_final"><di:waypoint x="1595" y="255" /><di:waypoint x="1595" y="210" /><di:waypoint x="2045" y="210" /><di:waypoint x="2045" y="255" /></bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="e_info_back" bpmnElement="f_info_back"><di:waypoint x="1570" y="540" /><di:waypoint x="1450" y="540" /><di:waypoint x="1450" y="320" /></bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="e_senior_apply" bpmnElement="f_senior_apply"><di:waypoint x="1800" y="280" /><di:waypoint x="1840" y="280" /></bpmndi:BPMNEdge>

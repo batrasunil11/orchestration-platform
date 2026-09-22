@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Demo walkthrough</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Serif:wght@500&family=IBM+Plex+Mono:wght@400&display=swap">
+<style>
+:root {
+  --ground: #f4f6f9; --surface: #ffffff; --paper: #ffffff;
+  --ink: #16202b; --body: #2c3847; --muted: #5f6c7b;
+  --accent: #005daa; --accent-ink: #004a88; --accent-soft: #e7f0fa;
+  --rule: #d9e0e8; --code-bg: #eef2f7; --code-ink: #1f2a37;
+  --toc-w: 264px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ground: #0f141a; --surface: #151b23; --paper: #f7f8fa;
+    --ink: #e9eef4; --body: #c9d1db; --muted: #8d99a8;
+    --accent: #6fb1ee; --accent-ink: #9cc8f3; --accent-soft: #1a2a3c;
+    --rule: #28323e; --code-bg: #1b232d; --code-ink: #dbe3ec;
+  }
+}
+:root[data-theme="dark"] {
+  --ground: #0f141a; --surface: #151b23; --paper: #f7f8fa;
+  --ink: #e9eef4; --body: #c9d1db; --muted: #8d99a8;
+  --accent: #6fb1ee; --accent-ink: #9cc8f3; --accent-soft: #1a2a3c;
+  --rule: #28323e; --code-bg: #1b232d; --code-ink: #dbe3ec;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--ground); color: var(--body); font: 16px/1.6 "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; }
+a { color: var(--accent-ink); text-decoration-color: color-mix(in srgb, var(--accent) 40%, transparent); }
+a:hover { text-decoration-color: var(--accent); }
+.masthead { background: var(--surface); border-bottom: 1px solid var(--rule); }
+.masthead-inner { max-width: 1240px; margin: 0 auto; padding: 40px 24px 28px; }
+.eyebrow { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent-ink); font-weight: 600; margin: 0 0 10px; }
+.masthead h1 { font: 500 2.1rem/1.15 "IBM Plex Serif", Georgia, serif; color: var(--ink); margin: 0 0 8px; text-wrap: balance; letter-spacing: -0.01em; }
+.subtitle { margin: 0; color: var(--muted); font-size: 1.05rem; max-width: 70ch; }
+.meta { margin: 14px 0 0; font-size: 13px; color: var(--muted); display: flex; gap: 18px; flex-wrap: wrap; }
+.layout { max-width: 1240px; margin: 0 auto; padding: 32px 24px 80px; display: grid; grid-template-columns: var(--toc-w) minmax(0, 1fr); gap: 40px; align-items: start; }
+.toc { position: sticky; top: calc(16px + env(safe-area-inset-top, 0px)); max-height: calc(100vh - 32px); overflow: auto; font-size: 13.5px; padding-right: 8px; }
+.toc-title { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; font-weight: 600; }
+.toc ol { list-style: none; margin: 0; padding: 0; }
+.toc li { margin: 0; }
+.toc a { display: block; padding: 4px 0 4px 10px; border-left: 2px solid var(--rule); color: var(--body); text-decoration: none; line-height: 1.35; }
+.toc a:hover { border-left-color: var(--accent); color: var(--accent-ink); }
+.toc li.h3 a { padding-left: 22px; color: var(--muted); font-size: 12.5px; }
+article { background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 8px 40px 40px; min-width: 0; }
+article > h1 { display: none; }
+article h2 { font: 500 1.55rem/1.25 "IBM Plex Serif", Georgia, serif; color: var(--ink); margin: 48px 0 14px; padding-top: 28px; border-top: 1px solid var(--rule); text-wrap: balance; }
+article h2:first-of-type { border-top: 0; padding-top: 0; margin-top: 24px; }
+article h3 { font: 600 1.1rem/1.3 "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; color: var(--ink); margin: 32px 0 8px; text-wrap: balance; }
+article p, article li { max-width: 74ch; }
+article p { margin: 0 0 14px; }
+article ul, article ol { padding-left: 24px; margin: 0 0 14px; }
+article li { margin: 4px 0; }
+article li > p { margin: 0 0 6px; }
+article hr { border: 0; height: 0; margin: 0; }
+article strong { color: var(--ink); font-weight: 600; }
+article code { font: 0.88em/1.5 "IBM Plex Mono", Consolas, monospace; background: var(--code-bg); color: var(--code-ink); padding: 1px 5px; border-radius: 4px; }
+article pre { background: var(--code-bg); color: var(--code-ink); border: 1px solid var(--rule); border-radius: 6px; padding: 14px 16px; overflow-x: auto; font: 13px/1.55 "IBM Plex Mono", Consolas, monospace; margin: 0 0 16px; }
+article pre code { background: none; padding: 0; font: inherit; }
+.table-scroll { overflow-x: auto; margin: 0 0 18px; border: 1px solid var(--rule); border-radius: 6px; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; vertical-align: top; padding: 8px 12px; border-bottom: 1px solid var(--rule); }
+th { background: var(--accent-soft); color: var(--ink); font-weight: 600; font-size: 12.5px; letter-spacing: .02em; }
+tr:last-child td { border-bottom: 0; }
+td code { white-space: nowrap; }
+td { font-variant-numeric: tabular-nums; }
+figure { margin: 8px 0 22px; }
+figure.diagram { background: var(--paper); border: 1px solid var(--rule); border-radius: 6px; padding: 12px; }
+.diagram-scroll { overflow-x: auto; }
+.diagram-scroll svg { display: block; width: 100%; min-width: 640px; height: auto; max-width: 100%; }
+figcaption { font-size: 12.5px; color: var(--muted); margin-top: 8px; text-align: center; }
+blockquote { margin: 0 0 14px; padding: 6px 16px; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 0 6px 6px 0; }
+.footer { max-width: 1240px; margin: 0 auto; padding: 0 24px 40px; font-size: 13px; color: var(--muted); }
+@media (max-width: 1000px) {
+  .layout { grid-template-columns: 1fr; gap: 24px; padding: 20px 16px 60px; }
+  .toc { position: static; max-height: none; background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 14px 16px; }
+  .toc li.h3 { display: none; }
+  article { padding: 4px 18px 24px; }
+  .masthead-inner { padding: 28px 16px 20px; }
+  .masthead h1 { font-size: 1.6rem; }
+}
+@media print {
+  body { background: #fff; }
+  .toc, .masthead .meta { display: none; }
+  .layout { display: block; padding: 0; }
+  article { border: 0; padding: 0; }
+  article h2 { break-before: page; }
+  article h2:first-of-type { break-before: auto; }
+  figure.diagram, .table-scroll, pre { break-inside: avoid; }
+}
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+</style>
+</head>
+<body>
+<header class="masthead"><div class="masthead-inner">
+  <p class="eyebrow">Orchestration Platform</p>
+  <h1>Demo walkthrough</h1>
+  
+  <p class="meta"><span>Built 2026-09-22</span><span>Flowable 8 · bpmn.io · React MUI</span><span>All data synthetic</span></p>
+</div></header>
+<div class="layout">
+  <nav class="toc" aria-label="Contents"><p class="toc-title">Contents</p><ol><li class="h2"><a href="#s-1-credit-approval-routing-5-min-the-analyst-changes-a-rule-nobody-redeploys-code">1. Credit approval routing (5 min): the analyst changes a rule, nobody redeploys code</a></li>
+<li class="h2"><a href="#s-2-client-onboarding-with-kyc-8-min-humans-systems-ai-and-rules-in-one-flow">2. Client onboarding with KYC (8 min): humans, systems, AI and rules in one flow</a></li>
+<li class="h2"><a href="#s-3-trade-settlement-exceptions-5-min-event-driven-straight-through-where-possible">3. Trade settlement exceptions (5 min): event-driven, straight-through where possible</a></li>
+<li class="h2"><a href="#s-closing-points">Closing points</a></li></ol></nav>
+  <article><h1 id="s-demo-walkthrough">Demo walkthrough</h1>
+<p>About 20 minutes. Everything runs locally; all data is synthetic. Start with <code>scripts/start-dev.ps1</code>
+(or <code>.sh</code>), open <a href="http://localhost:5173">http://localhost:5173</a>, go to <strong>Models</strong> and press <strong>Deploy all demo models</strong>.</p>
+<p>The persona menu (top right) switches whose inbox you see. There is no login yet; personas stand in
+for users and their groups.</p>
+<h2 id="s-1-credit-approval-routing-5-min-the-analyst-changes-a-rule-nobody-redeploys-code">1. Credit approval routing (5 min): the analyst changes a rule, nobody redeploys code</h2>
+<ol>
+<li><strong>Start</strong> &gt; <em>New credit request</em>: Acme Energy Corp, 20,000,000, rating A. Submit.</li>
+<li>Persona <strong>Aisha (Managing director)</strong>: the request is in her inbox. Open it: the form shows the
+request and the approver level the rules chose.</li>
+<li><strong>Rules</strong> &gt; <em>Approval Authority</em>. Point out the table reads like a spreadsheet: lists like
+<code>&quot;BB&quot;,&quot;B&quot;,&quot;CCC&quot;</code> and ranges like <code>[10000000..50000000)</code>.</li>
+<li>Press <strong>Run tests (6)</strong>: all pass. Now change rule 3&#39;s lower bound from <code>10000000</code> to <code>25000000</code>
+and run the tests again: one fails (&quot;Exactly at the managing director threshold&quot;), so the analyst
+sees the consequence before anything goes live. Put it back, or update the test, and <strong>Deploy</strong>.</li>
+<li>Submit another 20,000,000 / A request: it now lands wherever the new table says. Running requests
+were not affected; only new ones use the new version. <strong>Models</strong> shows both versions.</li>
+</ol>
+<p>What to say: routing logic is owned by the business, versioned, tested and audited, and changes take
+minutes instead of a release cycle.</p>
+<h2 id="s-2-client-onboarding-with-kyc-8-min-humans-systems-ai-and-rules-in-one-flow">2. Client onboarding with KYC (8 min): humans, systems, AI and rules in one flow</h2>
+<ol>
+<li><strong>Process</strong> &gt; <em>KYC Review</em>. Walk the diagram: four checks in parallel (three system connectors and
+an AI document review), two rules tables, then auto-approval, analyst review or senior four-eyes.
+Note the timer on the AI step: if the agent does not answer in 90 seconds the case goes to a human.</li>
+<li><strong>Start</strong> &gt; <em>New corporate client</em>. Three good stories, pick one or run all three:<ul>
+<li><strong>Clean</strong>: &quot;Maple Leaf Logistics Ltd&quot;, Canada, Corporate, owner &quot;Jane Doe&quot;, all documents. Within
+seconds the case is approved automatically; persona <strong>Dana (RM)</strong> has <em>Confirm setup and welcome
+client</em> with a CRM client id and an approved limit filled in by the connectors.</li>
+<li><strong>Sanctions</strong>: &quot;Embargo Trading LLC&quot;, any country. Persona <strong>Priya (KYC analyst)</strong> gets a
+high-priority review showing the sanctions match, the AI document summary and the rating HIGH.
+Approve it as a false positive; persona <strong>Marcus (Senior)</strong> must confirm (four-eyes). If Marcus
+rejects, Dana gets <em>Inform relationship manager of decline</em> instead.</li>
+<li><strong>Incomplete documents</strong>: any name, Entity type <strong>SPV</strong>, untick two documents. The AI review reports
+what is missing and the rules send it to an analyst with enhanced due diligence.</li>
+</ul>
+</li>
+<li>Wait two minutes on any analyst review: <strong>Marcus</strong> receives <em>Chase overdue KYC review</em>. That is the
+SLA escalation firing (demo SLAs are minutes; production would be hours).</li>
+<li><strong>Rules</strong> &gt; <em>Country Risk</em>: move &quot;KY&quot; from the medium row to the low row, run tests (one fails,
+showing the test suite guards the change), deploy. Onboard a Cayman SPV and see it treated differently.</li>
+</ol>
+<p>What to say: system integration, AI and human judgement are all steps in one governed process. The AI
+cannot approve anything; it informs a rule or a person, and every step is in the audit trail.</p>
+<h2 id="s-3-trade-settlement-exceptions-5-min-event-driven-straight-through-where-possible">3. Trade settlement exceptions (5 min): event-driven, straight-through where possible</h2>
+<ol>
+<li><strong>Start</strong> &gt; <em>Trade from settlement feed</em> &gt; <strong>Replay trade feed</strong>: eight trades arrive at once.</li>
+<li><strong>Dashboard</strong>: matched trades settled straight through and are already &quot;Completed&quot;; the breaks are
+waiting in the ops queues.</li>
+<li>Persona <strong>Sam (Settlement operations)</strong>: each break shows why it failed to match, the counterparty
+tier, hours to cutoff and the agent&#39;s suggested repair. The Zenith Capital trade never reached Sam:
+its missing settlement instructions were repaired automatically and it re-matched.</li>
+<li><strong>Rules</strong> &gt; <em>Settlement Break Routing</em>: the urgency rule (<code>&lt; 2</code> hours to cutoff) is why the Unknown
+Newco trade is priority 95. Change the threshold, test, deploy.</li>
+<li>Leave a break open three minutes: persona <strong>Lena (Ops supervisor)</strong> gets <em>Escalate: cutoff at risk</em>.</li>
+</ol>
+<p>What to say: the same platform handles high-volume, mostly automatic flows. Straight-through rate and
+break ageing are visible live, and the desk&#39;s routing is a table the desk can change.</p>
+<h2 id="s-closing-points">Closing points</h2>
+<ul>
+<li>Open standards (BPMN, DMN): models move to Flowable Enterprise unchanged and to Alfresco with small changes.</li>
+<li>Everything shown runs on Apache-2.0 / MIT components; no licence was needed for this.</li>
+<li>What a production build adds: single sign-on, PostgreSQL or Oracle, Kafka for the trade feed, the
+bank&#39;s design-system theme, the real systems behind the connectors, and the bank&#39;s LLM gateway.</li>
+</ul>
+</article>
+</div>
+<p class="footer">Generated from <code>docs/demo-script.md</code> by <code>npm run docs</code>. Diagrams rendered from the deployed BPMN models.</p>
+</body>
+</html>

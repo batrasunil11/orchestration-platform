@@ -85,21 +85,21 @@
       <bpmndi:BPMNShape id="s_start" bpmnElement="start"><dc:Bounds x="160" y="262" width="36" height="36" /></bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="s_match" bpmnElement="match"><dc:Bounds x="240" y="240" width="140" height="80" /></bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="s_matchedGw" bpmnElement="matchedGw" isMarkerVisible="true"><dc:Bounds x="420" y="255" width="50" height="50" /></bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="s_stpEnd" bpmnElement="stpEnd"><dc:Bounds x="520" y="82" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_stpEnd" bpmnElement="stpEnd"><dc:Bounds x="520" y="82" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="560" y="92" width="110" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="s_route" bpmnElement="route"><dc:Bounds x="510" y="240" width="140" height="80" /></bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="s_autoRepairGw" bpmnElement="autoRepairGw" isMarkerVisible="true"><dc:Bounds x="690" y="255" width="50" height="50" /></bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="s_enrich" bpmnElement="enrich"><dc:Bounds x="780" y="120" width="140" height="80" /></bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="s_rematch" bpmnElement="rematch"><dc:Bounds x="960" y="120" width="140" height="80" /></bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="s_repairedGw" bpmnElement="repairedGw" isMarkerVisible="true"><dc:Bounds x="1140" y="135" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_repairedGw" bpmnElement="repairedGw" isMarkerVisible="true"><dc:Bounds x="1140" y="135" width="50" height="50" /><bpmndi:BPMNLabel><dc:Bounds x="1118" y="105" width="94" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="s_repairedEnd" bpmnElement="repairedEnd"><dc:Bounds x="1240" y="142" width="36" height="36" /></bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="s_aiSuggest" bpmnElement="aiSuggest"><dc:Bounds x="1230" y="240" width="140" height="80" /></bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="s_aiTimeout" bpmnElement="aiTimeout"><dc:Bounds x="1340" y="302" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_aiTimeout" bpmnElement="aiTimeout"><dc:Bounds x="1340" y="302" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="1380" y="330" width="88" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="s_aiFallback" bpmnElement="aiFallback"><dc:Bounds x="1230" y="380" width="140" height="60" /></bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="s_aiMerge" bpmnElement="aiMerge" isMarkerVisible="true"><dc:Bounds x="1420" y="255" width="50" height="50" /></bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="s_resolve" bpmnElement="resolve"><dc:Bounds x="1510" y="240" width="140" height="80" /></bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="s_cutoffRisk" bpmnElement="cutoffRisk"><dc:Bounds x="1610" y="302" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_cutoffRisk" bpmnElement="cutoffRisk"><dc:Bounds x="1610" y="302" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="1650" y="330" width="70" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="s_escalate" bpmnElement="escalate"><dc:Bounds x="1510" y="380" width="140" height="80" /></bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="s_escalationEnd" bpmnElement="escalationEnd"><dc:Bounds x="1710" y="402" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_escalationEnd" bpmnElement="escalationEnd"><dc:Bounds x="1710" y="402" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="1690" y="445" width="110" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="s_end" bpmnElement="end"><dc:Bounds x="1710" y="262" width="36" height="36" /></bpmndi:BPMNShape>
 
       <bpmndi:BPMNEdge id="e_f1" bpmnElement="f1"><di:waypoint x="196" y="280" /><di:waypoint x="240" y="280" /></bpmndi:BPMNEdge>

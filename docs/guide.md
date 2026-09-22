@@ -1,0 +1,845 @@
+---
+title: Orchestration Platform - Complete Guide
+subtitle: Terminology, architecture, how to run it, and the use cases it covers
+---
+
+# Orchestration Platform - Complete Guide
+
+This guide explains the platform from the ground up: the words you will hear (BPMN, DMN, engine,
+connector, agent), the engine we build on (Flowable) and why, how the user interface is made, how the
+code is organised, how to run it, and each of the three capital-markets use cases it ships with,
+including the routing logic behind them.
+
+It is written for someone who has not worked with workflow tools before; readers who know BPMN and
+DMN can go straight to section 3.
+
+---
+
+## 1. What the platform is, in one page
+
+Banks run on **processes**: a client is onboarded, a credit request is approved, a trade is settled,
+a break is investigated. Each process is a sequence of steps done by people, systems and, increasingly,
+AI. Today those steps are usually stitched together by e-mail, spreadsheets and hard-coded logic inside
+applications. Changing "who approves a loan above 50 million" means a change request, a developer, a
+test cycle and a release.
+
+An **orchestration platform** takes the process out of the code and makes it a *model*:
+
+- the **flow** (which step comes after which, who does it, what happens on a timeout) is a diagram;
+- the **decisions** (who approves, which desk works the case, how risky is this client) are tables;
+- the **screens** people fill in are forms described in a schema, not hand-written pages;
+- systems and AI agents are plugged in as steps in the flow.
+
+The **engine** reads those models and runs them: it creates the tasks, calls the systems, waits for
+people, starts timers, escalates, and records every step for audit. When a business analyst changes a
+decision table, the next case follows the new rule. Nothing is recompiled or redeployed.
+
+Commercial products in this space include Decisions.com, Pega, Appian, Camunda and Flowable Enterprise.
+This platform assembles the same capabilities from open-source parts, in a way that can be rebuilt inside
+a bank without buying a licence, and is designed so that a licensed product could replace the core later
+with the models carried over.
+
+### What it does today
+
+| Capability | How it is delivered |
+|---|---|
+| Design a process | BPMN editor in the browser (bpmn.io), deploy with one click |
+| Design decision logic | DMN decision-table editor in the browser, with **saved test cases** you run before deploying |
+| Work tasks | Inbox per role, each task with a form and the case's details |
+| Start work | Start forms for each process; a trade-feed replay for the settlement case |
+| Integrate systems | Connectors: small Java classes that call a REST API and copy the reply into the case |
+| Use AI | Agents in Python that pick up work from the engine and return an opinion the rules or a person act on |
+| Enforce SLAs | Due dates, priorities, timers and escalation tasks in the models |
+| Govern | Every deployed version is kept with the author's original file; the engine audits every step |
+| Monitor | Live dashboard: open cases, waiting and overdue tasks, throughput, SLA rate, queues |
+
+### What is deliberately left for the next phase
+
+Login (users and groups come from a persona menu today), an approval workflow for model changes
+(draft → review → approve), a property panel in the process editor so analysts never see XML, Kafka
+intake for the trade feed, and PostgreSQL via Docker. All are listed in the roadmap in section 12.
+
+---
+
+## 2. Key terminology
+
+### 2.1 BPMN - Business Process Model and Notation
+
+BPMN is the international standard (ISO 19510) for drawing business processes so that both people and
+software understand them. A BPMN diagram is not just a picture: the engine executes it. The file behind
+the picture is XML; you never need to read it.
+
+The symbols used in this platform:
+
+| Symbol | Name | Meaning | Example here |
+|---|---|---|---|
+| ○ thin circle | **Start event** | where a case begins | *Trade received*, *Onboarding requested* |
+| ◎ thick circle | **End event** | where a case ends; a process can have several ends | *Settled straight through*, *Onboarding declined* |
+| ▭ with a person icon | **User task** | a human does something, usually through a form | *KYC analyst review* |
+| ▭ with a cog icon | **Service task** | the engine does something itself or through a connector | *Sanctions screening*, *Create client in CRM* |
+| ▭ with a table icon (here also a cog) | **Business rule task** | the engine evaluates a DMN decision table and stores the result | *Determine approval authority* |
+| ▭ with a **+** | **Call activity** | run another process as a sub-process | *KYC review* inside *Client onboarding* |
+| ◇ with **X** | **Exclusive gateway** | a decision point: exactly one outgoing path is taken, based on a condition | *Matched?*, *Review level?* |
+| ◇ with **+** | **Parallel gateway** | split into several paths that run at the same time, then wait for all of them | the four KYC checks run in parallel |
+| ◷ clock on a task border | **Timer boundary event** | if the task is still running after a duration, do something: escalate (non-interrupting, dashed) or abandon the task (interrupting, solid) | *Overdue*, *No answer in time* |
+| → arrow | **Sequence flow** | the order of steps; can carry a condition | `${matchStatus == 'MATCHED'}` |
+
+Some vocabulary that goes with it:
+
+- **Process definition**: the model. **Process instance** (or *case*): one running execution of it,
+  e.g. the onboarding of one client. Thousands of instances can run from one definition.
+- **Version**: every deployment of a changed model creates a new version. Instances already running
+  finish on the version they started with; new instances use the latest. This is how a rule can change
+  at 11:00 without disturbing cases started at 10:59.
+- **Variable**: a named value attached to a case (`exposureAmount`, `riskRating`, `kycDecision`).
+  Forms write variables, connectors write variables, rules read and write variables, gateways test them.
+- **Candidate group**: the team a task is offered to (`KYC_ANALYST`). Anyone in the group can claim
+  and complete it. An **assignee** is one named person.
+- **Due date** and **priority**: set on a task by the model, shown in the inbox, used for SLA reporting.
+
+### 2.2 DMN - Decision Model and Notation
+
+DMN is the companion standard for **decisions**. Its main artefact is the **decision table**: rows are
+rules, columns are the inputs the rule looks at and the outputs it produces. Analysts read and edit it
+like a spreadsheet. The engine evaluates it in a millisecond.
+
+The *Approval Authority* table from the credit use case:
+
+| # | Exposure amount | Internal rating | → Approver level | → Committee required |
+|---|---|---|---|---|
+| 1 | `>= 50000000` | `-` | `"CREDIT_COMMITTEE"` | `true` |
+| 2 | `-` | `"BB","B","CCC"` | `"CREDIT_COMMITTEE"` | `true` |
+| 3 | `[10000000..50000000)` | `"AAA","AA","A","BBB"` | `"MANAGING_DIRECTOR"` | `false` |
+| 4 | `< 10000000` | `"AAA","AA","A","BBB"` | `"DIRECTOR"` | `false` |
+
+How to read it:
+
+- `-` means "any value".
+- `"BB","B","CCC"` means "one of these".
+- `[10000000..50000000)` is a range: `[` includes the bound, `)` excludes it, so 10 million to
+  49,999,999.
+- **Hit policy** says what happens when several rows match. All tables here use **First**: rows are
+  checked top to bottom and the first match wins, so order matters and the last row is usually a
+  catch-all. Other policies exist (*Unique*: exactly one row may match; *Collect*: gather all matches).
+- The condition language is **FEEL** (Friendly Enough Expression Language), part of the DMN standard.
+
+Why decisions live in tables rather than in the diagram: a diagram with a gateway per threshold becomes
+unreadable and every change is a diagram change. A table with the same logic is one screen, can be
+tested row by row, and the diagram stays stable ("route the break") while the table changes often.
+
+### 2.3 CMMN - Case Management Model and Notation
+
+The third standard of the family, for **unstructured work**: a case where the order of activities is
+not fixed and a case worker decides what to do next, with rules about what is allowed when. Flowable
+includes a CMMN engine. This platform does not use CMMN yet: onboarding and settlement are modelled as
+BPMN plus a case record, which is what most commercial products do too. CMMN is available if a use case
+needs it (for example a long-running client review with optional, repeatable activities).
+
+### 2.4 Process engine
+
+The **engine** is the software that executes models. Given a deployed BPMN file it knows how to:
+create an instance, evaluate gateways, create user tasks and offer them to groups, call service tasks,
+wait for external systems, run timers in the background, keep every variable, and write a **history**
+of every step (who did what, when, how long it waited). It exposes all of this through a **REST API**,
+which is how the user interface and the agents talk to it.
+
+### 2.5 Flowable
+
+**Flowable** is the engine this platform uses. It is:
+
+- open source under the **Apache 2.0** licence (free, including for commercial use);
+- a Java library that we embed in our own Spring Boot service, so it runs wherever Java runs;
+- three engines in one: **BPMN, CMMN and DMN**, sharing one database and one API;
+- the direct descendant of **Activiti**: the original Activiti authors created Flowable in 2016 and have
+  developed it since. Alfresco's paid product (Alfresco Process Services) is built on Activiti, so
+  Flowable and Alfresco are close relatives: same concepts, same model files with a different namespace.
+
+Flowable comes in two editions. **Flowable Open Source** is the engine and REST API with no user
+interface: that is exactly what this platform builds on and adds a UI to. **Flowable Enterprise** adds
+a modelling tool, a work application, monitoring, and vendor support, on the *same* engine; models made
+here run on it unchanged.
+
+Why Flowable rather than the alternatives:
+
+| Option | Position |
+|---|---|
+| **Activiti (open source)** | maintained by Hyland mainly for Alfresco; BPMN only, no DMN; the original team moved to Flowable |
+| **Camunda 7** | also an Activiti fork; community edition reached end of life in October 2025 |
+| **Camunda 8** | modern but requires a paid licence for production use |
+| **Operaton** | community fork of Camunda 7; good, but its only commercial upgrade path is Camunda |
+| **Flowable** | active, Apache 2.0, BPMN + DMN + CMMN, and the natural open-source relative of Alfresco/Activiti already known in the organisation, with a seamless paid upgrade if wanted |
+
+### 2.6 bpmn.io - the editors
+
+**bpmn.io** is the open-source toolkit (by the Camunda company, free to use commercially) that draws and
+edits BPMN and DMN in a web browser. Its two libraries, **bpmn-js** and **dmn-js**, are embedded in our
+React application: the *Process* and *Rules* tabs are bpmn-js and dmn-js inside our own frame, with our
+own toolbar (model picker, run tests, deploy). The small "bpmn.io" watermark in the corner is a licence
+condition and stays.
+
+### 2.7 FEEL and JUEL - two expression languages, one translator
+
+The DMN editor writes conditions in **FEEL**, the standard language. Flowable's DMN engine evaluates
+conditions in **JUEL** (Java's expression language). Simple comparisons (`>= 50000000`) are the same in
+both; lists and ranges are not. Rather than make analysts learn JUEL, the platform has a **translator**:
+on deploy, every cell is converted (`"BB","B"` becomes `${rating == "BB" || rating == "B"}`), and a cell
+that cannot be read is rejected with the rule number, column and reason. The analyst's file is stored
+unchanged; the engine receives the translated copy. Analysts never see JUEL.
+
+### 2.8 Connector, delegate, external worker
+
+Three ways a step in a process reaches outside the engine:
+
+- **Connector** (in this platform): a small Java class that takes variables from the case, calls a
+  REST API, and writes the reply back as variables. Attached to a service task by name
+  (`${crmConnector}`). Flowable calls this a **Java delegate**. The URL each connector calls is
+  configuration, so the same model runs against mock systems in a demo and real systems in production.
+- **External worker**: the opposite direction. The process reaches an *external worker* step and waits;
+  a separate program (in any language) polls the engine for work on a **topic**, does it, and posts the
+  result. Our AI agents work this way. If nobody answers within the step's timer, the process continues
+  on a fallback path.
+- **Expression**: for trivial steps, a one-line expression in the model itself, e.g. set a variable.
+
+### 2.9 Forms and JSON Schema
+
+Each user task has a **form**. Instead of hand-coding a screen per task, the form is a **JSON Schema**:
+a description of the fields (name, type, allowed values, required or not) plus display hints. The UI
+renders it with react-jsonschema-form using MUI components, and shows the case's relevant variables
+read-only above it. Adding a field to a form is a few lines in a JSON file.
+
+### 2.10 Straight-through processing, four-eyes, SLA, escalation
+
+- **Straight-through processing (STP)**: a case that completes with no human touch. The settlement
+  use case measures this: matched trades never create a task.
+- **Four-eyes**: a second person must confirm a decision. In KYC, high-risk approvals by an analyst go
+  to a senior reviewer, who can overrule.
+- **SLA** (service level agreement): how long a task may wait. Modelled as a **due date**; the inbox
+  and dashboard show overdue tasks.
+- **Escalation**: what happens when an SLA is breached. Modelled as a non-interrupting timer that
+  creates a new task for a supervisor while the original task stays open.
+
+### 2.11 Other terms you will meet
+
+| Term | Meaning |
+|---|---|
+| **Deployment** | the act of giving the engine a model; creates a new version |
+| **Model registry** | the platform's table of every version ever deployed, with the author's file |
+| **Tenant** | a partition in the engine; the rules test runner deploys into a throwaway tenant so tests never touch live models |
+| **Async executor / job** | the engine's background worker that fires timers and runs asynchronous continuations |
+| **Persona** | a demo stand-in for a logged-in user with a set of groups; replaced by real login later |
+| **Mock system** | a fake external system inside the demo (sanctions list, CRM, matching engine) with deterministic, keyword-driven behaviour |
+| **OIDC / Keycloak** | the login standard and open-source identity server planned for the next phase |
+| **Element template** | a pre-configured step (e.g. "Sanctions screening") an analyst can drag into a diagram without knowing the technical settings; planned |
+
+---
+
+## 3. How the platform is built
+
+### 3.1 The pieces
+
+```
+  Browser: platform-ui (React + MUI)                engine-service (Spring Boot 4, Java 21)
+  ┌──────────────────────────────┐   REST (JSON)    ┌────────────────────────────────────────────┐
+  │ Inbox + forms (RJSF)         │ ───────────────▶ │ /api/models  platform API                  │
+  │ Start a case / trade replay  │                  │   validate · translate · test · deploy     │
+  │ Process editor (bpmn-js)     │                  │   model registry                           │
+  │ Rules editor (dmn-js)        │                  ├────────────────────────────────────────────┤
+  │ Dashboard (MUI X Charts)     │                  │ Flowable 8 engines: BPMN · DMN · CMMN      │
+  │ Model registry               │                  │   /process-api  /dmn-api  /external-job-api│
+  └──────────────────────────────┘                  ├────────────────────────────────────────────┤
+                                                    │ Connectors  →  REST  →  systems            │
+  agents (Python)                    poll / complete│ Mock systems  /mock/**                     │
+  ┌──────────────────────────────┐ ◀──────────────▶ └──────────────────────┬─────────────────────┘
+  │ document review agent        │                                         │ JDBC
+  │ settlement repair agent      │                                         ▼
+  │ LLM: Claude / Ollama / none  │                          Database: H2 file (demo) → PostgreSQL / Oracle
+  └──────────────────────────────┘                          engine tables + platform_model_version
+```
+
+### 3.2 engine-service (Java)
+
+One Spring Boot application that embeds Flowable and adds the platform's own logic.
+
+| Package | Responsibility |
+|---|---|
+| `decisions` | `FeelUnaryTests` and `DecisionTableTranslator` (FEEL → JUEL), `DecisionService` (validate, sandbox-test, deploy) |
+| `processes` | deploy BPMN files and register the version |
+| `registry` | `platform_model_version` table: every version with source and deployed XML |
+| `models` | the REST controller for `/api/models` |
+| `connectors` | `RestConnector` base class and one small class per system (sanctions, PEP, adverse media, CRM, limits, trade matching, SSI) with URLs from configuration |
+| `mocks` | `/mock/**` endpoints standing in for external systems during the demo |
+
+Flowable itself contributes the standard REST API: `/process-api` (deployments, instances, tasks,
+variables, history), `/dmn-api`, `/cmmn-api`, `/external-job-api` (for agents).
+
+The database: Flowable creates and owns its tables (`ACT_*`, `FLW_*`). The platform adds one table.
+Locally the database is an H2 file (no installation); the `postgres` profile switches to PostgreSQL by
+setting four environment variables. Oracle and SQL Server are supported by Flowable with a driver change.
+
+### 3.3 platform-ui (React + MUI)
+
+A single-page application built with Vite and TypeScript. It has no server of its own; in development
+Vite proxies API calls to the engine so there is no cross-origin configuration.
+
+| Screen | How it is made |
+|---|---|
+| **Inbox** | lists tasks for the persona's groups from `/process-api/runtime/tasks`; opening a task loads its variables and candidate groups and renders the task's form (matched by `formKey`) |
+| **Start** | one tab per process that has a start form; the settlement tab also has *Replay trade feed* |
+| **Process** | `bpmn-js` Modeler in a `<div>`, with a small **Flowable extension** we wrote so Flowable-specific attributes (candidate groups, form keys, connector names) survive editing; *Deploy* posts the XML to `/api/models/processes` |
+| **Rules** | `dmn-js` Modeler opened directly on the decision table; *Run tests* posts the current table plus the saved test cases; *Deploy* posts to `/api/models/decisions` and reports how many cells were translated |
+| **Dashboard** | runtime and history queries aggregated in the browser; MUI X Charts bar charts |
+| **Models** | the registry table plus *Deploy all demo models* |
+
+Design decisions that matter for a bank:
+
+- **Theme isolation.** Every colour, radius and font comes from `src/theme/theme.ts`. Replacing that
+  file with the organisation's MUI design-system theme re-skins the whole application. The form library
+  and the charts both use MUI, so they follow.
+- **Forms from schema.** `usecases/*/forms/*.form.json` describe every screen; the renderer is generic.
+- **Use-case catalogue.** `src/usecases/catalog.ts` lists the processes, rules tables, test cases and
+  forms of each use case. Adding a use case means adding files and one entry.
+
+### 3.4 agents (Python)
+
+Two agents, one shared 100-line client (`flowable_worker.py`) for the external-worker API:
+
+- `document_review_agent.py` (topic `ai-document-review`): checks the KYC document set against what an
+  entity type requires; optionally asks an LLM for a written summary and concerns.
+- `settlement_repair_agent.py` (topic `ai-settlement-repair`): proposes how to fix a settlement break
+  from a playbook; optionally refines it with an LLM.
+
+Guardrails built in: a model can lower a confidence score but never raise it above the deterministic
+check; an agent's answer only ever feeds a rules table or a person; every agent step has a timer that
+routes to a human if the agent is slow or down. The LLM provider is an environment variable: the Claude
+API, a local model through Ollama, or none (deterministic only), so an internal LLM gateway is a
+one-line change.
+
+### 3.5 Data flow of one change by an analyst
+
+1. Analyst edits a rules table in the browser.
+2. **Run tests**: the table and its saved cases go to the engine; the platform deploys the table into a
+   throwaway tenant, evaluates every case, deletes the tenant, returns pass/fail per case.
+3. **Deploy**: the platform translates FEEL to JUEL, rejects unreadable cells with their location,
+   deploys, and records version *n+1* in the registry with the original file.
+4. The next case that reaches the business rule task uses version *n+1*. Cases already past that step
+   are unaffected; cases started earlier but not yet at that step also pick up *n+1* (rules are resolved
+   at evaluation time).
+
+---
+
+## 4. Repository structure
+
+```
+orchestration-platform/
+├── engine-service/               Spring Boot 4 + Flowable 8, platform API, connectors, mocks, tests
+│   ├── src/main/java/com/orchestration/platform/engine/
+│   │   ├── decisions/            FEEL→JUEL translator, decision service
+│   │   ├── processes/            process deployment
+│   │   ├── registry/             model registry (JdbcClient + schema.sql)
+│   │   ├── models/               /api/models REST controller
+│   │   ├── connectors/           REST connectors used by the models
+│   │   └── mocks/                /mock/** stand-in systems
+│   ├── src/main/resources/       application.yml (H2 + postgres profile), schema.sql
+│   └── src/test/java/            unit tests + three end-to-end use case tests
+├── platform-ui/                  React + MUI single-page app (Vite, TypeScript)
+│   ├── src/api/                  clients for /api/models and the engine REST API
+│   ├── src/modeler/              ProcessEditor, RulesEditor, Flowable moddle extension
+│   ├── src/tasks/                Inbox, StartCase
+│   ├── src/forms/                SchemaForm (react-jsonschema-form + MUI)
+│   ├── src/dashboard/            Dashboard
+│   ├── src/models/               ModelsPage (registry)
+│   ├── src/usecases/catalog.ts   what the UI knows about each use case
+│   ├── src/theme/theme.ts        the only place look-and-feel is defined
+│   └── scripts/render-diagrams.mjs   renders BPMN to SVG/PNG for documentation
+├── agents/                       Python external workers + shared client + tests
+├── usecases/
+│   ├── credit-approval-routing/  bpmn/ dmn/ forms/ tests/
+│   ├── client-onboarding/        bpmn/ (onboarding + KYC review) dmn/ (2 tables) forms/ (7) tests/
+│   └── trade-settlement/         bpmn/ dmn/ forms/ tests/
+├── docs/                         this guide, architecture, demo script, findings, rendered diagrams
+└── scripts/                      start-dev.ps1 / start-dev.sh
+```
+
+---
+
+## 5. How to run it
+
+### Prerequisites
+
+Java 21, Node.js 22, Python 3.10 or newer. No database, no Docker, no licence keys. The first start
+downloads Maven and npm dependencies (a few minutes, once).
+
+### Start everything
+
+```powershell
+.\scripts\start-dev.ps1       # Windows: four windows - engine, UI, two agents
+```
+
+```bash
+./scripts/start-dev.sh        # macOS / Linux: same, in the background, logs in ./logs
+```
+
+Then:
+
+1. Open http://localhost:5173.
+2. Go to **Models** and press **Deploy all demo models** (loads the three use cases into the engine).
+3. Use **Start** to start cases and the persona menu (top right) to see each role's inbox.
+
+The demo walkthrough in `docs/demo-script.md` gives a 20-minute script through all three use cases.
+
+### Start the parts by hand
+
+```bash
+cd engine-service && ./mvnw spring-boot:run           # engine + platform API on :8080
+cd platform-ui   && npm install && npm run dev        # UI on :5173
+cd agents        && python document_review_agent.py   # optional: without it, KYC falls back to a human after 90 s
+cd agents        && python settlement_repair_agent.py # optional: settlement continues without a suggestion after 60 s
+```
+
+To let a language model write the agents' summaries, set `ANTHROPIC_API_KEY` (and `pip install anthropic`)
+or `OLLAMA_URL=http://localhost:11434` before starting them.
+
+### Run the tests
+
+```bash
+cd engine-service && ./mvnw test        # 42 tests: translator, registry, credit / onboarding / settlement end to end
+cd platform-ui    && npm test           # editor extension round-trip
+cd agents         && python -m unittest # agent logic
+```
+
+### Useful addresses
+
+| What | Where |
+|---|---|
+| UI | http://localhost:5173 |
+| Platform API | http://localhost:8080/api/models |
+| Engine REST | http://localhost:8080/process-api/… , /dmn-api/… , /external-job-api/… |
+| Health | http://localhost:8080/actuator/health |
+| Mock systems | http://localhost:8080/mock/… |
+
+### Switching to PostgreSQL
+
+```bash
+DB_HOST=… DB_NAME=orchestration DB_USER=… DB_PASSWORD=… \
+./mvnw spring-boot:run -Dspring-boot.run.profiles=postgres
+```
+
+Flowable creates its tables on first start; `schema.sql` creates the platform table.
+
+---
+
+## 6. Use case 1: Credit approval routing
+
+**The business problem.** A credit request for a corporate borrower must be approved by the right
+level: a director for small, well-rated exposures; a managing director for mid-size; the credit
+committee for anything large or weakly rated. Today the thresholds live in a policy document and in
+people's heads. When policy changes, the routing in the request system lags behind.
+
+**The process.**
+
+![Credit approval routing](img/credit-approval.svg)
+
+Three steps: the request arrives (start form), the engine evaluates the *Approval Authority* table, and
+a task is created for the group the table named. The diagram never changes when thresholds do.
+
+**The rules table** (see section 2.2 for how to read it):
+
+| # | Exposure amount | Internal rating | → Approver level | → Committee required |
+|---|---|---|---|---|
+| 1 | `>= 50000000` | `-` | CREDIT_COMMITTEE | true |
+| 2 | `-` | `"BB","B","CCC"` | CREDIT_COMMITTEE | true |
+| 3 | `[10000000..50000000)` | `"AAA","AA","A","BBB"` | MANAGING_DIRECTOR | false |
+| 4 | `< 10000000` | `"AAA","AA","A","BBB"` | DIRECTOR | false |
+
+The task's candidate group is literally the table's output: `flowable:candidateGroups="${approverLevel}"`.
+
+**Saved test cases** (run from the Rules tab):
+
+| Case | Amount | Rating | Expected |
+|---|---|---|---|
+| Large exposure always goes to committee | 75,000,000 | AA | CREDIT_COMMITTEE |
+| Weak rating goes to committee regardless of size | 5,000,000 | B | CREDIT_COMMITTEE |
+| Mid-size, investment grade | 20,000,000 | A | MANAGING_DIRECTOR |
+| Just under the committee threshold | 49,999,999 | BBB | MANAGING_DIRECTOR |
+| Small, investment grade | 2,000,000 | BBB | DIRECTOR |
+| Exactly at the managing director threshold | 10,000,000 | AAA | MANAGING_DIRECTOR |
+
+**What it demonstrates.** The core promise: an analyst changes a threshold, runs the tests, sees which
+expectation breaks, deploys, and the next request follows the new policy. Two versions of the table sit
+side by side in the registry. No developer was involved.
+
+**Forms.** *New credit request* (borrower, amount, rating, facility type) and *Credit request approval*
+(shows the request and the approver level, asks for approve/decline and conditions).
+
+---
+
+## 7. Use case 2: Corporate client onboarding with KYC
+
+**The business problem.** Onboarding a corporate client means collecting documents, screening the
+entity and its owners against sanctions and PEP lists, checking adverse media, rating the risk, getting
+the right level of approval, then setting the client up in the CRM and giving it trading limits. It
+spans the relationship manager, the KYC team, compliance, operations and several systems, and it is
+where AI can help most: reading document sets.
+
+**Two processes.** The *KYC review* is a process of its own so it can be reused (periodic reviews,
+product extensions). *Client onboarding* calls it.
+
+![Client onboarding](img/client-onboarding.svg)
+
+![KYC review](img/kyc-review.svg)
+
+**Step by step (KYC review).**
+
+1. Four checks run **in parallel**: sanctions screening, PEP check and adverse media search are
+   connectors to (mock) screening systems; *AI document review* is an external-worker step picked up
+   by the Python agent. If the agent does not answer within 90 seconds, the timer fires, the step is
+   abandoned and the case is flagged for manual document review.
+2. Two rules tables run: **Country Risk** turns the country of incorporation into a band, then
+   **KYC Risk Rating** combines everything into a risk rating, a review level and an EDD flag.
+3. **Review level** decides the path:
+   - **AUTO**: approved automatically, no human task.
+   - **ANALYST**: a KYC analyst reviews (high priority if the rating is HIGH), with a due date. If the
+     review is overdue, a non-interrupting timer creates *Chase overdue KYC review* for a senior.
+   - **SENIOR**: the analyst reviews; if they approve, a **senior must confirm** (four-eyes). The
+     senior can overrule and reject.
+   - The analyst can also **request more information**, which creates a task for the relationship
+     manager and loops back.
+4. The result (`kycDecision`, rating, evidence) is returned to the onboarding process, which either
+   creates the client in the CRM and sets trading limits through connectors and asks the RM to welcome
+   the client, or asks the RM to inform the client of the decline.
+
+**Rules table: Country Risk** (illustrative bands for the demo, not a compliance list):
+
+| # | Country of incorporation | → Country risk band |
+|---|---|---|
+| 1 | `"IR","KP","SY","CU","MM"` | HIGH |
+| 2 | `"KY","VG","PA","BS","TR","NG","PK","VE","LB"` | MEDIUM |
+| 3 | `-` | LOW |
+
+**Rules table: KYC Risk Rating** (hit policy First):
+
+| # | Sanctions hit | PEP hit | Country band | Adverse media (0-100) | Entity type | Doc confidence (0-1) | Expected volume | → Rating | → Review level | → EDD |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | `true` | - | - | - | - | - | - | HIGH | SENIOR | true |
+| 2 | - | `true` | - | - | - | - | - | HIGH | SENIOR | true |
+| 3 | - | - | `"HIGH"` | - | - | - | - | HIGH | SENIOR | true |
+| 4 | - | - | - | `>= 70` | - | - | - | HIGH | SENIOR | true |
+| 5 | - | - | - | - | `"SPV","TRUST"` | - | - | MEDIUM | ANALYST | true |
+| 6 | - | - | `"MEDIUM"` | - | - | - | - | MEDIUM | ANALYST | false |
+| 7 | - | - | - | `[30..70)` | - | - | - | MEDIUM | ANALYST | false |
+| 8 | - | - | - | - | - | `< 0.8` | - | MEDIUM | ANALYST | false |
+| 9 | - | - | - | - | - | - | `>= 500000000` | MEDIUM | ANALYST | false |
+| 10 | - | - | - | - | - | - | - | LOW | AUTO | false |
+
+Row 8 is where AI and rules meet: if the document review is not confident, a human looks, whatever
+else is true. Ten saved test cases cover every row.
+
+**The AI document review.** The agent receives the entity type and the list of documents supplied. A
+deterministic check knows which documents each entity type needs (an SPV needs six, a corporate five)
+and computes a confidence ceiling. If a language model is configured, it writes the summary an analyst
+sees and can add concerns that *lower* the confidence. It cannot raise it. The analyst's screen shows
+the summary, the missing documents and the confidence next to the screening results.
+
+**Demo scenarios** (the mock systems react to keywords so a demo can steer them):
+
+| Enter | What happens |
+|---|---|
+| "Maple Leaf Logistics Ltd", Canada, Corporate, all documents | everything clear → **auto-approved** in seconds; RM gets a task with the new CRM client id and approved limit |
+| "Embargo Trading LLC" | sanctions hit → HIGH → analyst review (priority 80) → senior four-eyes; the senior can reject |
+| owner "Minister Ana Petrova" | PEP hit → HIGH → same path |
+| "Fraud Holdings" | adverse media 85 → HIGH |
+| any name, entity type SPV, two documents unticked | AI reports what is missing, confidence 0.63 → MEDIUM, analyst, EDD |
+| Cayman Islands (KY) | MEDIUM country band → analyst |
+| leave any analyst task two minutes | *Chase overdue KYC review* appears for the senior (SLA escalation) |
+
+**Forms.** Seven: onboarding request (start), KYC analyst review, senior approval, more information,
+chase overdue, client onboarded, onboarding declined. Each review form shows the case evidence read-only
+above the decision fields.
+
+**What it demonstrates.** Systems, AI and people as steps of one governed flow; rules deciding the
+level of human involvement; four-eyes; SLA escalation; a reusable sub-process; and that AI informs but
+never approves.
+
+---
+
+## 8. Use case 3: Trade settlement exception handling
+
+**The business problem.** Thousands of trades a day must be matched against counterparty
+confirmations and settled by a cutoff. Most match and need no attention. The ones that do not
+("breaks") must reach the right operations desk with the right urgency, be repaired, and be escalated
+before the cutoff is missed. Straight-through rate and break ageing are the key operational metrics.
+
+**The process.**
+
+![Trade settlement exceptions](img/settlement-exception.svg)
+
+1. A trade arrives (from the feed; in the demo, a start form or *Replay trade feed*).
+2. **Match trade**: a connector asks the (mock) matching system. Matched → *Settled straight through*,
+   end, no task.
+3. Otherwise the **Settlement Break Routing** table decides the desk, the priority and whether an
+   automatic repair should be tried.
+4. **Auto-repair** (missing settlement instructions only): a connector enriches the SSI from reference
+   data and the trade is re-matched. If it now matches → *Repaired and settled*, still no human.
+5. Otherwise the **AI settlement repair agent** proposes what to do (60-second timer, then continue
+   without a suggestion).
+6. **Resolve settlement break**: a task for the desk the table chose, at the priority it chose, with a
+   due date. If it is still open at the cutoff timer, *Escalate: cutoff at risk* goes to the ops
+   supervisor while the original task stays open.
+
+**Rules table: Settlement Break Routing** (hit policy First):
+
+| # | Break type | Notional | Counterparty tier | Hours to cutoff | → Ops queue | → Priority | → Auto-repair |
+|---|---|---|---|---|---|---|---|
+| 1 | `"MISSING_SSI"` | - | - | - | OPS_SSI | 60 | **true** |
+| 2 | - | - | - | `< 2` | OPS_SETTLEMENTS | 95 | false |
+| 3 | `"UNKNOWN_COUNTERPARTY"` | - | - | - | OPS_CLIENT_SERVICE | 70 | false |
+| 4 | `"AMOUNT_MISMATCH"` | `>= 50000000` | - | - | OPS_SETTLEMENTS | 90 | false |
+| 5 | `"AMOUNT_MISMATCH"` | - | - | - | OPS_SETTLEMENTS | 60 | false |
+| 6 | `"UNMATCHED"` | - | `"TIER_1"` | - | OPS_SETTLEMENTS | 40 | false |
+| 7 | `"UNMATCHED"` | - | `"TIER_2","TIER_3"` | - | OPS_SETTLEMENTS | 70 | false |
+| 8 | - | - | - | - | OPS_SETTLEMENTS | 50 | false |
+
+Notice the ordering: row 1 comes before the urgency row so that a missing-SSI break is repaired
+automatically even close to cutoff (faster than a human); row 2 then makes *anything else* near cutoff
+top priority regardless of type. Eight saved test cases pin this down.
+
+**The trade feed replay** starts eight trades with a designed mix: three clean matches, one missing
+SSI (auto-repaired), one unknown counterparty 1.5 hours from cutoff (priority 95), two amount mismatches
+(one large), and one tier-3 unmatched. Within seconds the dashboard shows the straight-through cases as
+completed and the breaks in the ops queues, each with its reason and the agent's suggestion.
+
+**Forms.** Trade from settlement feed (start), Resolve settlement break (evidence plus resolution),
+Settlement cutoff at risk (escalation action).
+
+**What it demonstrates.** The same platform handling a high-volume, mostly automatic flow: STP where
+possible, rules-driven work distribution, automatic repair, AI assistance for the human cases, cutoff
+escalation, and live operational metrics.
+
+---
+
+## 9. Routing logic: patterns and how to build them
+
+Routing (who or what handles the next step, and how urgently) is where most process change happens,
+so it deserves its own section. Every pattern below is a decision table plus one or two model
+attributes; the diagram does not change.
+
+### 9.1 The mechanics
+
+Three things make routing a table instead of code:
+
+1. A **business rule task** evaluates the table and stores its outputs as case variables.
+2. The next **user task** reads those variables in its attributes:
+   `candidateGroups="${opsQueue}"`, `priority="${priority}"`, `dueDate="${slaDuration}"`.
+3. **Gateways** read them for path decisions: `${autoRepair}`, `${reviewLevel == 'AUTO'}`.
+
+Because the table is evaluated when the case reaches the step, redeploying the table changes routing
+for every case that reaches the step afterwards, including cases already in flight upstream.
+
+### 9.2 Patterns already implemented
+
+| Pattern | Where | Table inputs → outputs |
+|---|---|---|
+| **Approval authority by amount and rating** | Credit approval | exposure, rating → approver group, committee flag |
+| **Risk-tiered level of human involvement** | KYC | screening results, entity type, AI confidence, volume → AUTO / ANALYST / SENIOR |
+| **Reference-data classification feeding another rule** | KYC | country → band, then band → rating (two tables in sequence) |
+| **Work-queue routing with urgency** | Settlement | break type, size, tier, time to cutoff → queue, priority, auto-repair flag |
+| **Exception-based processing** | Settlement | gateway on match status: only exceptions create work |
+| **Four-eyes on high risk** | KYC | gateway `${reviewLevel == 'SENIOR' && kycDecision == 'APPROVE'}` |
+| **Time-based escalation** | all three | non-interrupting timers create supervisor tasks |
+| **Fallback when a dependency is slow** | KYC, settlement | interrupting timer on the agent step |
+
+### 9.3 Patterns ready to add (same mechanics)
+
+**Trade approval routing by product, notional and client tier** - a front-office example. Which desk
+head must approve a trade before booking:
+
+| # | Product | Notional (USD) | Client tier | Tenor (years) | → Approver | → Priority |
+|---|---|---|---|---|---|---|
+| 1 | - | `>= 250000000` | - | - | GLOBAL_HEAD | 90 |
+| 2 | `"IRS","XCCY"` | `>= 50000000` | - | `> 10` | RATES_DESK_HEAD | 80 |
+| 3 | `"CDS","TRS"` | `>= 25000000` | - | - | CREDIT_DESK_HEAD | 80 |
+| 4 | - | `>= 50000000` | `"TIER_3"` | - | REGIONAL_HEAD | 70 |
+| 5 | - | - | - | - | DESK_TRADER | 30 |
+
+**Limit-breach escalation ladder** - how far up a breach goes depends on size and repetition:
+
+| # | Breach % of limit | Breaches in 30 days | Client rating | → Route to | → SLA |
+|---|---|---|---|---|---|
+| 1 | `> 25` | - | - | CRO_OFFICE | PT2H |
+| 2 | `> 10` | `>= 2` | - | HEAD_OF_CREDIT_RISK | PT4H |
+| 3 | `> 10` | - | `"BB","B","CCC"` | HEAD_OF_CREDIT_RISK | PT4H |
+| 4 | `> 0` | - | - | CREDIT_OFFICER | P1D |
+
+**Regional / follow-the-sun routing** - route to the team on duty for the booking region and time:
+
+| # | Booking region | Hour (UTC) | → Queue |
+|---|---|---|---|
+| 1 | `"AMER"` | `[13..22)` | OPS_TORONTO |
+| 2 | `"AMER"` | - | OPS_SINGAPORE |
+| 3 | `"EMEA"` | `[7..17)` | OPS_LONDON |
+| 4 | `"EMEA"` | - | OPS_TORONTO |
+| 5 | `"APAC"` | - | OPS_SINGAPORE |
+
+**Document request routing** - which team chases which missing document:
+
+| # | Missing document | Entity type | → Queue | → Auto-request from client |
+|---|---|---|---|---|
+| 1 | `"TAX_FORM"` | - | TAX_OPERATIONS | true |
+| 2 | `"OWNERSHIP_CHART"` | `"SPV","TRUST","FUND"` | KYC_SENIOR | false |
+| 3 | `"OWNERSHIP_CHART"` | - | KYC_ANALYST | true |
+| 4 | - | - | RELATIONSHIP_MANAGER | true |
+
+**Regulatory jurisdiction routing** - which reporting or review obligations apply:
+
+| # | Booking entity country | Counterparty country | Product | → Review team | → Reporting regime |
+|---|---|---|---|---|---|
+| 1 | `"CA"` | - | `"IRS","CDS","FX_FORWARD"` | DERIVATIVES_COMPLIANCE | CSA |
+| 2 | `"GB"` | - | `"IRS","CDS","FX_FORWARD"` | DERIVATIVES_COMPLIANCE | UK_EMIR |
+| 3 | - | `"US"` | - | US_COMPLIANCE | DODD_FRANK |
+| 4 | - | - | - | - | NONE |
+
+Other routing techniques the engine supports without a table:
+
+- **Round-robin or least-loaded assignment** inside a group: a small connector queries open tasks per
+  person and sets `assignee`. Best combined with a table that picks the *group*.
+- **Skills-based routing**: candidate groups built from attributes (`${'OPS_' + currency}`), or a
+  table mapping product × language × seniority to a group.
+- **Segregation of duties**: a task listener that excludes the previous approver from the candidates
+  (four-eyes with a guaranteed different person).
+- **VIP fast lane**: a table output that sets both `priority` and a shorter `dueDate`.
+- **Dynamic SLA**: the table outputs the SLA duration (`PT2H`, `P1D`) and the task's due date reads it.
+
+### 9.4 Good habits for routing tables
+
+- Put the **most specific rules first** and a catch-all last (hit policy *First*).
+- Keep **one concern per table**: classification (country → band) separate from decision (band → rating).
+  Small tables are testable and reusable.
+- Give every rule a **test case**, and one per boundary (`49,999,999` versus `50,000,000`).
+- Output **stable codes** (`OPS_SSI`) rather than display names; the UI translates them.
+- **Version and annotate**: the *Annotations* column and the registry tell the auditor why a rule exists.
+
+---
+
+## 10. AI agents: how they fit
+
+An agent is a step in a process like any other, with three properties that keep it safe:
+
+1. **Bounded role.** The agent returns facts and opinions as variables (`docConfidence`,
+   `repairSuggestion`). A rules table or a person decides. There is no path where an agent's output
+   alone approves or settles anything.
+2. **Deterministic ceiling.** Where a check can be computed (are the required documents present?),
+   it is computed, and the model's judgement can only make the case *more* cautious.
+3. **Timeout to a human.** Every agent step carries a timer. An agent that is down or slow costs
+   seconds, not a stuck case.
+
+Operationally, agents are separate processes in any language that poll the engine's external-worker
+API, so they can run where the model access is (an internal LLM gateway), scale independently, and be
+replaced without touching the models. Adding a third agent is one Python function and one topic name.
+
+---
+
+## 11. Monitoring, governance and audit
+
+- **Dashboard** (live): open cases, tasks waiting, overdue tasks, completed cases with average cycle
+  time, percentage of tasks completed within SLA, waiting tasks per queue, cases per process.
+- **Engine history**: every instance, task, variable change and decision evaluation is recorded with
+  timestamps and actors. This is what an auditor asks for, and it is there by default.
+- **Model registry**: every deployed version, when, by whom, with the author's original file and the
+  file the engine received. Two versions can be compared; a bad version can be redeployed over.
+- **Test cases** travel with each rules table and run before deploy.
+
+Planned: an approval lifecycle for models (draft → review → approve → deploy, with the approver
+different from the author), login with groups from the corporate directory, and heat-map overlays on the
+diagrams from history data.
+
+---
+
+## 12. From demo to production
+
+| Concern | Demo | Production |
+|---|---|---|
+| Database | H2 file | PostgreSQL or Oracle (profile + driver) |
+| Users and groups | persona menu | Keycloak or corporate SSO via OIDC; token groups → candidate groups |
+| Look and feel | default theme file | the organisation's MUI design-system theme |
+| External systems | mock endpoints in the engine | real endpoints via connector URLs |
+| Trade intake | replay button | Kafka topic → Flowable event registry |
+| AI | none / Claude / Ollama | internal LLM gateway, same environment variables |
+| SLAs | minutes | real durations (`PT4H`, `P1D`) in the models |
+| Model changes | deploy button | draft → review → approve, roles enforced |
+| Engine | Flowable open source | same, or Flowable Enterprise for vendor support and tooling |
+
+Portability of the models: they are standard BPMN 2.0 and DMN 1.3. Flowable-specific settings are
+attributes in the `flowable:` namespace (candidate groups, form keys, due dates, connector names,
+external-worker topic). Alfresco Process Services uses the same concepts under the `activiti:`
+namespace, except external-worker steps, which would become service tasks calling the agent over REST.
+
+---
+
+## 13. Glossary (quick reference)
+
+| Term | One line |
+|---|---|
+| Agent | a program that takes work from the engine, uses AI or rules, and returns an opinion |
+| Assignee | the one person a task is assigned to |
+| BPMN | the standard notation for executable process diagrams |
+| Business rule task | a step that evaluates a DMN table |
+| Candidate group | the team a task is offered to |
+| Case / process instance | one execution of a process |
+| CMMN | the standard for unstructured case management |
+| Connector | code that calls an external system from a service task |
+| Decision table | rules as rows, inputs and outputs as columns |
+| Deployment / version | giving the engine a model; each time makes a new version |
+| DMN | the standard notation for decisions |
+| Due date / SLA | when a task should be done by |
+| Escalation | a new task for someone senior when an SLA is breached |
+| External worker | a step done by a separate program that polls the engine |
+| FEEL | the DMN standard's expression language, what analysts type |
+| Flowable | the open-source BPMN/DMN/CMMN engine used here |
+| Form key | the name that links a task to its form |
+| Four-eyes | a second person must confirm |
+| Gateway | a branching point in a diagram |
+| Hit policy | what a table does when several rows match (*First*: top match wins) |
+| JSON Schema | the description of a form's fields |
+| JUEL | the expression language the engine evaluates; produced by the translator |
+| Model registry | the platform's record of every deployed version |
+| Persona | a demo stand-in for a logged-in user |
+| Service task | a step done by the engine or a connector |
+| STP | straight-through processing: no human touch |
+| Tenant | a partition of the engine; used for sandbox testing |
+| Timer boundary event | a clock on a task that fires after a duration |
+| User task | a step done by a person through a form |
+| Variable | a named value on a case |
+| bpmn.io | the open-source browser editors for BPMN and DMN |
+
+---
+
+## 14. Frequently asked questions
+
+**Why not just use Alfresco / Activiti, which we have used before?**
+Open-source Activiti has no rules engine and its original team moved to Flowable; paid Alfresco Process
+Services costs money before value is shown, has basic decision tables only, and its screens are Angular
+where the organisation's design system is React. Flowable is the closest relative: skills and models
+carry over, and the paid upgrade path (Flowable Enterprise) keeps the same engine.
+
+**Is anything here licensed or paid?** No. Flowable, Spring, PostgreSQL, Keycloak: Apache 2.0. React,
+MUI, react-jsonschema-form: MIT. bpmn.io: free for commercial use with a visible watermark. Calling a
+hosted LLM costs per use; a local model through Ollama does not.
+
+**How is this different from Decisions.com?** Decisions is a complete, commercial, .NET low-code
+platform with the same shape: flow designer, rules designer, forms, dashboards, integrations, agent
+orchestration. This platform delivers the same core loop on open standards and open source, in a Java
+and React stack, with the parts a bank has to control (identity, data, look-and-feel, LLM access)
+pluggable rather than built in.
+
+**Can business users really change things safely?** They change decision tables and forms, test the
+tables against saved cases, and deploy. The process diagrams are also editable but in practice change
+less often and, in production, would go through the review lifecycle. Every version is kept, so any
+change can be inspected or reverted.
+
+**What happens to running cases when a model changes?** Nothing. They finish on the version they
+started with. Rules tables are the exception by design: a case that has not yet reached the rule uses the
+newest table, which is what a policy change should do.
+
+**What if an AI agent is wrong?** Its output can only send a case to a human or make it more
+cautious; a person or a rule decides. Every agent output is stored on the case and visible on the
+reviewer's screen, so it is also auditable.
