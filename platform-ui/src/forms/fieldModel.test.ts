@@ -65,6 +65,29 @@ describe('form builder model', () => {
     expect(back.fields[1].radio).toBe(true);
   });
 
+  it('builds rich text and table fields that name their controls', () => {
+    const spec: FormSpec = {
+      key: 'memo',
+      title: 'Credit memo',
+      context: [],
+      fields: [
+        { name: 'narrative', label: 'Narrative', type: 'richText', required: true },
+        { name: 'facilities', label: 'Facilities', type: 'table', required: false, columns: [{ name: 'facility', label: 'Facility', type: 'text' }, { name: 'limit', label: 'Limit (USD)', type: 'number' }] }
+      ]
+    };
+    const def = toDefinition(spec);
+    const ui = def.uiSchema as Record<string, Record<string, unknown>>;
+    expect(ui.narrative['ui:widget']).toBe('richText');
+    expect(ui.facilities['ui:field']).toBe('grid');
+    const props = (def.schema as { properties: Record<string, { type: string; items?: { properties: Record<string, { type: string; title: string }> } }> }).properties;
+    expect(props.narrative.type).toBe('string');
+    expect(props.facilities.items!.properties.limit).toEqual({ type: 'number', title: 'Limit (USD)' });
+    const back = fromDefinition(def)!;
+    expect(back.fields[0].type).toBe('richText');
+    expect(back.fields[1].type).toBe('table');
+    expect(back.fields[1].columns).toEqual(spec.fields[1].columns);
+  });
+
   it('refuses definitions the builder cannot represent, so they are edited as JSON', () => {
     expect(fromDefinition({ key: 'x', title: 'x', context: [], schema: { type: 'object', properties: { nested: { type: 'object', properties: {} } } }, uiSchema: {} })).toBeNull();
     expect(fromDefinition({ key: 'x', title: 'x', context: [], schema: { type: 'object', properties: { a: { type: 'string', contentEncoding: 'base64' } } }, uiSchema: {} })).toBeNull();

@@ -34,7 +34,7 @@ import { publishForm } from '../api/forms';
 import { ALL_FORMS, ALL_PROCESSES, type FormDefinition } from '../usecases/catalog';
 import { TaskForm } from '.';
 import { loadForms } from './formsStore';
-import { FIELD_TYPES, fieldNameFrom, fromDefinition, sampleContext, toDefinition, type FieldSpec, type FieldType, type FormSpec } from './fieldModel';
+import { DEFAULT_COLUMNS, FIELD_TYPES, fieldNameFrom, fromDefinition, sampleContext, toDefinition, type FieldSpec, type FieldType, type FormSpec } from './fieldModel';
 import { FieldEditor } from './FieldEditor';
 
 interface FormsPageProps {
@@ -64,7 +64,7 @@ export function FormsPage({ initialKey }: FormsPageProps) {
   const [notice, setNotice] = useState<Notice | null>(null);
   const [newOpen, setNewOpen] = useState(false);
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
-  const [addAnchor, setAddAnchor] = useState<HTMLElement | null>(null);
+  const [dragOver, setDragOver] = useState<number | null>(null);
   const [processes, setProcesses] = useState<{ key: string; name: string }[]>(ALL_PROCESSES.map((p) => ({ key: p.key, name: p.name })));
 
   const refreshModels = useCallback(async (selectKey?: string) => {
@@ -204,25 +204,61 @@ export function FormsPage({ initialKey }: FormsPageProps) {
       return model.version ? `Draft discarded; showing published version ${model.version}.` : 'Draft discarded.';
     });
 
-  const addField = (type: FieldType) => {
-    setAddAnchor(null);
+  /** Adds a field of a type at a position (end by default); the name follows the label until edited by hand */
+  const addField = (type: FieldType, at?: number) => {
     if (!spec) return;
     const n = spec.fields.length + 1;
     const label = `${FIELD_TYPES.find((t) => t.value === type)!.label} ${n}`;
-    // The name follows the label until it is edited by hand (see FieldEditor)
-    const field: FieldSpec = { name: fieldNameFrom(label), label, type, required: false, options: type === 'select' || type === 'multiselect' ? [{ value: 'OPTION_A', label: 'Option A' }, { value: 'OPTION_B', label: 'Option B' }] : undefined };
-    change({ ...spec, fields: [...spec.fields, field] });
-    setSelected(spec.fields.length);
+    const field: FieldSpec = {
+      name: fieldNameFrom(label),
+      label,
+      type,
+      required: false,
+      options: type === 'select' || type === 'multiselect' ? [{ value: 'OPTION_A', label: 'Option A' }, { value: 'OPTION_B', label: 'Option B' }] : undefined,
+      columns: type === 'table' ? DEFAULT_COLUMNS : undefined
+    };
+    const index = at === undefined ? spec.fields.length : Math.min(at, spec.fields.length);
+    const fields = [...spec.fields];
+    fields.splice(index, 0, field);
+    change({ ...spec, fields });
+    setSelected(index);
   };
 
-  const move = (index: number, delta: number) => {
+  const move = (index: number, delta: number) => moveTo(index, index + delta);
+
+  /** Moves a field so it lands at the given position */
+  const moveTo = (from: number, to: number) => {
     if (!spec) return;
     const fields = [...spec.fields];
-    const target = index + delta;
-    if (target < 0 || target >= fields.length) return;
-    [fields[index], fields[target]] = [fields[target], fields[index]];
+    if (from < 0 || from >= fields.length || to < 0 || to > fields.length) return;
+    const [field] = fields.splice(from, 1);
+    const target = to > from ? to - 1 : to;
+    fields.splice(target, 0, field);
     change({ ...spec, fields });
     setSelected(target);
+  };
+
+  // Native drag and drop: a type from the palette drops as a new field, a field drops to a new position
+  const dragType = (type: FieldType) => (e: React.DragEvent) => {
+    e.dataTransfer.setData('text/field-type', type);
+    e.dataTransfer.effectAllowed = 'copy';
+  };
+  const dragField = (index: number) => (e: React.DragEvent) => {
+    e.dataTransfer.setData('text/field-index', String(index));
+    e.dataTransfer.effectAllowed = 'move';
+  };
+  const dropAt = (index: number) => (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setDragOver(null);
+    const type = e.dataTransfer.getData('text/field-type') as FieldType;
+    const from = e.dataTransfer.getData('text/field-index');
+    if (type) addField(type, index);
+    else if (from !== '') moveTo(Number(from), index);
+  };
+  const allowDrop = (index: number) => (e: React.DragEvent) => {
+    e.preventDefault();
+    setDragOver(index);
   };
 
   const remove = (index: number) => {
@@ -366,47 +402,56 @@ export function FormsPage({ initialKey }: FormsPageProps) {
 
                   <Stack direction={{ xs: 'column', lg: 'row' }} spacing={2} sx={{ alignItems: 'flex-start' }}>
                     <Paper variant="outlined" sx={{ flex: 1, minWidth: 280, width: '100%' }}>
-                      <Stack direction="row" sx={{ alignItems: 'center', px: 2, pt: 1.5 }}>
-                        <Typography variant="subtitle2" sx={{ flexGrow: 1 }}>
-                          Fields
+                      <Box sx={{ px: 2, pt: 1.5 }}>
+                        <Typography variant="subtitle2">Controls</Typography>
+                        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.75 }}>
+                          Click one to add it, or drag it into the list. Drag fields to reorder.
                         </Typography>
-                        <Button size="small" variant="outlined" endIcon={<ArrowDropDownIcon />} onClick={(e) => setAddAnchor(e.currentTarget)}>
-                          Add field
-                        </Button>
-                        <Menu open={addAnchor !== null} anchorEl={addAnchor} onClose={() => setAddAnchor(null)}>
+                        <Stack direction="row" spacing={0.5} useFlexGap sx={{ flexWrap: 'wrap' }} data-testid="field-palette">
                           {FIELD_TYPES.map((t) => (
-                            <MenuItem key={t.value} onClick={() => addField(t.value)}>
-                              <ListItemText primary={t.label} secondary={t.description} />
-                            </MenuItem>
+                            <Chip key={t.value} label={t.label} size="small" variant="outlined" clickable title={t.description} draggable onDragStart={dragType(t.value)} onClick={() => addField(t.value)} />
                           ))}
-                        </Menu>
-                      </Stack>
-                      <List dense data-testid="field-list">
+                        </Stack>
+                      </Box>
+                      <Typography variant="subtitle2" sx={{ px: 2, pt: 2 }}>
+                        Fields
+                      </Typography>
+                      <List dense data-testid="field-list" onDragOver={allowDrop(spec.fields.length)} onDrop={dropAt(spec.fields.length)} sx={{ minHeight: 56 }}>
                         {spec.fields.map((f, i) => (
-                          <ListItemButton key={`${f.name}-${i}`} selected={i === selected} onClick={() => setSelected(i)}>
-                            <ListItemText
-                              primary={
-                                <span>
-                                  {f.label}
-                                  {f.required && ' *'}
-                                </span>
-                              }
-                              secondary={`${f.name} · ${FIELD_TYPES.find((t) => t.value === f.type)?.label ?? f.type}${f.showWhen ? ` · only when ${f.showWhen.field} = ${f.showWhen.equals}` : ''}`}
-                            />
-                            <IconButton size="small" aria-label={`move ${f.name} up`} disabled={i === 0} onClick={(e) => (e.stopPropagation(), move(i, -1))}>
-                              <ArrowUpwardIcon fontSize="inherit" />
-                            </IconButton>
-                            <IconButton size="small" aria-label={`move ${f.name} down`} disabled={i === spec.fields.length - 1} onClick={(e) => (e.stopPropagation(), move(i, 1))}>
-                              <ArrowDownwardIcon fontSize="inherit" />
-                            </IconButton>
-                            <IconButton size="small" aria-label={`remove ${f.name}`} onClick={(e) => (e.stopPropagation(), remove(i))}>
-                              <DeleteOutlineIcon fontSize="inherit" />
-                            </IconButton>
-                          </ListItemButton>
+                          <div
+                            key={`${f.name}-${i}`}
+                            draggable
+                            onDragStart={dragField(i)}
+                            onDragOver={allowDrop(i)}
+                            onDragLeave={() => setDragOver(null)}
+                            onDrop={dropAt(i)}
+                            style={{ borderTop: `2px solid ${dragOver === i ? '#005daa' : 'transparent'}` }}
+                          >
+                            <ListItemButton selected={i === selected} onClick={() => setSelected(i)} sx={{ cursor: 'grab' }}>
+                              <ListItemText
+                                primary={
+                                  <span>
+                                    {f.label}
+                                    {f.required && ' *'}
+                                  </span>
+                                }
+                                secondary={`${f.name} · ${FIELD_TYPES.find((t) => t.value === f.type)?.label ?? f.type}${f.showWhen ? ` · only when ${f.showWhen.field} = ${f.showWhen.equals}` : ''}`}
+                              />
+                              <IconButton size="small" aria-label={`move ${f.name} up`} disabled={i === 0} onClick={(e) => (e.stopPropagation(), move(i, -1))}>
+                                <ArrowUpwardIcon fontSize="inherit" />
+                              </IconButton>
+                              <IconButton size="small" aria-label={`move ${f.name} down`} disabled={i === spec.fields.length - 1} onClick={(e) => (e.stopPropagation(), move(i, 2))}>
+                                <ArrowDownwardIcon fontSize="inherit" />
+                              </IconButton>
+                              <IconButton size="small" aria-label={`remove ${f.name}`} onClick={(e) => (e.stopPropagation(), remove(i))}>
+                                <DeleteOutlineIcon fontSize="inherit" />
+                              </IconButton>
+                            </ListItemButton>
+                          </div>
                         ))}
                         {spec.fields.length === 0 && (
-                          <Typography variant="body2" color="text.secondary" sx={{ px: 2, pb: 2 }}>
-                            No fields yet. Use "Add field".
+                          <Typography variant="body2" color="text.secondary" sx={{ px: 2, pb: 2, borderTop: `2px solid ${dragOver === 0 ? '#005daa' : 'transparent'}` }}>
+                            No fields yet. Click or drag a control above.
                           </Typography>
                         )}
                       </List>

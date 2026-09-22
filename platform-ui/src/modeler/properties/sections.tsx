@@ -50,6 +50,16 @@ export interface SectionProps {
   catalog: EditorCatalog;
   definitions: ModdleElement;
   onOpenDecision?: (key: string) => void;
+  onOpenForm?: (key: string) => void;
+}
+
+function OpenFormButton({ formKey, onOpenForm }: { formKey: string | undefined; onOpenForm?: (key: string) => void }) {
+  if (!formKey || !onOpenForm) return null;
+  return (
+    <Button size="small" endIcon={<OpenInNewIcon />} onClick={() => onOpenForm(formKey)} sx={{ alignSelf: 'flex-start' }}>
+      Open form
+    </Button>
+  );
 }
 
 export function ElementSections(props: SectionProps) {
@@ -99,7 +109,7 @@ function ProcessSection({ element, w }: SectionProps) {
   );
 }
 
-function StartSection({ element, w, catalog }: SectionProps) {
+function StartSection({ element, w, catalog, onOpenForm }: SectionProps) {
   const b = bo(element);
   const timer = timerDefinition(b);
   return (
@@ -107,20 +117,23 @@ function StartSection({ element, w, catalog }: SectionProps) {
       {timer ? (
         <DurationProp label="Starts every" value={timer.timeCycle?.body ?? timerDuration(b)} onChange={(iso) => setTimerDuration(w, element, iso)} />
       ) : (
-        <SelectProp
-          label="Start form"
-          value={b.get('flowable:formKey')}
-          options={catalog.forms.map((f) => ({ value: f.key, label: f.title, hint: f.key }))}
-          emptyLabel="No form (started by a system or feed)"
-          onChange={(v) => setProps(w, element, { 'flowable:formKey': v || undefined })}
-          helper="The form a person fills in to start a case."
-        />
+        <>
+          <SelectProp
+            label="Start form"
+            value={b.get('flowable:formKey')}
+            options={catalog.forms.map((f) => ({ value: f.key, label: f.title, hint: f.key }))}
+            emptyLabel="No form (started by a system or feed)"
+            onChange={(v) => setProps(w, element, { 'flowable:formKey': v || undefined })}
+            helper="The form a person fills in to start a case. Its fields become the case's first data."
+          />
+          <OpenFormButton formKey={b.get('flowable:formKey')} onOpenForm={onOpenForm} />
+        </>
       )}
     </Section>
   );
 }
 
-function UserTaskSection({ element, w, catalog }: SectionProps) {
+function UserTaskSection({ element, w, catalog, onOpenForm }: SectionProps) {
   const b = bo(element);
   return (
     <Section>
@@ -130,8 +143,9 @@ function UserTaskSection({ element, w, catalog }: SectionProps) {
         options={catalog.forms.map((f) => ({ value: f.key, label: f.title, hint: f.key }))}
         onChange={(v) => setProps(w, element, { 'flowable:formKey': v || undefined })}
         error={!b.get('flowable:formKey')}
-        helper="What the person sees and fills in."
+        helper="What the person sees and fills in. Fields named like existing case data start with the current value."
       />
+      <OpenFormButton formKey={b.get('flowable:formKey')} onOpenForm={onOpenForm} />
       <ChoiceProp
         label="Queue (group)"
         value={b.get('flowable:candidateGroups')}

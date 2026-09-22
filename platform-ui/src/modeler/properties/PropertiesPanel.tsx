@@ -23,6 +23,7 @@ interface PropertiesPanelProps {
   modeler: BpmnModeler | null;
   catalog: EditorCatalog;
   onOpenDecision?: (key: string) => void;
+  onOpenForm?: (key: string) => void;
 }
 
 const panelSx = {
@@ -47,7 +48,7 @@ function hintFor(element: DiagramElement): string {
   return '';
 }
 
-export function PropertiesPanel({ modeler, catalog, onOpenDecision }: PropertiesPanelProps) {
+export function PropertiesPanel({ modeler, catalog, onOpenDecision, onOpenForm }: PropertiesPanelProps) {
   const [element, setElement] = useState<DiagramElement | null>(null);
   const [, setTick] = useState(0);
 
@@ -106,7 +107,7 @@ export function PropertiesPanel({ modeler, catalog, onOpenDecision }: Properties
           </Typography>
         </Box>
         {!isProcess && <TextProp label="Name" value={b.name} onCommit={(v) => setProps(w, element, { name: v || undefined })} />}
-        <ElementSections element={element} w={w} catalog={catalog} definitions={definitions} onOpenDecision={onOpenDecision} />
+        <ElementSections element={element} w={w} catalog={catalog} definitions={definitions} onOpenDecision={onOpenDecision} onOpenForm={onOpenForm} />
         <TextProp label="Notes for the team" value={documentation(b)} multiline onCommit={(v) => setDocumentation(w, element, v)} />
         <AdvancedSection element={element} w={w} catalog={catalog} definitions={definitions} />
       </Stack>

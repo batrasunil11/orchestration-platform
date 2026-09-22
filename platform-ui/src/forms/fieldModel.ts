@@ -2,7 +2,7 @@
 // schema the renderer uses. Pure so it is unit-tested against every bundled form.
 import type { FormDefinition } from '../usecases/catalog';
 
-export type FieldType = 'text' | 'longText' | 'number' | 'date' | 'boolean' | 'select' | 'multiselect';
+export type FieldType = 'text' | 'longText' | 'number' | 'date' | 'boolean' | 'select' | 'multiselect' | 'richText' | 'table';
 
 export const FIELD_TYPES: { value: FieldType; label: string; description: string }[] = [
   { value: 'text', label: 'Text', description: 'One line of text' },
@@ -11,13 +11,26 @@ export const FIELD_TYPES: { value: FieldType; label: string; description: string
   { value: 'date', label: 'Date', description: 'A calendar date' },
   { value: 'boolean', label: 'Yes / no', description: 'A tick box' },
   { value: 'select', label: 'Choice', description: 'One option from a list (drop-down or radio buttons)' },
-  { value: 'multiselect', label: 'Several choices', description: 'Any number of options from a list' }
+  { value: 'multiselect', label: 'Several choices', description: 'Any number of options from a list' },
+  { value: 'richText', label: 'Rich text', description: 'Formatted text (rich text editor)' },
+  { value: 'table', label: 'Table', description: 'Rows with columns, like a small spreadsheet' }
 ];
 
 export interface FieldOption {
   value: string;
   label: string;
 }
+
+export interface ColumnSpec {
+  name: string;
+  label: string;
+  type: 'text' | 'number';
+}
+
+export const DEFAULT_COLUMNS: ColumnSpec[] = [
+  { name: 'item', label: 'Item', type: 'text' },
+  { name: 'amount', label: 'Amount', type: 'number' }
+];
 
 export interface FieldSpec {
   name: string;
@@ -39,6 +52,8 @@ export interface FieldSpec {
   rows?: number;
   /** Several-choices fields: values ticked by default */
   defaultValues?: string[];
+  /** Table fields: the columns of each row */
+  columns?: ColumnSpec[];
   /** Show this field only when another field has a given value */
   showWhen?: { field: string; equals: string };
 }
@@ -104,6 +119,16 @@ function fieldSchema(f: FieldSpec): Schema {
       if (f.defaultValues?.length) s.default = f.defaultValues;
       return s;
     }
+    case 'richText':
+      return withDefault({ type: 'string', ...base }, (v) => v);
+    case 'table': {
+      const columns = f.columns?.length ? f.columns : DEFAULT_COLUMNS;
+      return {
+        type: 'array',
+        ...base,
+        items: { type: 'object', properties: Object.fromEntries(columns.map((c) => [c.name, { type: c.type === 'number' ? 'number' : 'string', title: c.label }])) }
+      };
+    }
   }
 }
 
@@ -113,6 +138,8 @@ function fieldUi(f: FieldSpec): Schema | null {
     ui['ui:widget'] = 'textarea';
     ui['ui:options'] = { rows: f.rows ?? 3 };
   }
+  if (f.type === 'richText') ui['ui:widget'] = 'richText';
+  if (f.type === 'table') ui['ui:field'] = 'grid';
   if (f.type === 'select' && f.radio) ui['ui:widget'] = 'radio';
   if (f.type === 'multiselect') ui['ui:widget'] = 'checkboxes';
   if (f.help) ui['ui:help'] = f.help;
@@ -188,13 +215,23 @@ function readField(name: string, s: Schema, ui: Schema | undefined, required: bo
       const rows = (ui?.['ui:options'] as Schema | undefined)?.rows;
       return { ...common, ...lengths, type: 'longText', rows: typeof rows === 'number' ? rows : undefined };
     }
+    if (widget === 'richText') return { ...common, type: 'richText' };
     if (widget && widget !== 'text') return null;
     return { ...common, ...lengths, type: 'text' };
   }
   if (s.type === 'array' && s.items && typeof s.items === 'object') {
-    const options = readOptions(s.items as Schema);
-    if (options && (s.items as Schema).type === 'string') {
+    const items = s.items as Schema;
+    const options = readOptions(items);
+    if (options && items.type === 'string') {
       return { ...common, defaultValue: undefined, type: 'multiselect', options, defaultValues: Array.isArray(s.default) ? (s.default as unknown[]).map(String) : undefined };
+    }
+    if (items.type === 'object' && items.properties && typeof items.properties === 'object') {
+      const columns: ColumnSpec[] = [];
+      for (const [name, c] of Object.entries(items.properties as Record<string, Schema>)) {
+        if (c.type !== 'string' && c.type !== 'number' && c.type !== 'integer') return null;
+        columns.push({ name, label: typeof c.title === 'string' ? c.title : name, type: c.type === 'string' ? 'text' : 'number' });
+      }
+      return { ...common, defaultValue: undefined, type: 'table', columns };
     }
   }
   return null;

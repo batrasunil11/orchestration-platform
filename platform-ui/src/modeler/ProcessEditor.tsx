@@ -26,6 +26,8 @@ import { downloadText, inspectModel, processTemplate, type ProcessTemplate } fro
 interface ProcessEditorProps {
   /** Called when the analyst asks to open a rules table from a rules task */
   onOpenDecision?: (key: string) => void;
+  /** Called when the analyst asks to open the form of a task or start event */
+  onOpenForm?: (key: string) => void;
   /** Process to open first (for example from the Models page) */
   initialKey?: string;
 }
@@ -72,7 +74,7 @@ async function loadCatalog(): Promise<EditorCatalog> {
 
 const NEW_HINT = 'Configure each step from the panel, save a draft as you go, and deploy when the check passes.';
 
-export function ProcessEditor({ onOpenDecision, initialKey }: ProcessEditorProps) {
+export function ProcessEditor({ onOpenDecision, onOpenForm, initialKey }: ProcessEditorProps) {
   const container = useRef<HTMLDivElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const importing = useRef(false);
@@ -370,7 +372,7 @@ export function ProcessEditor({ onOpenDecision, initialKey }: ProcessEditorProps
     >
       <Box sx={{ display: 'flex', height: '100%' }}>
         <Box ref={container} sx={{ flex: 1, minWidth: 0 }} />
-        <PropertiesPanel modeler={modeler} catalog={catalog} onOpenDecision={onOpenDecision} />
+        <PropertiesPanel modeler={modeler} catalog={catalog} onOpenDecision={onOpenDecision} onOpenForm={onOpenForm} />
       </Box>
       <NewModelDialog open={newOpen} kind="process" existingKeys={models.map((m) => m.key)} onClose={() => setNewOpen(false)} onCreate={create} />
     </EditorFrame>

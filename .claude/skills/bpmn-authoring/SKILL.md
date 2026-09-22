@@ -135,6 +135,9 @@ rule and column. Put the general row last as the catch-all. Add a `tests/<key>.t
 `context` lists case variables shown read-only above the form. Start forms add `"processKey"`. Field
 names become process variables (numbers as integer/double, booleans, objects as JSON). A field shown only
 under a condition goes into `schema.allOf[]` as `{ "if": { "properties": { "decision": { "const": "REJECT" } }, "required": ["decision"] }, "then": { "properties": { "reason": {...} }, "required": ["reason"] } }`.
+Rich controls are named in the uiSchema: `"ui:widget": "richText"` on a string, `"ui:field": "grid"` on
+an array of objects (a table whose item properties are the columns); the components behind those names
+live in `platform-ui/src/forms/widgets.tsx`. Fields named like existing variables are pre-filled.
 Publish it with `POST /api/forms` (body = the definition) so screens use it at once, or save it as a
 draft with `POST /api/models/drafts`; the demo files are also registered in
 `platform-ui/src/usecases/catalog.ts` (form, and the process/decision with its tests). Keep to the

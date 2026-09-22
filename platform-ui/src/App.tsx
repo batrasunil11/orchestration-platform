@@ -64,6 +64,10 @@ export function App() {
               setRulesKey(key);
               setTab(3);
             }}
+            onOpenForm={(key) => {
+              setFormKey(key);
+              setTab(4);
+            }}
           />
         )}
         {tab === 3 && <RulesEditor initialKey={rulesKey} />}

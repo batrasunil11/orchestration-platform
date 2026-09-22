@@ -1,7 +1,7 @@
 // Settings of one form field, in business language
 import { Stack, TextField, Typography } from '@mui/material';
 import { SelectProp, SwitchProp, TextProp } from '../modeler/properties/fields';
-import { fieldNameFrom, FIELD_TYPES, isValidFieldName, type FieldSpec, type FieldType } from './fieldModel';
+import { DEFAULT_COLUMNS, fieldNameFrom, FIELD_TYPES, isValidFieldName, type ColumnSpec, type FieldSpec, type FieldType } from './fieldModel';
 
 interface FieldEditorProps {
   field: FieldSpec;
@@ -20,6 +20,18 @@ const parseOptions = (text: string) =>
     .map((line) => {
       const [value, label] = line.split('|').map((s) => s.trim());
       return { value, label: label || value };
+    });
+
+const columnsText = (columns: ColumnSpec[] | undefined) => (columns ?? DEFAULT_COLUMNS).map((c) => `${c.name} | ${c.label}${c.type === 'number' ? ' | number' : ''}`).join('\n');
+
+const parseColumns = (text: string): ColumnSpec[] =>
+  text
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => {
+      const [name, label, type] = line.split('|').map((s) => s.trim());
+      return { name: fieldNameFrom(name) || name, label: label || name, type: type === 'number' ? 'number' : 'text' };
     });
 
 export function FieldEditor({ field, others, onChange }: FieldEditorProps) {
@@ -65,6 +77,23 @@ export function FieldEditor({ field, others, onChange }: FieldEditorProps) {
         />
       )}
       {field.type === 'select' && <SwitchProp label="Radio buttons instead of a drop-down" checked={Boolean(field.radio)} onChange={(radio) => update({ radio })} />}
+      {field.type === 'table' && (
+        <TextField
+          size="small"
+          label="Columns, one per line"
+          multiline
+          minRows={3}
+          defaultValue={columnsText(field.columns)}
+          onBlur={(e) => update({ columns: parseColumns(e.target.value) })}
+          helperText="name | Label | number  (leave the third part out for text)"
+          slotProps={{ input: { sx: { fontFamily: 'monospace', fontSize: 13 } } }}
+        />
+      )}
+      {field.type === 'richText' && (
+        <Typography variant="caption" color="text.secondary">
+          Rendered by the rich text control registered in forms/widgets.tsx (a plain text box in the demo; a rich text editor in production).
+        </Typography>
+      )}
       {field.type === 'number' && (
         <Stack direction="row" spacing={1}>
           <TextField size="small" label="Minimum" type="number" value={field.min ?? ''} onChange={(e) => update({ min: e.target.value === '' ? undefined : Number(e.target.value) })} />
@@ -80,7 +109,7 @@ export function FieldEditor({ field, others, onChange }: FieldEditorProps) {
           )}
         </Stack>
       )}
-      {field.type !== 'multiselect' ? (
+      {field.type === 'table' ? null : field.type !== 'multiselect' ? (
         <TextProp label="Default value" value={field.defaultValue} onCommit={(v) => update({ defaultValue: v || undefined })} helper={field.type === 'boolean' ? 'true or false' : field.type === 'select' ? 'One of the option values' : undefined} />
       ) : (
         <TextProp

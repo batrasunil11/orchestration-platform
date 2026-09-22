@@ -46,7 +46,7 @@ with the models carried over.
 | Design a process | BPMN editor in the browser (bpmn.io) with a **properties panel** in business language: click any step to see and change its form, queue, due date, rules table, connector or AI agent; palette entries for *Human task*, *Rules task*, *Connector*, *AI agent*, *Call process*; a **Check** that lists problems before deploy (section 3.6). **New** processes and rules tables from templates, **drafts** saved in the registry, **import and export** of BPMN and DMN files made in any tool (section 3.8) |
 | Design decision logic | DMN decision-table editor in the browser, with **saved test cases** you run before deploying |
 | Work tasks | Inbox per role, each task with a form and the case's details |
-| Design forms | **Form builder** in the browser: add fields (text, number, date, yes/no, choices), mark them required, show a field only when another has a given value, watch the live preview, save drafts, publish; forms are versioned in the registry and picked from a drop-down on any step (section 3.9) |
+| Design forms | **Form builder** in the browser: click or drag controls (text, number, date, yes/no, choices, rich text, table), mark them required, show a field only when another has a given value, watch the live preview, save drafts, publish; forms are versioned in the registry, picked from a drop-down on any step, and pre-fill from case data (section 3.9) |
 | Start work | Start forms for each process; a trade-feed replay for the settlement case |
 | Integrate systems | Connectors: small Java classes that call a REST API and copy the reply into the case |
 | Use AI | Agents in Python that pick up work from the engine and return an opinion the rules or a person act on |
@@ -450,18 +450,33 @@ side is a live preview that behaves exactly like the inbox.
 - **Form settings**: title; whether the form *starts a process* (it then appears on the Start tab and its
   fields become the case's first data) or is a task form; which case details are shown read-only above
   the fields (for example `legalName, riskRating`).
-- **Fields**: *Add field* offers text, long text, number, date, yes/no, choice (drop-down or radio
-  buttons) and several choices (tick boxes). Each field has a label, a technical name (derived from the
-  label, used as the case data field), required or not, a default, help text, a placeholder, and type
-  specifics: minimum and maximum for numbers, length limits and an optional pattern for text, the
-  options for choices written one per line as `VALUE | Label`. Reorder with the arrows.
+- **Controls**: text, long text, number, date, yes/no, choice (drop-down or radio buttons), several
+  choices (tick boxes), rich text and table. Click a control to add it, or **drag it into the list**;
+  drag fields to reorder them (the arrows work too). Each field has a label, a technical name (derived
+  from the label, used as the case data field), required or not, a default, help text, a placeholder,
+  and type specifics: minimum and maximum for numbers, length limits and an optional pattern for text,
+  the options for choices written one per line as `VALUE | Label`, the columns of a table as
+  `name | Label | number`.
+- **Case data in and out**: every field becomes a case variable with the field's name. When a task form
+  has a field named like an existing variable, the field starts with the current value, so a task form
+  can show and correct data entered earlier (for example the amount from the start form). *Case details
+  shown read-only* lists variables to display without editing.
+- **Rich controls**: the rich text and table controls are rendered by components registered by name in
+  `platform-ui/src/forms/widgets.tsx` (`richText`, `grid`). The demo ships simple stand-ins (a
+  multi-line box; an editable table with add and remove row). An organisation replaces them with its own
+  components, for example a rich text editor such as CKEditor or a data grid such as AG Grid, by
+  implementing the same props and registering them under the same names; the builder, the stored
+  definitions and every screen stay unchanged. The same mechanism adds any further control.
 - **Show only when**: a field can appear only when another field has a given value, for example a
   *reason* that shows up when *decision* is REJECT. The preview reacts as you try it.
 - **Preview**: fill it in and press *Submit (preview)* to see exactly which case data the form would
   produce; nothing is sent anywhere.
 - **Save draft / Publish** work as for processes. A published form is picked up immediately by the inbox,
-  the Start tab and the case monitor, and appears in the *Form* drop-down of every human task and start
-  event in the process editor. Versions are kept in the registry with the author's file.
+  the Start tab and the case monitor, including by tasks of cases that were already running, because
+  forms are looked up by key when a task is opened. It appears in the *Form* drop-down of every human
+  task and start event in the process editor, where **Open form** jumps to it in the builder. Versions
+  are kept in the registry with the author's file. The demo use cases run on the same forms: *Deploy all
+  demo models* publishes them, and editing one of them in the builder changes what those cases show.
 - **JSON**: the same form as JSON Schema plus display hints, for developers and for forms that use
   settings the builder does not offer (nested objects, patterns beyond one field, custom widgets). Such
   forms open in JSON mode automatically. *File → Import / Export* exchange `.form.json` files, and the
