@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Plan</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Serif:wght@500&family=IBM+Plex+Mono:wght@400&display=swap">
+<style>
+:root {
+  --ground: #f4f6f9; --surface: #ffffff; --paper: #ffffff;
+  --ink: #16202b; --body: #2c3847; --muted: #5f6c7b;
+  --accent: #005daa; --accent-ink: #004a88; --accent-soft: #e7f0fa;
+  --rule: #d9e0e8; --code-bg: #eef2f7; --code-ink: #1f2a37;
+  --toc-w: 264px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ground: #0f141a; --surface: #151b23; --paper: #f7f8fa;
+    --ink: #e9eef4; --body: #c9d1db; --muted: #8d99a8;
+    --accent: #6fb1ee; --accent-ink: #9cc8f3; --accent-soft: #1a2a3c;
+    --rule: #28323e; --code-bg: #1b232d; --code-ink: #dbe3ec;
+  }
+}
+:root[data-theme="dark"] {
+  --ground: #0f141a; --surface: #151b23; --paper: #f7f8fa;
+  --ink: #e9eef4; --body: #c9d1db; --muted: #8d99a8;
+  --accent: #6fb1ee; --accent-ink: #9cc8f3; --accent-soft: #1a2a3c;
+  --rule: #28323e; --code-bg: #1b232d; --code-ink: #dbe3ec;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--ground); color: var(--body); font: 16px/1.6 "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; }
+a { color: var(--accent-ink); text-decoration-color: color-mix(in srgb, var(--accent) 40%, transparent); }
+a:hover { text-decoration-color: var(--accent); }
+.masthead { background: var(--surface); border-bottom: 1px solid var(--rule); }
+.masthead-inner { max-width: 1240px; margin: 0 auto; padding: 40px 24px 28px; }
+.eyebrow { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent-ink); font-weight: 600; margin: 0 0 10px; }
+.masthead h1 { font: 500 2.1rem/1.15 "IBM Plex Serif", Georgia, serif; color: var(--ink); margin: 0 0 8px; text-wrap: balance; letter-spacing: -0.01em; }
+.subtitle { margin: 0; color: var(--muted); font-size: 1.05rem; max-width: 70ch; }
+.meta { margin: 14px 0 0; font-size: 13px; color: var(--muted); display: flex; gap: 18px; flex-wrap: wrap; }
+.layout { max-width: 1240px; margin: 0 auto; padding: 32px 24px 80px; display: grid; grid-template-columns: var(--toc-w) minmax(0, 1fr); gap: 40px; align-items: start; }
+.toc { position: sticky; top: calc(16px + env(safe-area-inset-top, 0px)); max-height: calc(100vh - 32px); overflow: auto; font-size: 13.5px; padding-right: 8px; }
+.toc-title { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; font-weight: 600; }
+.toc ol { list-style: none; margin: 0; padding: 0; }
+.toc li { margin: 0; }
+.toc a { display: block; padding: 4px 0 4px 10px; border-left: 2px solid var(--rule); color: var(--body); text-decoration: none; line-height: 1.35; }
+.toc a:hover { border-left-color: var(--accent); color: var(--accent-ink); }
+.toc li.h3 a { padding-left: 22px; color: var(--muted); font-size: 12.5px; }
+article { background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 8px 40px 40px; min-width: 0; }
+article > h1 { display: none; }
+article h2 { font: 500 1.55rem/1.25 "IBM Plex Serif", Georgia, serif; color: var(--ink); margin: 48px 0 14px; padding-top: 28px; border-top: 1px solid var(--rule); text-wrap: balance; }
+article h2:first-of-type { border-top: 0; padding-top: 0; margin-top: 24px; }
+article h3 { font: 600 1.1rem/1.3 "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; color: var(--ink); margin: 32px 0 8px; text-wrap: balance; }
+article p, article li { max-width: 74ch; }
+article p { margin: 0 0 14px; }
+article ul, article ol { padding-left: 24px; margin: 0 0 14px; }
+article li { margin: 4px 0; }
+article li > p { margin: 0 0 6px; }
+article hr { border: 0; height: 0; margin: 0; }
+article strong { color: var(--ink); font-weight: 600; }
+article code { font: 0.88em/1.5 "IBM Plex Mono", Consolas, monospace; background: var(--code-bg); color: var(--code-ink); padding: 1px 5px; border-radius: 4px; }
+article pre { background: var(--code-bg); color: var(--code-ink); border: 1px solid var(--rule); border-radius: 6px; padding: 14px 16px; overflow-x: auto; font: 13px/1.55 "IBM Plex Mono", Consolas, monospace; margin: 0 0 16px; }
+article pre code { background: none; padding: 0; font: inherit; }
+.table-scroll { overflow-x: auto; margin: 0 0 18px; border: 1px solid var(--rule); border-radius: 6px; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; vertical-align: top; padding: 8px 12px; border-bottom: 1px solid var(--rule); }
+th { background: var(--accent-soft); color: var(--ink); font-weight: 600; font-size: 12.5px; letter-spacing: .02em; }
+tr:last-child td { border-bottom: 0; }
+td code { white-space: nowrap; }
+td { font-variant-numeric: tabular-nums; }
+figure { margin: 8px 0 22px; }
+figure.diagram { background: var(--paper); border: 1px solid var(--rule); border-radius: 6px; padding: 12px; }
+.diagram-scroll { overflow-x: auto; }
+.diagram-scroll svg { display: block; width: 100%; min-width: 640px; height: auto; max-width: 100%; }
+figcaption { font-size: 12.5px; color: var(--muted); margin-top: 8px; text-align: center; }
+blockquote { margin: 0 0 14px; padding: 6px 16px; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 0 6px 6px 0; }
+.footer { max-width: 1240px; margin: 0 auto; padding: 0 24px 40px; font-size: 13px; color: var(--muted); }
+@media (max-width: 1000px) {
+  .layout { grid-template-columns: 1fr; gap: 24px; padding: 20px 16px 60px; }
+  .toc { position: static; max-height: none; background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 14px 16px; }
+  .toc li.h3 { display: none; }
+  article { padding: 4px 18px 24px; }
+  .masthead-inner { padding: 28px 16px 20px; }
+  .masthead h1 { font-size: 1.6rem; }
+}
+@media print {
+  body { background: #fff; }
+  .toc, .masthead .meta { display: none; }
+  .layout { display: block; padding: 0; }
+  article { border: 0; padding: 0; }
+  article h2 { break-before: page; }
+  article h2:first-of-type { break-before: auto; }
+  figure.diagram, .table-scroll, pre { break-inside: avoid; }
+}
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+</style>
+</head>
+<body>
+<header class="masthead"><div class="masthead-inner">
+  <p class="eyebrow">Orchestration Platform</p>
+  <h1>Plan - Case Monitor, Properties Panel, New Processes and Forms from the UI</h1>
+  <p class="subtitle">What exists today, what is missing, and how we close the gaps</p>
+  <p class="meta"><span>Built 2026-09-22</span><span>Flowable 8 · bpmn.io · React MUI</span><span>All data synthetic</span></p>
+</div></header>
+<div class="layout">
+  <nav class="toc" aria-label="Contents"><p class="toc-title">Contents</p><ol><li class="h2"><a href="#s-1-where-we-are-today-honestly">1. Where we are today, honestly</a></li>
+<li class="h2"><a href="#s-2-how-to-read-the-diagram-today-until-the-panel-exists">2. How to read the diagram today (until the panel exists)</a></li>
+<li class="h2"><a href="#s-3-the-plan-in-four-steps">3. The plan, in four steps</a></li>
+<li class="h3"><a href="#s-step-1-case-monitor-the-dashboard-table">Step 1: Case Monitor (the dashboard table)</a></li>
+<li class="h3"><a href="#s-step-2-properties-panel-and-smart-palette-the-important-one">Step 2: Properties panel and smart palette (the important one)</a></li>
+<li class="h3"><a href="#s-step-3-create-new-processes-and-rules-tables-from-the-ui">Step 3: Create new processes and rules tables from the UI</a></li>
+<li class="h3"><a href="#s-step-4-forms-storage-first-builder-later">Step 4: Forms (storage first, builder later)</a></li>
+<li class="h2"><a href="#s-4-recommended-order-and-why">4. Recommended order and why</a></li>
+<li class="h2"><a href="#s-5-decisions-taken-in-this-plan-tell-me-if-you-disagree">5. Decisions taken in this plan (tell me if you disagree)</a></li></ol></nav>
+  <article><h1 id="s-plan---case-monitor-properties-panel-new-processes-and-forms-from-the-ui">Plan - Case Monitor, Properties Panel, New Processes and Forms from the UI</h1>
+<p>Written 2026-09-22 after reviewing four requests: a process list on the dashboard with status, forms
+and actions; a way to see and edit what a task in the diagram does (for example the
+&quot;Determine approval authority&quot; rules task); creating a new process from the UI; and a form builder.</p>
+<h2 id="s-1-where-we-are-today-honestly">1. Where we are today, honestly</h2>
+<div class="table-scroll"><table><thead><tr><th>You asked for</th><th>Today</th><th>Gap</th></tr></thead><tbody><tr><td>Dashboard: a table of running cases, filter by process and status, select a row, see status and the form, take action</td><td>Dashboard shows tiles and two charts only. The inbox shows tasks, not cases.</td><td><strong>Missing.</strong> All the engine APIs it needs already exist; this is UI work only.</td></tr>
+<tr><td>Click a task in the process editor and see its properties (type, rules table it calls, form, queue, due date) and change them</td><td>Clicking a box shows only the bpmn.io context menu: rename, change shape, delete, connect. The Flowable settings are preserved when you save (the editor extension we wrote does that) but <strong>nothing shows them</strong>. The only way to see that &quot;Determine approval authority&quot; calls the <code>approvalAuthority</code> table is to open the XML file.</td><td><strong>Missing, and it is the most important gap.</strong> It was on the roadmap (phase 0 findings, README &quot;Next&quot;) but has not been built.</td></tr>
+<tr><td>Create a new process from the UI</td><td>The Process drop-down lists the three demo processes hard-coded in the UI. There is no &quot;New process&quot; button and no blank template. Deploying any BPMN already works, so the engine side is ready.</td><td><strong>Missing.</strong> Was noted as &quot;later, from the registry&quot; in the code, not planned concretely.</td></tr>
+<tr><td>Form builder</td><td>Forms are JSON Schema files in <code>usecases/*/forms/</code>, bundled into the UI at build time. A new form means editing a file and rebuilding.</td><td><strong>Missing.</strong> Not planned in detail before. Storage must come first, the visual builder can follow.</td></tr></tbody></table></div>
+<p>So: was this planned earlier? Partly. The properties panel was an explicit roadmap item. The case monitor,
+creating processes from the UI, and the form builder were not, beyond a comment that models and forms would
+&quot;later come from the registry&quot;. This document is that plan.</p>
+<h2 id="s-2-how-to-read-the-diagram-today-until-the-panel-exists">2. How to read the diagram today (until the panel exists)</h2>
+<p>Every box in a BPMN diagram carries a small icon in its top-left corner that says what kind of step it is:</p>
+<div class="table-scroll"><table><thead><tr><th>Icon</th><th>Step type</th><th>Meaning in our platform</th></tr></thead><tbody><tr><td>person</td><td>user task</td><td>a human does something through a form</td></tr>
+<tr><td>gear</td><td>service task</td><td>the engine does something: calls a rules table, a connector, or an AI agent</td></tr>
+<tr><td>envelope</td><td>send / receive task</td><td>a message goes out or comes in</td></tr>
+<tr><td>arrow-into-box</td><td>call activity</td><td>another process (for example KYC Review) runs as a sub-process</td></tr></tbody></table></div>
+<p>Flowable expresses &quot;call a rules table&quot; as a <em>service task of type dmn</em>, so in the demo the rules task
+shows a gear, the same as a connector call. That is exactly why the panel matters: the icon alone does not
+tell an analyst which table is called, and today nothing else does either. Step 2 below fixes this in two
+ways: the panel shows the settings, and a small badge on the box says &quot;Rules&quot;, &quot;Connector&quot; or &quot;AI agent&quot;.</p>
+<h2 id="s-3-the-plan-in-four-steps">3. The plan, in four steps</h2>
+<p>The order matters because each step feeds the next: you monitor cases, then you can edit what a step does,
+then you can create whole new processes, then you can create the forms those processes need.</p>
+<h3 id="s-step-1-case-monitor-the-dashboard-table">Step 1: Case Monitor (the dashboard table)</h3>
+<p><strong>What you will see.</strong> A new <strong>Cases</strong> page (or a section under Dashboard) with:</p>
+<ul>
+<li>Filters across the top: process (all deployed processes), status (running, waiting on a person, waiting on
+a system or agent, completed, cancelled, suspended), date range, free-text search on the business key
+and the main subject (client name, trade id, request id).</li>
+<li>A table, one row per case: subject, process, started, current step, waiting on which queue, assignee,
+due date, status. Overdue rows are marked.</li>
+<li>Click a row and a side panel opens with four tabs:<ol>
+<li><strong>Overview</strong>: the diagram with the current step highlighted, plus a timeline of the steps already
+taken with times and who did them.</li>
+<li><strong>Form</strong>: the open task&#39;s form (the same form the inbox shows), pre-filled with the case data. You can
+complete it right there when your persona belongs to the task&#39;s queue.</li>
+<li><strong>Data</strong>: every variable of the case in a readable table (sanctions hit, risk rating, approver level,
+repair suggestion and so on).</li>
+<li><strong>Actions</strong>: reassign the task, change its due date, suspend or resume the case, cancel the case with a
+reason, and later &quot;move to step&quot; for correcting a case that went the wrong way.</li>
+</ol>
+</li>
+</ul>
+<pre><code>Cases                                         [Process: All v] [Status: Running v] [search...]
++----------------------+-------------------+---------------------+---------------+-----------+
+| Subject              | Process           | Current step        | Waiting on    | Status    |
++----------------------+-------------------+---------------------+---------------+-----------+
+| Zenith Trading SPV   | Client Onboarding | Senior review       | Senior KYC    | Running   |
+| TRD-100234           | Settlement Exc.   | Work settlement brk | Ops SSI       | Overdue ! |
+| Meridian Bank plc    | Client Onboarding | -                   | -             | Completed |
++----------------------+-------------------+---------------------+---------------+-----------+
+                                    | Overview | Form | Data | Actions |
+                                    | [diagram, current step lit]        |
+                                    | 10:02 Started (Priya, RM)          |
+                                    | 10:02 Sanctions screening: hit     |
+                                    | 10:03 AI document review 0.91      |
+                                    | 10:03 KYC risk rating: HIGH/SENIOR |
+                                    | 10:03 Senior review  (waiting)     |
+</code></pre>
+<p><strong>How it works underneath.</strong> Flowable already exposes everything: the process-instance query with
+variables included (one call for the whole table), the task list per case, the history of activities for
+the timeline, executions for the current step, and the task/instance update endpoints for the actions.
+The diagram comes from the model registry and is drawn with the bpmn-js viewer with a highlight marker on
+the current step. No engine changes; a small optional platform endpoint can pre-join the data if the
+table gets slow with thousands of cases.</p>
+<p><strong>Effort.</strong> About 1 to 2 days. First deliverable of the plan because it is fast and demo-visible.</p>
+<h3 id="s-step-2-properties-panel-and-smart-palette-the-important-one">Step 2: Properties panel and smart palette (the important one)</h3>
+<p><strong>What you will see.</strong> In the Process editor, click any box, arrow or event and a panel opens on the right
+showing its settings in business language. Nothing is typed in XML. The panel changes with what you click:</p>
+<div class="table-scroll"><table><thead><tr><th>When you click</th><th>You can see and set</th><th>Stored in the diagram as (developers only)</th></tr></thead><tbody><tr><td>the empty canvas (the process itself)</td><td>name, key, description, who may start it</td><td>process attributes, candidate starter groups</td></tr>
+<tr><td>a start event</td><td>the start form (drop-down of forms), who may start</td><td><code>flowable:formKey</code></td></tr>
+<tr><td>a user task</td><td>name, instructions, the form (drop-down), the queue it goes to (drop-down of groups, or &quot;decided by variable&quot; such as approver level), due in (minutes/hours/days picker), priority</td><td><code>flowable:formKey</code>, <code>candidateGroups</code>, <code>dueDate</code></td></tr>
+<tr><td>a rules task</td><td>the rules table it calls (drop-down of deployed tables), and, read-only, the inputs the table expects and the outputs it writes, so you can see that &quot;Determine approval authority&quot; sets <code>approverLevel</code></td><td><code>flowable:type=&quot;dmn&quot;</code> + the <code>decisionTableReferenceKey</code> field</td></tr>
+<tr><td>a connector task</td><td>the connector (drop-down of registered connectors: sanctions screening, PEP check, CRM, trading limits, trade matching, SSI lookup) with the variables it reads and writes shown</td><td><code>flowable:delegateExpression</code></td></tr>
+<tr><td>an AI agent task</td><td>the agent topic (drop-down of known agents) and a note that a timer fallback is recommended</td><td><code>flowable:type=&quot;external-worker&quot;</code> + <code>topic</code></td></tr>
+<tr><td>a call activity</td><td>the process to call (drop-down), pass all variables yes/no, which results come back</td><td><code>calledElement</code>, <code>inheritVariables</code>, <code>flowable:out</code></td></tr>
+<tr><td>an arrow leaving a gateway</td><td>the condition, built as <em>variable - operator - value</em> (for example <code>riskRating equals HIGH</code>), or &quot;otherwise&quot; to make it the default path; an advanced box for a full expression</td><td><code>conditionExpression</code>, <code>default</code></td></tr>
+<tr><td>a timer</td><td>the duration as minutes/hours/days, and whether it interrupts the step or runs alongside it</td><td><code>timeDuration</code> in ISO form, <code>cancelActivity</code></td></tr>
+<tr><td>an end event</td><td>plain end, or an error with a code</td><td><code>errorEventDefinition</code></td></tr>
+<tr><td>anything else</td><td>name and documentation</td><td>standard BPMN</td></tr></tbody></table></div>
+<p>A <strong>Problems</strong> list under the diagram runs before Deploy and refuses to deploy while, for example, a rules
+task points at a table that is not deployed, a user task has no form or no queue, an exclusive gateway has
+an outgoing arrow with no condition and no default, or a call activity calls a process that does not exist.
+Clicking a problem selects the offending element.</p>
+<p>The <strong>palette</strong> (the toolbar on the left of the editor) gets platform entries next to the standard ones:
+<em>Human task</em>, <em>Rules task</em>, <em>Connector</em>, <em>AI agent task</em>, <em>Call process</em>. Dropping one on the canvas creates
+the box with the right Flowable settings pre-filled, so an analyst never has to know that a rules task is
+&quot;a service task of type dmn&quot;. Boxes also get a small coloured badge in the corner (Rules, Connector, AI)
+so the diagram reads correctly at a glance. An <strong>Advanced</strong> toggle shows the raw properties for developers.</p>
+<pre><code>+-----------------------------------------------------------+---------------------------+
+| [palette]  ( start )--&gt; [Determine approval] --&gt; [Review] | Rules task                |
+|  o human                 authority   [Rules]      [Human] | Name  Determine approval  |
+|  o rules                                                  |       authority           |
+|  o connector                                              | Rules table               |
+|  o AI agent                                               |  [Approval Authority   v] |
+|  o call process                                           | Reads:  exposure, rating  |
+|                                                           | Writes: approverLevel     |
+|                                                           | [Open table]  [Advanced]  |
++-----------------------------------------------------------+---------------------------+
+| Problems (0)                                                       [Validate] [Deploy] |
++---------------------------------------------------------------------------------------+
+</code></pre>
+<p><strong>How it works underneath.</strong> bpmn-js raises an event whenever the selection changes; the panel is a React
+MUI component that reads the selected element and writes changes back through the bpmn-js modelling
+service, so undo/redo and the XML stay consistent. The Flowable attributes are already known to the editor
+through the extension file we wrote; the panel is the layer on top of it. The drop-downs are fed by the
+platform API: deployed tables and processes from the model registry, connectors from a new endpoint that
+lists the registered connector beans and the variables they read and write, agents from a small
+registration list, groups from the persona/group list (Keycloak later). The badges are a custom bpmn-js
+renderer. This stays inside our MUI design system; we do not use the bpmn.io properties-panel package,
+which is styled for Camunda and would need rewriting anyway.</p>
+<p><strong>Effort.</strong> About 4 to 5 days: panel and per-type editors (2), condition and duration builders (1),
+palette and badges (1), validation and connector catalogue endpoint (1).</p>
+<h3 id="s-step-3-create-new-processes-and-rules-tables-from-the-ui">Step 3: Create new processes and rules tables from the UI</h3>
+<p><strong>What you will see.</strong></p>
+<ul>
+<li>A <strong>New process</strong> button in the editor. You give a name (the key is derived), pick a use case folder and a
+starting template: blank (start, one human task, end), &quot;rules then route&quot; (start, rules task, gateway, two
+human tasks, end), or &quot;copy of an existing process&quot;. The editor opens with the template and you build with
+the palette and the panel.</li>
+<li><strong>Save draft</strong> next to Deploy. Drafts live in the model registry with status DRAFT, are listed in the
+Process drop-down, and can be reopened, renamed or deleted. Deploy promotes a draft to a live version.</li>
+<li>The same for rules tables: <strong>New rules table</strong> creates an empty table with one input and one output; the
+test runner works on it from the first row.</li>
+<li><strong>Import</strong> a <code>.bpmn</code> or <code>.dmn</code> file and <strong>Export</strong> the current one, for exchange with other tools.</li>
+<li>The Process and Rules drop-downs, the Start page and the inbox read from the registry, not from the
+hard-coded list. The three demo use cases become seed data the engine loads into the registry on first
+start, so nothing is lost.</li>
+</ul>
+<p><strong>How it works underneath.</strong> The registry already stores every model version with its source; it gains a
+DRAFT status, a save-draft endpoint and a delete-draft endpoint. bpmn-js can create a blank diagram; the
+templates are small BPMN files we ship. The UI&#39;s catalog file is replaced by calls to <code>/api/models</code> and
+<code>/api/forms</code> (see step 4), with the use case grouping kept as a folder attribute on each model.</p>
+<p><strong>Effort.</strong> About 3 days. This also delivers the draft-review-approve lifecycle that was on the roadmap,
+since drafts are the first half of it.</p>
+<h3 id="s-step-4-forms-storage-first-builder-later">Step 4: Forms (storage first, builder later)</h3>
+<p><strong>Step 4a, storage, do this early.</strong> Forms move from files into the registry as a FORM model type with the
+same JSON Schema content they have today, served by <code>/api/forms</code>. The inbox, the Start page and the case
+monitor load a form by key from the API. A simple <strong>form editor</strong> page shows the JSON on the left and the
+live rendered form on the right, so a new process can get a new form without a rebuild even before the
+visual builder exists. About 1 day. Without this, a process created in step 3 cannot have its own forms.</p>
+<p><strong>Step 4b, the visual form builder.</strong> A page where an analyst assembles a form without seeing JSON:</p>
+<ul>
+<li>a field palette: text, long text, number, money, percentage, date, yes/no, drop-down with options,
+multi-select, file reference, section heading, and read-only &quot;case data&quot; fields;</li>
+<li>drag to order, click a field to set its label, required, help text, validation (min/max, pattern), options;</li>
+<li>simple visibility rules (&quot;show <em>reason</em> when <em>decision</em> is REJECT&quot;);</li>
+<li>a live preview rendered with the same components the inbox uses;</li>
+<li>save produces the JSON Schema and UI schema behind the scenes and stores them in the registry, versioned.</li>
+</ul>
+<p><strong>How it works underneath.</strong> Our forms are JSON Schema rendered by react-jsonschema-form with MUI, so the
+builder is an editor for that schema: field list in, schema out. Building it ourselves keeps the look inside
+the design system. The quick alternative, the bpmn.io form-js editor, is MIT licensed and works in days, but
+it renders with its own styling and its own form format, so we would run two form systems. Recommendation:
+build our own, after steps 1 to 3.</p>
+<p><strong>Effort.</strong> Storage and JSON editor about 1 day; visual builder about 6 to 8 days.</p>
+<h2 id="s-4-recommended-order-and-why">4. Recommended order and why</h2>
+<ol>
+<li><strong>Case Monitor</strong> (step 1): fast, immediately visible, and it is what managers ask to see first.</li>
+<li><strong>Properties panel, palette, validation</strong> (step 2): the gap that stops analysts from owning a process.</li>
+<li><strong>New process and rules table from the UI, registry drafts</strong> (step 3): meaningful only once step 2 exists,
+otherwise a new process is an empty drawing nobody can configure.</li>
+<li><strong>Form storage</strong> (step 4a) straight after step 3, then the <strong>visual builder</strong> (step 4b) when the rest is stable.</li>
+</ol>
+<p>Total, roughly three weeks of build for the four steps with the builder, about two without it. Each step
+ships and is pushed on its own, with the headless-browser check extended to cover it, so you can review
+after every step.</p>
+<h2 id="s-5-decisions-taken-in-this-plan-tell-me-if-you-disagree">5. Decisions taken in this plan (tell me if you disagree)</h2>
+<ul>
+<li>Actions from the Case Monitor respect the persona&#39;s queues, as the inbox does. A &quot;supervisor&quot; persona
+gets reassign, suspend, cancel and move-to-step. Real permissions come with Keycloak roles later.</li>
+<li>The properties panel is our own MUI component, not the bpmn.io properties panel.</li>
+<li>Rules tasks stay as Flowable service tasks of type dmn (the portable, supported form); the badge and the
+panel make them readable.</li>
+<li>Forms stay JSON Schema; the builder produces JSON Schema.</li>
+<li>The demo use cases become seed data in the registry; the files in <code>usecases/</code> remain the source of truth
+for the repository and the tests.</li>
+</ul>
+</article>
+</div>
+<p class="footer">Generated from <code>docs/plan-no-code-ui.md</code> by <code>npm run docs</code>. Diagrams rendered from the deployed BPMN models.</p>
+</body>
+</html>

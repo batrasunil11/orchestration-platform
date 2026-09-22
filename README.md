@@ -43,7 +43,7 @@ To have an LLM write the agents' summaries, set `ANTHROPIC_API_KEY` (and `pip in
 | `platform-ui` | React + MUI: inbox with JSON Schema forms, start-a-case, process editor (bpmn-js), rules editor (dmn-js) with test runner, dashboard, model registry; theme isolated in `src/theme/theme.ts` |
 | `agents` | Python external workers: document review, settlement repair; pluggable LLM |
 | `usecases/*` | per use case: `bpmn/`, `dmn/`, `forms/` (JSON Schema), `tests/` (rules test cases) |
-| `docs` | [**complete guide**](docs/guide.md) (terminology, architecture, use cases, routing patterns), [architecture](docs/architecture.md), [demo walkthrough](docs/demo-script.md), [phase 0 findings](docs/phase-0-findings.md); presentable HTML versions in `docs/html/` (`npm run docs` in platform-ui), rendered diagrams in `docs/img/` (`npm run diagrams`) |
+| `docs` | [**complete guide**](docs/guide.md) (terminology, architecture, use cases, routing patterns), [architecture](docs/architecture.md), [demo walkthrough](docs/demo-script.md), [phase 0 findings](docs/phase-0-findings.md), [plan for case monitor, properties panel, new processes and forms from the UI](docs/plan-no-code-ui.md); presentable HTML versions in `docs/html/` (`npm run docs` in platform-ui), rendered diagrams in `docs/img/` (`npm run diagrams`) |
 | `scripts` | start everything for a local demo |
 
 ## Tests
@@ -59,9 +59,11 @@ cd agents && python -m unittest       # agent logic
 Done: engine and platform API, translator, registry, editors with test runner, inbox and forms,
 dashboard, three use cases end to end, two agents, headless-browser check of every screen.
 
-Next: login (Keycloak/OIDC) replacing the personas; draft → review → approve lifecycle in the registry;
-properties panel in the process editor so analysts never see XML; Kafka intake for the trade feed;
-PostgreSQL via Docker Compose; MCP server so assistants can operate the platform.
+Next, in order (see [docs/plan-no-code-ui.md](docs/plan-no-code-ui.md)): case monitor on the dashboard
+(table of cases, status, form, actions); properties panel, smart palette and validation in the process
+editor so analysts never see XML; new processes and rules tables created from the UI with drafts in the
+registry; forms stored in the registry, then a visual form builder. After that: login (Keycloak/OIDC)
+replacing the personas; Kafka intake for the trade feed; PostgreSQL via Docker Compose; MCP server.
 
 ## Licences
 
