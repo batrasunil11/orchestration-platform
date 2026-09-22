@@ -60,6 +60,27 @@ cannot approve anything; it informs a rule or a person, and every step is in the
 What to say: the same platform handles high-volume, mostly automatic flows. Straight-through rate and
 break ageing are visible live, and the desk's routing is a table the desk can change.
 
+## 4. Building without code (6 min): the analyst makes a whole workflow
+
+1. **Process** > click *Determine approval authority*: the panel says it is a **Rules task**, which table
+   it runs, what it reads and what it writes; *Open table* jumps to the rules. Click the human task: form,
+   queue, due-in, priority. Click the arrow out of a decision in *KYC Review*: the condition is built as
+   field, operator, value. Nobody sees XML.
+2. **Process** > **New** > *Limit breach escalation* > *Rules then route*. Configure each step from the
+   panel; the list under the diagram says what is still missing until **Check** says "No problems found".
+   **Save draft**: nothing runs on it. **Deploy**: it appears on the **Start** tab at once.
+3. **Forms** > **New** > *Waiver request*: add an amount, a decision with radio buttons, and a reason that
+   appears only when the decision is Reject; the preview reacts live and shows the case data a submission
+   would produce. **Publish**, then pick the form on any human task in the process editor.
+4. **Models**: every version and draft, with *Open* and *Download*; **Upload** takes BPMN, DMN or form
+   files made in another tool and saves them as drafts.
+5. **Dashboard** > the cases table: filter by process or status, open a case: the diagram shows where it
+   is, the timeline what happened, the Form tab completes the waiting task, and a supervisor persona can
+   reassign, suspend, cancel or move it to another step.
+
+What to say: the four things a vendor product sells (a properties panel, a form builder, a registry
+with drafts, a case monitor) are here, on open-source components, and they all write standard files.
+
 ## Closing points
 
 - Open standards (BPMN, DMN): models move to Flowable Enterprise unchanged and to Alfresco with small changes.

@@ -105,6 +105,7 @@ blockquote { margin: 0 0 14px; padding: 6px 16px; border-left: 3px solid var(--a
   <nav class="toc" aria-label="Contents"><p class="toc-title">Contents</p><ol><li class="h2"><a href="#s-1-credit-approval-routing-5-min-the-analyst-changes-a-rule-nobody-redeploys-code">1. Credit approval routing (5 min): the analyst changes a rule, nobody redeploys code</a></li>
 <li class="h2"><a href="#s-2-client-onboarding-with-kyc-8-min-humans-systems-ai-and-rules-in-one-flow">2. Client onboarding with KYC (8 min): humans, systems, AI and rules in one flow</a></li>
 <li class="h2"><a href="#s-3-trade-settlement-exceptions-5-min-event-driven-straight-through-where-possible">3. Trade settlement exceptions (5 min): event-driven, straight-through where possible</a></li>
+<li class="h2"><a href="#s-4-building-without-code-6-min-the-analyst-makes-a-whole-workflow">4. Building without code (6 min): the analyst makes a whole workflow</a></li>
 <li class="h2"><a href="#s-closing-points">Closing points</a></li></ol></nav>
   <article><h1 id="s-demo-walkthrough">Demo walkthrough</h1>
 <p>About 20 minutes. Everything runs locally; all data is synthetic. Start with <code>scripts/start-dev.ps1</code>
@@ -164,6 +165,26 @@ Newco trade is priority 95. Change the threshold, test, deploy.</li>
 </ol>
 <p>What to say: the same platform handles high-volume, mostly automatic flows. Straight-through rate and
 break ageing are visible live, and the desk&#39;s routing is a table the desk can change.</p>
+<h2 id="s-4-building-without-code-6-min-the-analyst-makes-a-whole-workflow">4. Building without code (6 min): the analyst makes a whole workflow</h2>
+<ol>
+<li><strong>Process</strong> &gt; click <em>Determine approval authority</em>: the panel says it is a <strong>Rules task</strong>, which table
+it runs, what it reads and what it writes; <em>Open table</em> jumps to the rules. Click the human task: form,
+queue, due-in, priority. Click the arrow out of a decision in <em>KYC Review</em>: the condition is built as
+field, operator, value. Nobody sees XML.</li>
+<li><strong>Process</strong> &gt; <strong>New</strong> &gt; <em>Limit breach escalation</em> &gt; <em>Rules then route</em>. Configure each step from the
+panel; the list under the diagram says what is still missing until <strong>Check</strong> says &quot;No problems found&quot;.
+<strong>Save draft</strong>: nothing runs on it. <strong>Deploy</strong>: it appears on the <strong>Start</strong> tab at once.</li>
+<li><strong>Forms</strong> &gt; <strong>New</strong> &gt; <em>Waiver request</em>: add an amount, a decision with radio buttons, and a reason that
+appears only when the decision is Reject; the preview reacts live and shows the case data a submission
+would produce. <strong>Publish</strong>, then pick the form on any human task in the process editor.</li>
+<li><strong>Models</strong>: every version and draft, with <em>Open</em> and <em>Download</em>; <strong>Upload</strong> takes BPMN, DMN or form
+files made in another tool and saves them as drafts.</li>
+<li><strong>Dashboard</strong> &gt; the cases table: filter by process or status, open a case: the diagram shows where it
+is, the timeline what happened, the Form tab completes the waiting task, and a supervisor persona can
+reassign, suspend, cancel or move it to another step.</li>
+</ol>
+<p>What to say: the four things a vendor product sells (a properties panel, a form builder, a registry
+with drafts, a case monitor) are here, on open-source components, and they all write standard files.</p>
 <h2 id="s-closing-points">Closing points</h2>
 <ul>
 <li>Open standards (BPMN, DMN): models move to Flowable Enterprise unchanged and to Alfresco with small changes.</li>
