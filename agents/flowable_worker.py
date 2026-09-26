@@ -138,7 +138,7 @@ def ask_llm(system: str, prompt: str) -> str | None:
 
         client = anthropic.Anthropic()
         response = client.messages.create(
-            model=os.environ.get("LLM_MODEL", "claude-opus-5"),
+            model=os.environ.get("LLM_MODEL", "claude-opus-5-5"),
             max_tokens=2000,
             output_config={"effort": "low"},
             system=system,

@@ -29,7 +29,7 @@ python -m unittest                         # tests
 
 | Provider | Set | Notes |
 |---|---|---|
-| Claude | `ANTHROPIC_API_KEY` (and `pip install anthropic`) | model from `LLM_MODEL`, default `claude-opus-5` |
+| Claude | `ANTHROPIC_API_KEY` (and `pip install anthropic`) | model from `LLM_MODEL`, default `claude-opus-5-5` |
 | Local model | `OLLAMA_URL=http://localhost:11434` | model from `LLM_MODEL`, default `llama3.1`; no data leaves the machine |
 | None | (nothing) | deterministic completeness check only |
 

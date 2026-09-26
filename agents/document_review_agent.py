@@ -23,7 +23,7 @@ Providers (picked from the environment, first match wins):
     neither                 -> deterministic review only
 
 Configuration: see flowable_worker.py (ENGINE_URL, WORKER_ID, POLL_SECONDS) and LLM_MODEL
-(default claude-opus-5 for Anthropic, llama3.1 for Ollama).
+(default claude-opus-5-5 for Anthropic, llama3.1 for Ollama).
 """
 
 from __future__ import annotations
