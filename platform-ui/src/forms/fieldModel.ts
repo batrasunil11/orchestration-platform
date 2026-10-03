@@ -809,5 +809,20 @@ const indexIn = (order: string[], name: string) => {
 
 /** Plausible values for case variables shown in the preview */
 export function sampleContext(names: string[]): Record<string, unknown> {
-  return Object.fromEntries(names.map((name) => [name, /amount|notional|score|volume|exposure|limit/i.test(name) ? 1250000 : /hit|required|repaired/i.test(name) ? true : `sample ${name}`]));
+  const sample = (name: string): unknown => {
+    if (/currency/i.test(name)) return 'USD';
+    if (/country/i.test(name)) return 'GB';
+    if (/amount|notional|volume|exposure|limit|price/i.test(name)) return 1250000;
+    if (/score|confidence/i.test(name)) return 0.82;
+    if (/quantity|count/i.test(name)) return 1000;
+    if (/hit|required|repaired|flag/i.test(name)) return true;
+    if (/date|time/i.test(name)) return new Date().toISOString().slice(0, 10);
+    if (/rating|band|level/i.test(name)) return 'MEDIUM';
+    if (/status/i.test(name)) return 'OPEN';
+    if (/reference|^.*Id$/.test(name)) return 'REF-10042';
+    if (/name$/i.test(name)) return 'Northwind Capital Partners LP';
+    if (/matches|headlines|documents|details|summary/i.test(name)) return [];
+    return `sample ${name}`;
+  };
+  return Object.fromEntries(names.map((name) => [name, sample(name)]));
 }

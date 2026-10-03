@@ -125,6 +125,9 @@ if (await combos.count()) {
   await combos.first().click();
   await page.getByRole('option').first().click();
 }
+// A decision is never pre-selected: pick the first radio button when the form has some
+const radios = drawerForm.getByRole('radio');
+if (await radios.count()) await radios.first().check();
 const boxes = drawerForm.locator('textarea, input[type="text"]');
 for (let i = 0; i < (await boxes.count()); i++) {
   const box = boxes.nth(i);

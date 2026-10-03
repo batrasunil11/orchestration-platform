@@ -28,6 +28,10 @@ import tradeFeedForm from '../../../usecases/trade-settlement/forms/trade-feed.f
 import settlementBreakForm from '../../../usecases/trade-settlement/forms/settlement-break.form.json';
 import cutoffEscalationForm from '../../../usecases/trade-settlement/forms/cutoff-escalation.form.json';
 
+import galleryTradeTicketForm from '../../../usecases/form-gallery/forms/trade-ticket.form.json';
+import galleryOnboardingFullForm from '../../../usecases/form-gallery/forms/onboarding-full.form.json';
+import galleryCreditMemoForm from '../../../usecases/form-gallery/forms/credit-memo.form.json';
+
 import type { DecisionTestCase } from '../api/models';
 
 export interface FormDefinition {
@@ -168,6 +172,14 @@ export const USE_CASES: UseCase[] = [
       }
     ],
     forms: [asForm(tradeFeedForm), asForm(settlementBreakForm), asForm(cutoffEscalationForm)]
+  },
+  {
+    id: 'form-gallery',
+    name: 'Form gallery',
+    summary: 'Three forms that show every control and layout the designer offers: a trade ticket, a full onboarding intake and a credit memo.',
+    processes: [],
+    decisions: [],
+    forms: [asForm(galleryTradeTicketForm), asForm(galleryOnboardingFullForm), asForm(galleryCreditMemoForm)]
   }
 ];
 

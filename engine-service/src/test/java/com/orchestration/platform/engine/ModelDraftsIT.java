@@ -79,7 +79,7 @@ class ModelDraftsIT {
 
         assertThatThrownBy(() -> controller.saveDraft(new ModelController.ModelUpload(null, "<html><body>nope</body></html>", "x")))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("Not a BPMN or DMN file");
+                .hasMessageContaining("Not a BPMN, DMN or form file");
     }
 
     private static String read(String relative) throws IOException {

@@ -72,12 +72,25 @@ export function Markdown({ text }: { text: string }) {
         const lines = block.split('\n').filter((l) => l.trim() !== '');
         if (!lines.length) return null;
         const heading = /^(#{1,3})\s+(.*)$/.exec(lines[0]);
-        if (heading && lines.length === 1) {
+        if (heading) {
+          // A heading, with any lines under it as its paragraph
           const variant = heading[1].length === 1 ? 'h6' : heading[1].length === 2 ? 'subtitle1' : 'subtitle2';
           return (
-            <Typography key={b} variant={variant} gutterBottom>
-              {inline(heading[2])}
-            </Typography>
+            <Fragment key={b}>
+              <Typography variant={variant} gutterBottom>
+                {inline(heading[2])}
+              </Typography>
+              {lines.length > 1 && (
+                <Typography variant="body2" sx={{ mb: 1 }}>
+                  {lines.slice(1).map((l, i) => (
+                    <Fragment key={i}>
+                      {i > 0 && <br />}
+                      {inline(l)}
+                    </Fragment>
+                  ))}
+                </Typography>
+              )}
+            </Fragment>
           );
         }
         if (lines.every((l) => /^\s*[-*]\s+/.test(l))) {

@@ -1,64 +1,61 @@
 {
   "key": "kyc-review",
   "title": "KYC analyst review",
-  "context": [
-    "caseReference",
-    "legalName",
-    "entityType",
-    "countryOfIncorporation",
-    "countryRiskBand",
-    "riskRating",
-    "eddRequired",
-    "sanctionsHit",
-    "sanctionsMatches",
-    "pepHit",
-    "pepDetails",
-    "adverseMediaScore",
-    "adverseMediaHeadlines",
-    "docConfidence",
-    "docReviewSummary",
-    "missingDocuments",
-    "additionalInformation"
-  ],
+  "context": [],
   "schema": {
     "type": "object",
-    "required": [
-      "kycDecision"
-    ],
+    "required": ["kycDecision"],
     "properties": {
+      "reviewComments": { "type": "string", "title": "Comments" },
       "kycDecision": {
         "type": "string",
         "title": "Decision",
         "oneOf": [
-          {
-            "const": "APPROVE",
-            "title": "Approve"
-          },
-          {
-            "const": "REQUEST_INFO",
-            "title": "Request more information"
-          },
-          {
-            "const": "REJECT",
-            "title": "Reject"
-          }
+          { "const": "APPROVE", "title": "Approve" },
+          { "const": "REQUEST_INFO", "title": "Request more information" },
+          { "const": "REJECT", "title": "Reject" }
         ]
-      },
-      "reviewComments": {
-        "type": "string",
-        "title": "Comments"
       }
     }
   },
   "uiSchema": {
-    "kycDecision": {
-      "ui:widget": "radio"
-    },
-    "reviewComments": {
-      "ui:widget": "textarea",
-      "ui:options": {
-        "rows": 3
-      }
+    "reviewComments": { "ui:widget": "textarea", "ui:options": { "rows": 3 }, "ui:rules": { "required": "kycDecision = \"REJECT\" or kycDecision = \"REQUEST_INFO\"" }, "ui:help": "Required when you reject or ask for more information." },
+    "kycDecision": { "ui:widget": "decisionButtons", "ui:options": { "colours": { "APPROVE": "success", "REJECT": "error" } } },
+    "ui:layout": {
+      "version": 2,
+      "blocks": [
+        { "row": [{ "caseDetails": ["caseReference", "legalName", "entityType", "countryOfIncorporation"], "title": "Client", "span": 12 }] },
+        { "row": [{ "callout": "Sanctions screening returned a hit. Review the matches under Screening before deciding.", "title": "Sanctions hit", "severity": "error", "rules": { "visible": "sanctionsHit = true" }, "span": 12 }] },
+        { "row": [{ "callout": "Enhanced due diligence applies to this client (risk rating {{riskRating}}).", "severity": "warning", "rules": { "visible": "eddRequired = true" }, "span": 12 }] },
+        {
+          "tabs": [
+            {
+              "label": "Screening",
+              "blocks": [
+                { "row": [{ "display": "riskRating", "label": "Risk rating", "span": 3 }, { "display": "countryRiskBand", "label": "Country risk band", "span": 3 }, { "display": "eddRequired", "label": "Enhanced due diligence", "format": "yesNo", "span": 3 }, { "display": "adverseMediaScore", "label": "Adverse media score", "span": 3 }] },
+                { "section": "Sanctions", "blocks": [{ "row": [{ "display": "sanctionsHit", "label": "Hit", "format": "yesNo", "span": 3 }, { "display": "sanctionsMatches", "label": "Matches", "format": "json", "span": 9 }] }] },
+                { "section": "Politically exposed persons", "blocks": [{ "row": [{ "display": "pepHit", "label": "Hit", "format": "yesNo", "span": 3 }, { "display": "pepDetails", "label": "Details", "span": 9 }] }] },
+                { "section": "Adverse media", "blocks": [{ "row": [{ "display": "adverseMediaHeadlines", "label": "Headlines", "format": "json", "span": 12 }] }] }
+              ]
+            },
+            {
+              "label": "Documents",
+              "blocks": [
+                { "row": [{ "display": "docConfidence", "label": "AI confidence (0 to 1)", "span": 3 }, { "display": "docReviewSummary", "label": "AI review", "span": 9 }] },
+                { "row": [{ "display": "missingDocuments", "label": "Missing documents", "format": "json", "span": 6 }, { "display": "additionalInformation", "label": "Additional information from the relationship manager", "span": 6 }] }
+              ]
+            },
+            {
+              "label": "Decision",
+              "blocks": [
+                { "row": [{ "text": "Approve clears the client for set-up. **Request more information** sends the case back to the relationship manager. **Reject** ends the onboarding.", "span": 12 }] },
+                { "row": [{ "field": "reviewComments", "span": 12 }] },
+                { "row": [{ "field": "kycDecision", "span": 12 }] }
+              ]
+            }
+          ]
+        }
+      ]
     }
   }
 }

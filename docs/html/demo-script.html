@@ -99,7 +99,7 @@ blockquote { margin: 0 0 14px; padding: 6px 16px; border-left: 3px solid var(--a
   <p class="eyebrow">Orchestration Platform</p>
   <h1>Demo walkthrough</h1>
   
-  <p class="meta"><span>Built 2026-09-22</span><span>Flowable 8 · bpmn.io · React MUI</span><span>All data synthetic</span></p>
+  <p class="meta"><span>Built 2026-10-03</span><span>Flowable 8 · bpmn.io · React MUI</span><span>All data synthetic</span></p>
 </div></header>
 <div class="layout">
   <nav class="toc" aria-label="Contents"><p class="toc-title">Contents</p><ol><li class="h2"><a href="#s-1-credit-approval-routing-5-min-the-analyst-changes-a-rule-nobody-redeploys-code">1. Credit approval routing (5 min): the analyst changes a rule, nobody redeploys code</a></li>
@@ -174,9 +174,11 @@ field, operator, value. Nobody sees XML.</li>
 <li><strong>Process</strong> &gt; <strong>New</strong> &gt; <em>Limit breach escalation</em> &gt; <em>Rules then route</em>. Configure each step from the
 panel; the list under the diagram says what is still missing until <strong>Check</strong> says &quot;No problems found&quot;.
 <strong>Save draft</strong>: nothing runs on it. <strong>Deploy</strong>: it appears on the <strong>Start</strong> tab at once.</li>
-<li><strong>Forms</strong> &gt; <strong>New</strong> &gt; <em>Waiver request</em>: add an amount, a decision with radio buttons, and a reason that
-appears only when the decision is Reject; the preview reacts live and shows the case data a submission
-would produce. <strong>Publish</strong>, then pick the form on any human task in the process editor.</li>
+<li><strong>Forms</strong> &gt; open <em>Trade ticket (gallery)</em>: tabs, lookups, a calculated notional, an allocations grid
+with totals and an error note when the quantities do not add up, decision buttons; switch to <strong>Test</strong>
+and fill it in. Then <strong>New</strong> &gt; <em>Waiver request</em>: drag an amount and a decision next to each other,
+add a reason with the rule <em>visible when decision = REJECT</em>, open <strong>Variables</strong> to see which case
+variables the step already has. <strong>Publish</strong>, then pick the form on any human task in the process editor.</li>
 <li><strong>Models</strong>: every version and draft, with <em>Open</em> and <em>Download</em>; <strong>Upload</strong> takes BPMN, DMN or form
 files made in another tool and saves them as drafts.</li>
 <li><strong>Dashboard</strong> &gt; the cases table: filter by process or status, open a case: the diagram shows where it

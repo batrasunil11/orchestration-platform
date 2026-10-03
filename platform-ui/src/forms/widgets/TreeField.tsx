@@ -58,11 +58,16 @@ export function TreeField({ schema, uiSchema, formData, onChange, required, disa
   const multiple = schema.type === 'array' || options.multiple === true;
   const source = options.source ?? 'options';
   const [remote, setRemote] = useState<Flat[]>([]);
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     if (source !== 'lookup' || !options.lookup) return;
     let cancelled = false;
-    searchLookup(options.lookup, { limit: 500, all: true }).then((entries) => !cancelled && setRemote(entries.map((e) => ({ value: e.value, label: e.label, parent: e.parent }))));
+    searchLookup(options.lookup, { limit: 500, all: true }).then((entries) => {
+      if (cancelled) return;
+      setRemote(entries.map((e) => ({ value: e.value, label: e.label, parent: e.parent })));
+      setLoaded(true);
+    });
     return () => {
       cancelled = true;
     };
@@ -88,7 +93,7 @@ export function TreeField({ schema, uiSchema, formData, onChange, required, disa
       <Box sx={{ border: 1, borderColor: rawErrors?.length ? 'error.main' : 'divider', borderRadius: 1, p: 0.5, maxHeight: 320, overflow: 'auto', opacity: locked ? 0.7 : 1, pointerEvents: locked ? 'none' : undefined }}>
         {items.length === 0 ? (
           <Typography variant="caption" color="text.secondary" sx={{ p: 1, display: 'block' }}>
-            {source === 'lookup' ? 'Loading…' : 'Nothing to choose from.'}
+            {source === 'lookup' && !loaded ? 'Loading…' : source === 'lookup' ? `Nothing in the lookup "${options.lookup}" (is the engine running?)` : 'Nothing to choose from.'}
           </Typography>
         ) : multiple ? (
           <RichTreeView items={items} multiSelect checkboxSelection selectedItems={selected as string[]} defaultExpandedItems={expanded} onSelectedItemsChange={(_, ids) => onChange(ids.length ? ids : undefined, fieldPathId.path)} />

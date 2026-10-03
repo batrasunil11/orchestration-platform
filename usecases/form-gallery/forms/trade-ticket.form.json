@@ -1,0 +1,598 @@
+{
+  "key": "gallery-trade-ticket",
+  "title": "Trade ticket (gallery)",
+  "context": [],
+  "schema": {
+    "type": "object",
+    "required": [
+      "instrument",
+      "counterparty",
+      "side",
+      "quantity",
+      "price",
+      "tradeDate",
+      "book",
+      "settlementMethod",
+      "decision"
+    ],
+    "properties": {
+      "instrument": {
+        "type": "string",
+        "title": "Instrument"
+      },
+      "counterparty": {
+        "type": "string",
+        "title": "Counterparty"
+      },
+      "side": {
+        "type": "string",
+        "title": "Side",
+        "oneOf": [
+          {
+            "const": "BUY",
+            "title": "Buy"
+          },
+          {
+            "const": "SELL",
+            "title": "Sell"
+          }
+        ]
+      },
+      "quantity": {
+        "type": "number",
+        "title": "Quantity",
+        "minimum": 1
+      },
+      "price": {
+        "type": "number",
+        "title": "Price",
+        "minimum": 0
+      },
+      "tradeCurrency": {
+        "type": "string",
+        "title": "Currency"
+      },
+      "tradeDate": {
+        "type": "string",
+        "format": "date",
+        "title": "Trade date"
+      },
+      "valueDate": {
+        "type": "string",
+        "format": "date-time",
+        "title": "Value date & time"
+      },
+      "settlementCutoff": {
+        "type": "string",
+        "format": "time",
+        "title": "Settlement cut-off"
+      },
+      "notional": {
+        "type": "number",
+        "title": "Notional"
+      },
+      "book": {
+        "type": "string",
+        "title": "Book"
+      },
+      "allocations": {
+        "type": "array",
+        "title": "Allocations",
+        "minItems": 1,
+        "items": {
+          "type": "object",
+          "properties": {
+            "account": {
+              "type": "string",
+              "title": "Account"
+            },
+            "allocationBook": {
+              "type": "string",
+              "title": "Book"
+            },
+            "allocatedQuantity": {
+              "type": "number",
+              "title": "Quantity"
+            },
+            "allocatedAmount": {
+              "type": "number",
+              "title": "Amount"
+            },
+            "confirmed": {
+              "type": "boolean",
+              "title": "Confirmed"
+            }
+          }
+        }
+      },
+      "allocatedTotal": {
+        "type": "number",
+        "title": "Allocated quantity"
+      },
+      "fees": {
+        "type": "array",
+        "title": "Fees and charges",
+        "items": {
+          "type": "object",
+          "properties": {
+            "feeType": {
+              "type": "string",
+              "title": "Type",
+              "oneOf": [
+                {
+                  "const": "COMMISSION",
+                  "title": "Commission"
+                },
+                {
+                  "const": "TAX",
+                  "title": "Transaction tax"
+                },
+                {
+                  "const": "OTHER",
+                  "title": "Other"
+                }
+              ]
+            },
+            "feeAmount": {
+              "type": "number",
+              "title": "Amount"
+            },
+            "feeNote": {
+              "type": "string",
+              "title": "Note"
+            }
+          }
+        }
+      },
+      "settlementMethod": {
+        "type": "string",
+        "title": "Settlement method",
+        "oneOf": [
+          {
+            "const": "DVP",
+            "title": "Delivery versus payment"
+          },
+          {
+            "const": "FOP",
+            "title": "Free of payment"
+          }
+        ]
+      },
+      "ssi": {
+        "type": "string",
+        "title": "Settlement instruction (SSI)"
+      },
+      "partialAllowed": {
+        "type": "boolean",
+        "title": "Partial settlement allowed"
+      },
+      "urgency": {
+        "type": "number",
+        "title": "Urgency",
+        "minimum": 1,
+        "maximum": 5
+      },
+      "specialInstructions": {
+        "type": "string",
+        "title": "Special instructions"
+      },
+      "comments": {
+        "type": "string",
+        "title": "Comments"
+      },
+      "decision": {
+        "type": "string",
+        "title": "Decision",
+        "oneOf": [
+          {
+            "const": "APPROVE",
+            "title": "Approve"
+          },
+          {
+            "const": "AMEND",
+            "title": "Send back to amend"
+          },
+          {
+            "const": "REJECT",
+            "title": "Reject"
+          }
+        ]
+      }
+    }
+  },
+  "uiSchema": {
+    "instrument": {
+      "ui:field": "autocomplete",
+      "ui:options": {
+        "source": "lookup",
+        "lookup": "instruments"
+      },
+      "ui:help": "ISIN or name; searched in the security master."
+    },
+    "counterparty": {
+      "ui:field": "autocomplete",
+      "ui:options": {
+        "source": "lookup",
+        "lookup": "counterparties"
+      }
+    },
+    "side": {
+      "ui:widget": "toggleButtons"
+    },
+    "price": {
+      "ui:widget": "amount",
+      "ui:options": {
+        "currency": "{{currency}}",
+        "decimals": 4
+      }
+    },
+    "tradeCurrency": {
+      "ui:field": "autocomplete",
+      "ui:options": {
+        "source": "lookup",
+        "lookup": "currencies"
+      },
+      "ui:help": "Leave empty to use the case currency."
+    },
+    "tradeDate": {
+      "ui:widget": "date"
+    },
+    "valueDate": {
+      "ui:widget": "dateTime"
+    },
+    "settlementCutoff": {
+      "ui:widget": "time"
+    },
+    "notional": {
+      "ui:widget": "calculated",
+      "ui:readonly": true,
+      "ui:options": {
+        "expression": "quantity * price",
+        "format": "amount"
+      }
+    },
+    "book": {
+      "ui:field": "tree",
+      "ui:options": {
+        "source": "lookup",
+        "lookup": "books"
+      },
+      "ui:help": "Desks and their books."
+    },
+    "allocations": {
+      "ui:field": "dataGrid",
+      "ui:options": {
+        "columns": {
+          "allocationBook": {
+            "lookup": "books"
+          },
+          "allocatedAmount": {
+            "type": "amount"
+          }
+        },
+        "totals": [
+          "allocatedQuantity",
+          "allocatedAmount"
+        ]
+      }
+    },
+    "allocatedTotal": {
+      "ui:widget": "calculated",
+      "ui:readonly": true,
+      "ui:options": {
+        "expression": "sum(allocations.allocatedQuantity)",
+        "format": "text"
+      }
+    },
+    "fees": {
+      "ui:field": "repeating",
+      "ui:options": {
+        "columns": {
+          "feeAmount": {
+            "type": "amount"
+          }
+        },
+        "itemLabel": "Fee"
+      }
+    },
+    "settlementMethod": {
+      "ui:widget": "radio"
+    },
+    "ssi": {
+      "ui:rules": {
+        "required": "settlementMethod = \"DVP\""
+      },
+      "ui:help": "Required for delivery versus payment."
+    },
+    "partialAllowed": {
+      "ui:widget": "switch"
+    },
+    "urgency": {
+      "ui:widget": "range",
+      "ui:options": {
+        "step": 1
+      }
+    },
+    "specialInstructions": {
+      "ui:widget": "richText",
+      "ui:options": {
+        "rows": 5
+      }
+    },
+    "comments": {
+      "ui:widget": "textarea",
+      "ui:options": {
+        "rows": 3
+      },
+      "ui:rules": {
+        "required": "decision = \"REJECT\" or decision = \"AMEND\""
+      },
+      "ui:help": "Required when the ticket is rejected or sent back."
+    },
+    "decision": {
+      "ui:widget": "decisionButtons",
+      "ui:options": {
+        "colours": {
+          "APPROVE": "success",
+          "REJECT": "error"
+        }
+      }
+    },
+    "ui:openAs": "page",
+    "ui:layout": {
+      "version": 2,
+      "blocks": [
+        {
+          "row": [
+            {
+              "caseDetails": [
+                "tradeId",
+                "trader",
+                "matchStatus"
+              ],
+              "title": "Trade",
+              "span": 12
+            }
+          ]
+        },
+        {
+          "tabs": [
+            {
+              "label": "Trade",
+              "blocks": [
+                {
+                  "section": "Instrument and counterparty",
+                  "blocks": [
+                    {
+                      "row": [
+                        {
+                          "field": "instrument",
+                          "span": 6
+                        },
+                        {
+                          "field": "counterparty",
+                          "span": 6
+                        }
+                      ]
+                    },
+                    {
+                      "row": [
+                        {
+                          "field": "side",
+                          "span": 3
+                        },
+                        {
+                          "field": "quantity",
+                          "span": 3
+                        },
+                        {
+                          "field": "price",
+                          "span": 3
+                        },
+                        {
+                          "field": "tradeCurrency",
+                          "span": 3
+                        }
+                      ]
+                    },
+                    {
+                      "row": [
+                        {
+                          "field": "tradeDate",
+                          "span": 4
+                        },
+                        {
+                          "field": "valueDate",
+                          "span": 4
+                        },
+                        {
+                          "field": "settlementCutoff",
+                          "span": 4
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "section": "Booking",
+                  "blocks": [
+                    {
+                      "row": [
+                        {
+                          "field": "notional",
+                          "span": 4
+                        },
+                        {
+                          "field": "book",
+                          "span": 8
+                        }
+                      ]
+                    },
+                    {
+                      "row": [
+                        {
+                          "callout": "This trade is above the desk limit of {{currency}} 10,000,000: the desk head approves it after you.",
+                          "title": "Large trade",
+                          "severity": "warning",
+                          "rules": {
+                            "visible": "notional > 10000000"
+                          },
+                          "span": 12
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "label": "Allocations",
+              "blocks": [
+                {
+                  "row": [
+                    {
+                      "text": "Split the trade across accounts. **Quantities must add up** to the trade quantity; the grid sorts and filters like a spreadsheet.",
+                      "span": 12
+                    }
+                  ]
+                },
+                {
+                  "row": [
+                    {
+                      "field": "allocations",
+                      "span": 12
+                    }
+                  ]
+                },
+                {
+                  "row": [
+                    {
+                      "field": "allocatedTotal",
+                      "span": 4
+                    },
+                    {
+                      "display": "quantity",
+                      "label": "Trade quantity",
+                      "span": 4
+                    }
+                  ]
+                },
+                {
+                  "row": [
+                    {
+                      "callout": "The allocations ({{allocatedTotal}}) do not add up to the trade quantity ({{quantity}}).",
+                      "severity": "error",
+                      "rules": {
+                        "visible": "allocatedTotal != null and quantity != null and allocatedTotal != quantity"
+                      },
+                      "span": 12
+                    }
+                  ]
+                },
+                {
+                  "row": [
+                    {
+                      "field": "fees",
+                      "span": 12
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "label": "Settlement",
+              "blocks": [
+                {
+                  "row": [
+                    {
+                      "field": "settlementMethod",
+                      "span": 4
+                    },
+                    {
+                      "field": "ssi",
+                      "span": 8
+                    }
+                  ]
+                },
+                {
+                  "row": [
+                    {
+                      "field": "partialAllowed",
+                      "span": 4
+                    },
+                    {
+                      "field": "urgency",
+                      "span": 8
+                    }
+                  ]
+                },
+                {
+                  "row": [
+                    {
+                      "divider": true,
+                      "span": 12
+                    }
+                  ]
+                },
+                {
+                  "row": [
+                    {
+                      "field": "specialInstructions",
+                      "span": 12
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "label": "Review",
+              "blocks": [
+                {
+                  "row": [
+                    {
+                      "display": "notional",
+                      "label": "Notional",
+                      "format": "amount",
+                      "span": 3
+                    },
+                    {
+                      "display": "side",
+                      "label": "Side",
+                      "span": 3
+                    },
+                    {
+                      "display": "book",
+                      "label": "Book",
+                      "span": 3
+                    },
+                    {
+                      "display": "settlementMethod",
+                      "label": "Settlement",
+                      "span": 3
+                    }
+                  ]
+                },
+                {
+                  "row": [
+                    {
+                      "field": "comments",
+                      "span": 12
+                    }
+                  ]
+                },
+                {
+                  "row": [
+                    {
+                      "field": "decision",
+                      "span": 12
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

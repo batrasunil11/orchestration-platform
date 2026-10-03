@@ -15,7 +15,7 @@ tested model with the loop below.
 ```
 usecases/<use-case>/bpmn/<process>.bpmn20.xml    one process per file, id = process key (camelCase)
 usecases/<use-case>/dmn/<table>.dmn              one decision per file, decision id = table key
-usecases/<use-case>/forms/<form>.form.json       JSON Schema forms; key = formKey used in the BPMN
+usecases/<use-case>/forms/<form>.form.json       JSON Schema forms (+ layout, rules); key = formKey used in the BPMN
 usecases/<use-case>/tests/<table>.tests.json     cases for a rules table
 platform-ui/src/usecases/catalog.ts              registers the files with the UI (until the registry serves them)
 engine-service/.../connectors/*.java             connectors (beans named in flowable:delegateExpression)
@@ -129,19 +129,64 @@ rule and column. Put the general row last as the catch-all. Add a `tests/<key>.t
     "decision": { "type": "string", "title": "Decision", "oneOf": [
       { "const": "APPROVE", "title": "Approve" }, { "const": "REJECT", "title": "Reject" } ] },
     "comments": { "type": "string", "title": "Comments" } } },
-  "uiSchema": { "comments": { "ui:widget": "textarea" } } }
+  "uiSchema": {
+    "decision": { "ui:widget": "decisionButtons", "ui:options": { "colours": { "APPROVE": "success", "REJECT": "error" } } },
+    "comments": { "ui:widget": "textarea", "ui:options": { "rows": 3 }, "ui:rules": { "required": "decision = \"REJECT\"" } },
+    "ui:layout": { "version": 2, "blocks": [
+      { "row": [{ "caseDetails": ["legalName", "riskRating"], "span": 12 }] },
+      { "row": [{ "field": "comments", "span": 8 }, { "display": "riskRating", "label": "Risk rating", "span": 4 }] },
+      { "row": [{ "field": "decision", "span": 12 }] } ] } } }
 ```
 
-`context` lists case variables shown read-only above the form. Start forms add `"processKey"`. Field
-names become process variables (numbers as integer/double, booleans, objects as JSON). A field shown only
-under a condition goes into `schema.allOf[]` as `{ "if": { "properties": { "decision": { "const": "REJECT" } }, "required": ["decision"] }, "then": { "properties": { "reason": {...} }, "required": ["reason"] } }`.
-Rich controls are named in the uiSchema: `"ui:widget": "richText"` on a string, `"ui:field": "grid"` on
-an array of objects (a table whose item properties are the columns); the components behind those names
-live in `platform-ui/src/forms/widgets.tsx`. Fields named like existing variables are pre-filled.
-Publish it with `POST /api/forms` (body = the definition) so screens use it at once, or save it as a
-draft with `POST /api/models/drafts`; the demo files are also registered in
-`platform-ui/src/usecases/catalog.ts` (form, and the process/decision with its tests). Keep to the
-constructs above so the form builder can open the form; anything else is edited as JSON there.
+Field names become process variables (numbers as integer/double, booleans, arrays and objects as JSON);
+a field named like an existing variable is pre-filled with it. Start forms add `"processKey"`. `context`
+lists variables shown read-only above the form (prefer `caseDetails` / `display` cells in the layout).
+
+**Layout** (`"ui:layout"`, version 2): `blocks` are rows, sections and tabs. A row holds cells with a
+`span` out of 12: `{ "field": "<name>", "span": 6 }` or a display cell: `{ "text": "Markdown with {{var}}" }`,
+`{ "callout": "…", "title": "…", "severity": "info|success|warning|error", "rules": {…} }`,
+`{ "display": "<variable>", "label": "…", "format": "text|amount|percent|date|dateTime|yesNo|json" }`,
+`{ "caseDetails": ["a", "b"], "title": "…" }`, `{ "divider": true }`, `{ "spacer": true }`. A section is
+`{ "section": "Title", "description": "…", "collapsible": true, "rules": {…}, "blocks": [...] }`; tabs are
+`{ "tabs": [{ "label": "…", "rules": {…}, "blocks": [...] }] }`. `"ui:openAs": "page"` opens the form full
+width in the inbox. Fields the layout does not place come after it, one per row.
+
+**Rules** (`"ui:rules"` on a field, `rules` on a block): `{ "visible": "...", "required": "...", "readOnly":
+"...", "disabled": "..." }`, each a FEEL expression over the case variables and the typed values
+(`riskRating = "HIGH" and not(sanctionsHit)`, `country in ["IR", "KP"]`, `count(owners) > 3`,
+`amount != null`). True applies the rule; a missing variable applies nothing. Hidden fields are neither
+validated nor submitted. Do not use `allOf/if/then` for conditions any more (still read, no longer written).
+
+**Controls** (schema type → `ui:widget` / `ui:field`, with `ui:options`):
+
+| Control | Schema | uiSchema |
+|---|---|---|
+| Amount | `number` | `"ui:widget": "amount"`, options `currency` (ISO code or `{{currency}}`), `decimals` |
+| Percentage (stored as shown: 12.5) | `number` | `"ui:widget": "percent"`, options `decimals` |
+| Slider | `number` with `minimum`/`maximum` | `"ui:widget": "range"`, options `step` |
+| Date / date & time / time | `string` with `format` `date` / `date-time` / `time` | `"ui:widget": "date"` / `"dateTime"` / `"time"` |
+| Switch | `boolean` | `"ui:widget": "switch"` |
+| Choice as radio / buttons | `string` with `enum` or `oneOf` consts | `"ui:widget": "radio"` / `"toggleButtons"` |
+| Several choices | `array` of `string` with `enum`/`oneOf`, `uniqueItems` | `"ui:widget": "checkboxes"` |
+| Autocomplete | `string`, or `array` of `string` for several | `"ui:field": "autocomplete"`, options `source` (`options` = the schema's enum/oneOf, `variable` + `variable`, `lookup` + `lookup`), `multiple`, `freeSolo` |
+| Tree | `string` or `array` of `string` | `"ui:field": "tree"`, options `source`, `lookup`/`variable`, `multiple`, `parents` (`{ "VALUE": "PARENT" }` for typed options) |
+| Decision buttons | `string` with `oneOf` consts | `"ui:widget": "decisionButtons"`, options `colours` |
+| Rich text (HTML) | `string` | `"ui:widget": "richText"`, options `rows` |
+| Table / data grid | `array` of `object`; item properties are the columns (`string`, `number`, `boolean`, `string` + `format: date`, `string` + `enum`/`oneOf`); `minItems`/`maxItems` | `"ui:field": "grid"` (a few rows) or `"dataGrid"` (many rows, AG Grid), options `columns` (`{ "<col>": { "type": "amount", "lookup": "<name>" } }`), `totals` (column names) |
+| Repeating group | as table | `"ui:field": "repeating"`, options `itemLabel`, `columns` |
+| Calculated | `number` / `string` / `boolean` | `"ui:widget": "calculated"`, `"ui:readonly": true`, options `expression` (FEEL, e.g. `sum(allocations.amount)`), `format` |
+
+Lookups (`GET /api/lookups`): `countries`, `currencies`, `entityTypes`, `counterparties`, `instruments`,
+`books` and `legalEntities` (hierarchies), `documentTypes`; add more under `platform.lookups` in
+`application.yml` (static `values`, or `url` with `{q}`/`{parent}` and `valueField`/`labelField`/`parentField`).
+The components behind the control names live in `platform-ui/src/forms/widgets/index.ts`.
+
+Publish with `POST /api/forms` (body = the definition) so screens use it at once, or save a draft with
+`POST /api/models/drafts`; demo files are also registered in `platform-ui/src/usecases/catalog.ts`.
+Keep to the constructs above so the designer can open the form; anything else is edited as JSON there.
+The round-trip test (`platform-ui/src/forms/fieldModel.test.ts`) reads every bundled form, so a new file
+must open in the designer and list its schema properties in layout order. The gallery forms in
+`usecases/form-gallery/forms/` show every control and layout.
 
 ## 6. Connectors and agents
 

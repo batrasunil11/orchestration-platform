@@ -45,8 +45,8 @@ with the models carried over.
 |---|---|
 | Design a process | BPMN editor in the browser (bpmn.io) with a **properties panel** in business language: click any step to see and change its form, queue, due date, rules table, connector or AI agent; palette entries for *Human task*, *Rules task*, *Connector*, *AI agent*, *Call process*; a **Check** that lists problems before deploy (section 3.6). **New** processes and rules tables from templates, **drafts** saved in the registry, **import and export** of BPMN and DMN files made in any tool (section 3.8) |
 | Design decision logic | DMN decision-table editor in the browser, with **saved test cases** you run before deploying |
-| Work tasks | Inbox per role, each task with a form and the case's details |
-| Design forms | **Form builder** in the browser: click or drag controls (text, number, date, yes/no, choices, rich text, table), mark them required, show a field only when another has a given value, watch the live preview, save drafts, publish; forms are versioned in the registry, picked from a drop-down on any step, and pre-fill from case data (section 3.9) |
+| Work tasks | Inbox per role, each task with a form and the case's details; wide forms open as a full page |
+| Design forms | **Form designer** in the browser: the live form is the canvas; drag controls onto it, rows on a 12-unit grid, sections and tabs; every MUI control plus autocomplete with lookups, trees, amounts, date-times, rich text, tables, an AG Grid data grid, repeating groups, calculated fields and decision buttons; visible / required / read-only / disabled **rules** in FEEL; a **variable catalogue** derived from the process models says which case variables exist at the step that shows the form; Test mode, drafts, versioned publishing (section 3.9) |
 | Start work | Start forms for each process; a trade-feed replay for the settlement case |
 | Integrate systems | Connectors: small Java classes that call a REST API and copy the reply into the case |
 | Use AI | Agents in Python that pick up work from the engine and return an opinion the rules or a person act on |
@@ -441,61 +441,106 @@ works out the type, key and name from the file; `GET /api/models/{type}/{key}/wo
 draft, else the latest deployed file, else *none*; `GET /api/models/start-forms` reads the start events
 of the newest deployed processes.
 
-### 3.9 The form builder
+### 3.9 The form designer
 
 The **Forms** tab is where the screens people fill in are made, without JSON. Pick a form or press
-**New** (name and key, like a process). The left side has the form's settings and its fields, the right
-side is a live preview that behaves exactly like the inbox.
+**New** (name and key, like a process). The page has three panes: the **controls** on the left, the
+**canvas** in the middle, which is the live form itself, and the **properties** of whatever is selected
+on the right. Nothing is a mock-up: the canvas renders the same components the inbox uses.
 
-- **Form settings**: title; whether the form *starts a process* (it then appears on the Start tab and its
-  fields become the case's first data) or is a task form; which case details are shown read-only above
-  the fields (for example `legalName, riskRating`).
-- **Controls**: text, long text, number, date, yes/no, choice (drop-down or radio buttons), several
-  choices (tick boxes), rich text and table. Click a control to add it, or **drag it into the list**;
-  drag fields to reorder them (the arrows work too). Each field has a label, a technical name (derived
-  from the label, used as the case data field), required or not, a default, help text, a placeholder,
-  and type specifics: minimum and maximum for numbers, length limits and an optional pattern for text,
-  the options for choices written one per line as `VALUE | Label`, the columns of a table as
-  `name | Label | number`.
-- **Layout**: a form has a number of columns for large screens (1 to 4) and each field a width in
-  columns; long text, rich text and tables take the full width by default. *Section heading* controls
-  group the fields after them under a title. The layout follows the width of the panel the form sits in,
-  not the browser: a 3-column form is 3 columns on a wide page, 2 in a medium panel and 1 in a narrow
-  drawer, and the inbox widens its drawer for multi-column forms. The preview has Desktop, Tablet and
-  Phone widths to check all three.
-- **Case data in and out**: every field becomes a case variable with the field's name. When a task form
-  has a field named like an existing variable, the field starts with the current value, so a task form
-  can show and correct data entered earlier (for example the amount from the start form). *Case details
-  shown read-only* lists variables to display without editing.
-- **Rich controls**: the rich text and table controls are rendered by components registered by name in
-  `platform-ui/src/forms/widgets.tsx` (`richText`, `grid`). The demo ships simple stand-ins (a
-  multi-line box; an editable table with add and remove row). An organisation replaces them with its own
-  components, for example a rich text editor such as CKEditor or a data grid such as AG Grid, by
-  implementing the same props and registering them under the same names; the builder, the stored
-  definitions and every screen stay unchanged. The same mechanism adds any further control.
-- **Show only when**: a field can appear only when another field has a given value, for example a
-  *reason* that shows up when *decision* is REJECT. The preview reacts as you try it.
-- **Preview**: fill it in and press *Submit (preview)* to see exactly which case data the form would
-  produce; nothing is sent anywhere.
+- **Canvas**: click a control to add it at the end, or drag it onto the canvas where it should go: a
+  line between rows shows where a new row would start, a bar at the left or right of a field shows that
+  the control would share that row. Rows are a 12-unit grid: drag the right edge of a field to change
+  its width, or pick a width in the properties (full, three quarters, two thirds, half, third, quarter).
+  Drag fields between rows, into sections and tabs. Select anything to edit it; **Delete** removes it,
+  **Ctrl+D** duplicates it, **Ctrl+Z / Ctrl+Y** undo and redo. The width buttons show the form as a
+  desktop, laptop, tablet or phone would, scaled to fit the screen.
+- **Design / Test**: Design is for arranging; Test fills the form in exactly as the inbox would, with the
+  sample values of the case variables (see *Variables*), and *Submit (test)* shows the case data a
+  submission would produce. Nothing is sent anywhere.
+- **Layout**: a **Section** groups rows under a title, optionally collapsible; **Tabs** hold several pages
+  of rows, each tab with a name and a visibility rule, and a badge counts the fields with errors in a tab
+  when a submission fails. Sections and tabs nest. A form can **open as a side panel** (default) or as a
+  **full page**: the inbox then gives it the whole screen.
+- **Controls**. *Inputs*: text, long text, number (or a slider), amount (thousands separators, decimals,
+  a currency code or `{{currency}}` for the case's own), percentage (stored as the number shown), date,
+  date & time, time, yes/no (tick box or switch). *Choices*: choice (drop-down, radio buttons or a row of
+  buttons), several choices (tick boxes), **autocomplete** (type to search a list typed in, a case
+  variable holding the options, or a **lookup** served by the platform: countries, currencies, entity
+  types, counterparties, instruments, books, legal entities, document types, and whatever a deployment
+  configures; one value or several; free text allowed or not), **tree** (pick one or several nodes of a
+  hierarchy: desks and books, legal entities, from a lookup, a variable or options typed with a parent),
+  **decision buttons** (Approve / Reject / ... with a colour each; a click sets the decision and submits
+  the form). *Rich*: **rich text** (a real editor; the stored value is HTML), **table** (a few rows with
+  typed columns: text, number, amount, date, yes/no, choice from options or a lookup; totals under the
+  table; minimum and maximum rows), **data grid** (for many rows: sort, filter, resize, edit in place,
+  select rows to remove, totals pinned at the bottom), **repeating group** (a small form repeated per
+  item, for example per beneficial owner), **calculated** (a FEEL expression recomputed as values are
+  typed: `sum(allocations.amount)`, `quantity * price`, `if riskRating = "HIGH" then "Senior" else
+  "Analyst"`). *Display*: read-only value (any case variable, formatted as an amount, percentage, date,
+  yes/no or structure), case details (several variables as a table), text block (Markdown with
+  `{{variable}}`), note (information, warning or error, with a visibility rule), divider, spacer.
+- **Field settings**: label, the technical **field name** (the case variable the field reads and writes:
+  the properties say whether that variable already exists and where it is set, or whether this form
+  creates it), type, width, options (`VALUE | Label`), default, help, placeholder; **Validation**:
+  minimum and maximum, length limits and a pattern for text, row limits for tables.
+- **Rules**: every field, section, tab and note has four rules: **visible**, **required**, **read-only**
+  and **disabled**. Each is *always / never*, or *when a condition holds*. A condition is built as
+  *variable · operator · value* (equals, is not, is one of, greater than, has a value, ...), several
+  joined with and / or, or written as a **FEEL** expression (the language of the rules tables and the
+  path conditions): `riskRating = "HIGH" and not(sanctionsHit)`, `count(owners) > 3`. Conditions see
+  the case variables and the values typed into the form, and react as the person types. The canvas
+  applies them to the sample values and dims what they would hide; a hidden field is neither validated
+  nor submitted.
+- **Variables**: the designer knows which case variables exist. The **Variables** panel under the canvas
+  lists them *as seen from the step that shows the form* (a form used by several steps lets you pick;
+  a start form sees nothing yet): the variable, its type, what sets it (a start or task form, a rules
+  table's output, a connector, an AI agent, a *set case data* step, a sub-process, the calling process),
+  whether it **exists by this step** on some path of the process, how **this form** uses it (a field
+  that edits it, shown or in a rule), in how many of the latest real cases it was **seen**, and its
+  **sample value** for the canvas and Test mode, editable. Warnings point out variables the form uses
+  that nothing sets before that step, and fields whose type differs from where the variable is set.
+  From a row: show the variable as a read-only value, add it to the case details, or add a field that
+  edits it. The same catalogue feeds the pickers for field names, conditions and case details.
 - **Save draft / Publish** work as for processes. A published form is picked up immediately by the inbox,
   the Start tab and the case monitor, including by tasks of cases that were already running, because
   forms are looked up by key when a task is opened. It appears in the *Form* drop-down of every human
-  task and start event in the process editor, where **Open form** jumps to it in the builder. Versions
+  task and start event in the process editor, where **Open form** jumps to it in the designer. Versions
   are kept in the registry with the author's file. The demo use cases run on the same forms: *Deploy all
-  demo models* publishes them, and editing one of them in the builder changes what those cases show.
+  demo models* publishes them, and editing one of them in the designer changes what those cases show.
+- **Gallery**: three demo forms show every control and layout on capital-markets screens: a **trade
+  ticket** (tabs for trade, allocations, settlement and review; instrument and counterparty lookups,
+  amount in the case currency, a calculated notional, a tree of books, an allocations data grid with
+  totals and an error note when the quantities do not add up, fees as a repeating group, decision
+  buttons), a **full client onboarding intake** (collapsible sections, entity type and country lookups,
+  beneficial owners with a calculated ownership total that must reach 100 %, documents from a lookup,
+  a legal-entity tree) and a **credit memo** (a facilities table with totals, a calculated total limit, a
+  risk-score slider, a covenant switch that reveals a required explanation, a rich-text narrative, a
+  recommendation whose conditions appear only when chosen). The **KYC analyst review** of the onboarding
+  demo uses the same means: client details, notes that appear on a sanctions hit or when enhanced due
+  diligence applies, screening and document tabs of read-only values, and decision buttons.
 - **JSON**: the same form as JSON Schema plus display hints, for developers and for forms that use
-  settings the builder does not offer (nested objects, patterns beyond one field, custom widgets). Such
+  settings the designer does not offer (nested objects, patterns beyond one field, custom widgets). Such
   forms open in JSON mode automatically. *File → Import / Export* exchange `.form.json` files, and the
   Models page upload accepts them too.
 
 Underneath: forms are `FORM` rows in the same registry as processes and rules tables (`/api/forms`
 lists the newest published version of each, `POST /api/forms` publishes; drafts go through
-`/api/models/drafts`). The builder's field list is converted to JSON Schema (`allOf` with `if`/`then`
-for conditional fields) and back; the layout is `"ui:layout"` in the display hints (columns, and an
-ordered list of fields with spans and section headings), rendered by a CSS grid with container
-queries; the renderer is the same react-jsonschema-form component behind the single swap point in
-`platform-ui/src/forms/index.ts`, so a different form library can take over the look without touching
-the builder or the screens.
+`/api/models/drafts`). The designer's tree of rows, sections and tabs is converted to JSON Schema and
+back; the layout is `"ui:layout"` (version 2: blocks of rows, sections and tabs, cells with a span out of
+12 and display cells) in the display hints, rules are `"ui:rules"` on a field or `rules` on a block,
+each a FEEL expression evaluated in the browser by `feelin`, calculated fields are `"ui:widget":
+"calculated"` with an expression. Controls are named in the uiSchema (`amount`, `percent`, `dateTime`,
+`toggleButtons`, `switch`, `range`, `richText`, `decisionButtons`, `calculated`; fields `autocomplete`,
+`tree`, `grid`, `dataGrid`, `repeating`) and mapped to components in
+`platform-ui/src/forms/widgets/index.ts`: rich text is mui-tiptap by default and CKEditor 5 with
+`VITE_RICH_TEXT_EDITOR=ckeditor` (licence key in `VITE_CKEDITOR_LICENSE_KEY`), the data grid is AG Grid
+Community, the tree is MUI X Tree View, the pickers MUI X Date Pickers; a different component for any
+control registers under the same name. Lookups come from `/api/lookups` (built-in reference data plus
+`platform.lookups` in `application.yml`: static lists or REST calls with `{q}`), observed variables from
+`/api/processes/{key}/variables`, and the variable catalogue is computed in the browser from the
+deployed BPMN, DMN and forms (`platform-ui/src/forms/variables/variableCatalog.ts`). The renderer is
+the same react-jsonschema-form component behind the single swap point in `platform-ui/src/forms/index.ts`.
 
 ---
 

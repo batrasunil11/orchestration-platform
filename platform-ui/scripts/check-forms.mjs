@@ -162,7 +162,10 @@ await page.screenshot({ path: `${OUT}/forms-registry.png` });
 
 // --- 1. a demo form opens in the designer as cells on the canvas
 await openFormInBuilder('KYC analyst review');
-check((await cellNames()).join(',') === 'kycDecision,reviewComments', `demo form read into the designer (${(await cellNames()).join(',')})`);
+check((await page.getByTestId('form-tabs').count()) === 1 && (await canvas().getByTestId('section-Sanctions').count()) === 1, 'demo form opens with its tabs and sections');
+await page.getByTestId('form-tabs').getByRole('tab', { name: 'Decision' }).click();
+await page.waitForTimeout(400);
+check((await cellNames()).join(',') === 'reviewComments,kycDecision', `demo form read into the designer (${(await cellNames()).join(',')})`);
 check((await statusChip()).includes('Published version'), `demo form is a published version (${await statusChip()})`);
 
 // The variables panel: derived from the process models, seen from the step that shows this form
@@ -176,10 +179,11 @@ check((await variables.getByTestId('variable-legalName').textContent()).includes
 check((await variables.getByTestId('variable-kycDecision').textContent()).includes('field: Decision'), "the form's own fields are marked");
 check((await variables.getByTestId('variable-seniorDecision').locator('svg[data-testid="ScheduleIcon"]').count()) === 1 && (await variables.getByTestId('variable-riskRating').locator('svg[data-testid="CheckIcon"]').count()) === 1, 'availability follows the flow: risk rating exists here, the senior decision does not yet');
 check((await page.getByTestId('variable-problems').count()) === 0, 'no warnings for the demo form');
+const displaysBefore = await canvas().getByTestId('display-riskRating').count();
 await variables.getByRole('button', { name: 'actions for riskRating' }).click();
 await page.getByRole('menuitem', { name: 'Show as a read-only value' }).click();
 await page.waitForTimeout(500);
-check((await canvas().getByTestId('display-riskRating').count()) === 1, 'a variable can be placed as a read-only value from the panel');
+check((await canvas().getByTestId('display-riskRating').count()) === displaysBefore + 1, 'a variable can be placed as a read-only value from the panel');
 await page.screenshot({ path: `${OUT}/forms-variables.png` });
 await page.getByRole('button', { name: 'undo' }).click();
 await page.getByRole('button', { name: /toggle Variables/ }).click();

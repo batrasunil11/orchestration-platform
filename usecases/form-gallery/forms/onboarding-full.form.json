@@ -1,0 +1,102 @@
+{
+  "key": "gallery-onboarding-full",
+  "title": "Client onboarding, full intake (gallery)",
+  "context": ["initiator"],
+  "schema": {
+    "type": "object",
+    "required": ["legalName", "entityType", "countryOfIncorporation", "bookingEntity", "confirmAccuracy"],
+    "properties": {
+      "legalName": { "type": "string", "title": "Legal name", "minLength": 2 },
+      "lei": { "type": "string", "title": "LEI", "pattern": "^[A-Z0-9]{18}[0-9]{2}$" },
+      "entityType": { "type": "string", "title": "Entity type" },
+      "countryOfIncorporation": { "type": "string", "title": "Country of incorporation" },
+      "incorporationDate": { "type": "string", "format": "date", "title": "Incorporated on" },
+      "regulated": { "type": "boolean", "title": "Regulated entity" },
+      "regulator": { "type": "string", "title": "Regulator" },
+      "website": { "type": "string", "title": "Website" },
+      "owners": {
+        "type": "array",
+        "title": "Beneficial owners",
+        "minItems": 1,
+        "items": {
+          "type": "object",
+          "properties": {
+            "ownerName": { "type": "string", "title": "Name" },
+            "ownerCountry": { "type": "string", "title": "Country" },
+            "share": { "type": "number", "title": "Share (%)" },
+            "pep": { "type": "boolean", "title": "Politically exposed" }
+          }
+        }
+      },
+      "ownershipTotal": { "type": "number", "title": "Ownership declared" },
+      "documentsProvided": { "type": "array", "title": "Documents provided", "uniqueItems": true, "items": { "type": "string" } },
+      "documentsNote": { "type": "string", "title": "Notes on the documents" },
+      "products": { "type": "array", "title": "Products", "uniqueItems": true, "items": { "type": "string", "oneOf": [{ "const": "EQUITIES", "title": "Equities" }, { "const": "FIXED_INCOME", "title": "Fixed income" }, { "const": "FX", "title": "FX" }, { "const": "DERIVATIVES", "title": "Derivatives" }] } },
+      "expectedVolume": { "type": "number", "title": "Expected monthly volume", "minimum": 0 },
+      "bookingEntity": { "type": "string", "title": "Booking entity" },
+      "riskAppetite": { "type": "number", "title": "Risk appetite (1 low – 5 high)", "minimum": 1, "maximum": 5 },
+      "confirmAccuracy": { "type": "boolean", "title": "I confirm the information is accurate" }
+    }
+  },
+  "uiSchema": {
+    "lei": { "ui:help": "20 characters, for example 549300NWCP0000000001." },
+    "entityType": { "ui:field": "autocomplete", "ui:options": { "source": "lookup", "lookup": "entityTypes" } },
+    "countryOfIncorporation": { "ui:field": "autocomplete", "ui:options": { "source": "lookup", "lookup": "countries" } },
+    "incorporationDate": { "ui:widget": "date" },
+    "regulated": { "ui:widget": "switch" },
+    "regulator": { "ui:rules": { "visible": "regulated = true", "required": "regulated = true" } },
+    "owners": { "ui:field": "repeating", "ui:options": { "columns": { "ownerCountry": { "lookup": "countries" } }, "itemLabel": "Beneficial owner" } },
+    "ownershipTotal": { "ui:widget": "calculated", "ui:readonly": true, "ui:options": { "expression": "sum(owners.share)", "format": "percent" } },
+    "documentsProvided": { "ui:field": "autocomplete", "ui:options": { "source": "lookup", "lookup": "documentTypes", "multiple": true } },
+    "documentsNote": { "ui:widget": "textarea", "ui:options": { "rows": 2 } },
+    "products": { "ui:widget": "checkboxes" },
+    "expectedVolume": { "ui:widget": "amount", "ui:options": { "currency": "USD", "decimals": 0 } },
+    "bookingEntity": { "ui:field": "tree", "ui:options": { "source": "lookup", "lookup": "legalEntities" }, "ui:help": "The group entity the client is booked with." },
+    "riskAppetite": { "ui:widget": "range", "ui:options": { "step": 1 } },
+    "confirmAccuracy": { "ui:widget": "switch" },
+    "ui:openAs": "page",
+    "ui:layout": {
+      "version": 2,
+      "blocks": [
+        { "row": [{ "text": "# New corporate client\nComplete every section. Fields marked * are required; the ownership shares must add up to 100 %.", "span": 12 }] },
+        {
+          "section": "Client",
+          "blocks": [
+            { "row": [{ "field": "legalName", "span": 8 }, { "field": "lei", "span": 4 }] },
+            { "row": [{ "field": "entityType", "span": 6 }, { "field": "countryOfIncorporation", "span": 6 }] },
+            { "row": [{ "field": "incorporationDate", "span": 4 }, { "field": "regulated", "span": 4 }, { "field": "regulator", "span": 4 }] },
+            { "row": [{ "field": "website", "span": 6 }] }
+          ]
+        },
+        {
+          "section": "Ownership",
+          "description": "Everyone holding 10 % or more.",
+          "collapsible": true,
+          "blocks": [
+            { "row": [{ "field": "owners", "span": 12 }] },
+            { "row": [{ "field": "ownershipTotal", "span": 4 }, { "callout": "Shares add up to {{ownershipTotal}} %, not 100 %.", "severity": "error", "rules": { "visible": "ownershipTotal != null and ownershipTotal != 100" }, "span": 8 }] }
+          ]
+        },
+        {
+          "section": "Documents",
+          "collapsible": true,
+          "blocks": [
+            { "row": [{ "field": "documentsProvided", "span": 12 }] },
+            { "row": [{ "field": "documentsNote", "span": 12 }] }
+          ]
+        },
+        {
+          "section": "Business and risk",
+          "collapsible": true,
+          "blocks": [
+            { "row": [{ "field": "products", "span": 6 }, { "field": "expectedVolume", "span": 6 }] },
+            { "row": [{ "field": "bookingEntity", "span": 7 }, { "field": "riskAppetite", "span": 5 }] },
+            { "row": [{ "callout": "Derivatives need an ISDA before the first trade; the legal team is informed automatically.", "severity": "info", "rules": { "visible": "list contains(products, \"DERIVATIVES\")" }, "span": 12 }] }
+          ]
+        },
+        { "row": [{ "divider": true, "span": 12 }] },
+        { "row": [{ "field": "confirmAccuracy", "span": 12 }] }
+      ]
+    }
+  }
+}

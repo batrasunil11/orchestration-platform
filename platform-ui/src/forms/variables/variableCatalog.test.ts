@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { FormDefinition } from '../../usecases/catalog';
@@ -8,7 +8,7 @@ const usecases = resolve(__dirname, '../../../../usecases');
 const read = (rel: string) => readFileSync(join(usecases, rel), 'utf8');
 const dirs = readdirSync(usecases, { withFileTypes: true }).filter((d) => d.isDirectory());
 const forms: FormDefinition[] = dirs.flatMap((d) => readdirSync(join(usecases, d.name, 'forms')).map((f) => JSON.parse(read(join(d.name, 'forms', f)))));
-const decisions = dirs.flatMap((d) => readdirSync(join(usecases, d.name, 'dmn')).map((f) => ({ key: /id="([^"]+)"/.exec(read(join(d.name, 'dmn', f)).split('<decision ')[1] ?? '')?.[1] ?? f, xml: read(join(d.name, 'dmn', f)) })));
+const decisions = dirs.filter((d) => existsSync(join(usecases, d.name, 'dmn'))).flatMap((d) => readdirSync(join(usecases, d.name, 'dmn')).map((f) => ({ key: /id="([^"]+)"/.exec(read(join(d.name, 'dmn', f)).split('<decision ')[1] ?? '')?.[1] ?? f, xml: read(join(d.name, 'dmn', f)) })));
 
 const inputs: CatalogInputs = {
   processes: [

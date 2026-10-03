@@ -1,0 +1,299 @@
+{
+  "key": "gallery-credit-memo",
+  "title": "Credit memo (gallery)",
+  "context": [
+    "borrower",
+    "exposureAmount",
+    "internalRating",
+    "approverLevel"
+  ],
+  "schema": {
+    "type": "object",
+    "required": [
+      "facilities",
+      "narrative",
+      "recommendation"
+    ],
+    "properties": {
+      "totalLimit": {
+        "type": "number",
+        "title": "Total limit requested"
+      },
+      "utilisation": {
+        "type": "number",
+        "title": "Expected utilisation",
+        "minimum": 0,
+        "maximum": 100
+      },
+      "facilities": {
+        "type": "array",
+        "title": "Facilities",
+        "minItems": 1,
+        "maxItems": 8,
+        "items": {
+          "type": "object",
+          "properties": {
+            "facility": {
+              "type": "string",
+              "title": "Facility"
+            },
+            "facilityType": {
+              "type": "string",
+              "title": "Type",
+              "oneOf": [
+                {
+                  "const": "REVOLVER",
+                  "title": "Revolving credit"
+                },
+                {
+                  "const": "TERM",
+                  "title": "Term loan"
+                },
+                {
+                  "const": "GUARANTEE",
+                  "title": "Guarantee"
+                }
+              ]
+            },
+            "limit": {
+              "type": "number",
+              "title": "Limit"
+            },
+            "maturity": {
+              "type": "string",
+              "format": "date",
+              "title": "Maturity"
+            },
+            "secured": {
+              "type": "boolean",
+              "title": "Secured"
+            }
+          }
+        }
+      },
+      "riskScore": {
+        "type": "number",
+        "title": "Risk score",
+        "minimum": 0,
+        "maximum": 100
+      },
+      "covenantsOk": {
+        "type": "boolean",
+        "title": "Financial covenants met"
+      },
+      "covenantBreach": {
+        "type": "string",
+        "title": "Which covenant is breached, and the remedy"
+      },
+      "narrative": {
+        "type": "string",
+        "title": "Credit narrative"
+      },
+      "recommendation": {
+        "type": "string",
+        "title": "Recommendation",
+        "oneOf": [
+          {
+            "const": "APPROVE",
+            "title": "Approve"
+          },
+          {
+            "const": "APPROVE_WITH_CONDITIONS",
+            "title": "Approve with conditions"
+          },
+          {
+            "const": "DECLINE",
+            "title": "Decline"
+          }
+        ]
+      },
+      "conditions": {
+        "type": "string",
+        "title": "Conditions"
+      }
+    }
+  },
+  "uiSchema": {
+    "facilities": {
+      "ui:field": "grid",
+      "ui:options": {
+        "columns": {
+          "limit": {
+            "type": "amount"
+          }
+        },
+        "totals": [
+          "limit"
+        ]
+      }
+    },
+    "totalLimit": {
+      "ui:widget": "calculated",
+      "ui:readonly": true,
+      "ui:options": {
+        "expression": "sum(facilities.limit)",
+        "format": "amount"
+      }
+    },
+    "utilisation": {
+      "ui:widget": "percent",
+      "ui:options": {
+        "decimals": 0
+      }
+    },
+    "riskScore": {
+      "ui:widget": "range",
+      "ui:options": {
+        "step": 5
+      }
+    },
+    "covenantsOk": {
+      "ui:widget": "switch"
+    },
+    "covenantBreach": {
+      "ui:widget": "textarea",
+      "ui:options": {
+        "rows": 2
+      },
+      "ui:rules": {
+        "visible": "covenantsOk = false",
+        "required": "covenantsOk = false"
+      }
+    },
+    "narrative": {
+      "ui:widget": "richText",
+      "ui:options": {
+        "rows": 8
+      }
+    },
+    "recommendation": {
+      "ui:widget": "toggleButtons"
+    },
+    "conditions": {
+      "ui:widget": "textarea",
+      "ui:options": {
+        "rows": 3
+      },
+      "ui:rules": {
+        "visible": "recommendation = \"APPROVE_WITH_CONDITIONS\"",
+        "required": "recommendation = \"APPROVE_WITH_CONDITIONS\""
+      }
+    },
+    "ui:layout": {
+      "version": 2,
+      "blocks": [
+        {
+          "row": [
+            {
+              "callout": "Memo for **{{borrower}}** (rating {{internalRating}}): the request goes to the {{approverLevel}} level.",
+              "severity": "info",
+              "span": 12
+            }
+          ]
+        },
+        {
+          "section": "Exposure",
+          "blocks": [
+            {
+              "row": [
+                {
+                  "display": "exposureAmount",
+                  "label": "Current exposure",
+                  "format": "amount",
+                  "span": 3
+                },
+                {
+                  "display": "internalRating",
+                  "label": "Internal rating",
+                  "span": 3
+                },
+                {
+                  "field": "totalLimit",
+                  "span": 3
+                },
+                {
+                  "field": "utilisation",
+                  "span": 3
+                }
+              ]
+            },
+            {
+              "row": [
+                {
+                  "field": "facilities",
+                  "span": 12
+                }
+              ]
+            },
+            {
+              "row": [
+                {
+                  "callout": "Total limit exceeds twice the current exposure: attach the latest financials.",
+                  "severity": "warning",
+                  "rules": {
+                    "visible": "totalLimit > exposureAmount * 2"
+                  },
+                  "span": 12
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "section": "Assessment",
+          "blocks": [
+            {
+              "row": [
+                {
+                  "field": "riskScore",
+                  "span": 6
+                },
+                {
+                  "field": "covenantsOk",
+                  "span": 6
+                }
+              ]
+            },
+            {
+              "row": [
+                {
+                  "field": "covenantBreach",
+                  "span": 12
+                }
+              ]
+            },
+            {
+              "row": [
+                {
+                  "field": "narrative",
+                  "span": 12
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "section": "Recommendation",
+          "blocks": [
+            {
+              "row": [
+                {
+                  "field": "recommendation",
+                  "span": 12
+                }
+              ]
+            },
+            {
+              "row": [
+                {
+                  "field": "conditions",
+                  "span": 12
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -69,9 +69,11 @@ break ageing are visible live, and the desk's routing is a table the desk can ch
 2. **Process** > **New** > *Limit breach escalation* > *Rules then route*. Configure each step from the
    panel; the list under the diagram says what is still missing until **Check** says "No problems found".
    **Save draft**: nothing runs on it. **Deploy**: it appears on the **Start** tab at once.
-3. **Forms** > **New** > *Waiver request*: add an amount, a decision with radio buttons, and a reason that
-   appears only when the decision is Reject; the preview reacts live and shows the case data a submission
-   would produce. **Publish**, then pick the form on any human task in the process editor.
+3. **Forms** > open *Trade ticket (gallery)*: tabs, lookups, a calculated notional, an allocations grid
+   with totals and an error note when the quantities do not add up, decision buttons; switch to **Test**
+   and fill it in. Then **New** > *Waiver request*: drag an amount and a decision next to each other,
+   add a reason with the rule *visible when decision = REJECT*, open **Variables** to see which case
+   variables the step already has. **Publish**, then pick the form on any human task in the process editor.
 4. **Models**: every version and draft, with *Open* and *Download*; **Upload** takes BPMN, DMN or form
    files made in another tool and saves them as drafts.
 5. **Dashboard** > the cases table: filter by process or status, open a case: the diagram shows where it
