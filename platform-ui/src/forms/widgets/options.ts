@@ -137,7 +137,7 @@ export function useOptions({ source = 'options', variable, lookup, params, schem
     if (source !== 'lookup' || !lookup || !stored.length) return;
     const unknown = stored.filter((v) => !resolved.some((o) => o.value === v) && !remote.some((o) => o.value === v));
     if (!unknown.length) return;
-    searchLookup(lookup, { values: unknown, params: JSON.parse(paramsKey) }).then((entries) => setResolved((r) => [...r, ...entries.map(fromEntry).filter((o) => !r.some((x) => x.value === o.value))]));
+    searchLookup(lookup, { values: unknown, params: JSON.parse(paramsKey) }).then((entries) => setResolved((r) => [...r, ...entries.map(fromEntry).filter((o) => unknown.includes(o.value) && !r.some((x) => x.value === o.value))]));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [source, lookup, storedKey, remote, paramsKey]);
 

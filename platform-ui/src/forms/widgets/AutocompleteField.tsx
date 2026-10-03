@@ -47,7 +47,13 @@ export function AutocompleteField({ schema, uiSchema, formData, onChange, requir
       readOnly={readonly}
       value={multiple ? stored.map(toOption) : stored.length ? toOption(stored[0]) : null}
       inputValue={typed}
-      onInputChange={(_, v, reason) => (reason !== 'reset' || !multiple) && setTyped(v)}
+      onInputChange={(_, v, reason) => {
+        // Every keystroke re-renders the field (and reloads the options, so the selected option is a new object);
+        // MUI answers with a "reset" to the selected label, which would wipe what is being typed. A reset while
+        // the user is in the box is ignored; selecting, clearing and leaving the box set the text as usual.
+        if (reason === 'reset' && document.activeElement?.id === fieldPathId.$id) return;
+        if (reason !== 'reset' || !multiple) setTyped(v);
+      }}
       filterOptions={options.source === 'lookup' && info && !info.parameters.length && info.kind === 'rest' ? (x) => x : undefined}
       isOptionEqualToValue={(o, v) => (typeof o === 'string' ? o : o.value) === (typeof v === 'string' ? v : v.value)}
       getOptionLabel={(o) => (typeof o === 'string' ? o : o.label)}

@@ -427,8 +427,18 @@ if (lookupsReal) {
   await canvasMode('Test');
   await page.waitForTimeout(1200);
   await canvas().getByRole('tab', { name: 'Trade' }).click();
-  await canvas().getByLabel('Counterparty').fill('alpen');
+  // real keystrokes: the text must stay while typing, before and after something is selected
+  await canvas().getByLabel('Counterparty').click();
+  await canvas().getByLabel('Counterparty').pressSequentially('alpen', { delay: 40 });
   await page.waitForTimeout(900);
+  check((await canvas().getByLabel('Counterparty').inputValue()) === 'alpen', 'text typed into the autocomplete stays while typing');
+  await page.getByRole('option', { name: /Alpenbank/ }).click();
+  await page.waitForTimeout(400);
+  await canvas().getByLabel('Counterparty').click();
+  await canvas().getByLabel('Counterparty').press('Control+A');
+  await canvas().getByLabel('Counterparty').pressSequentially('nor', { delay: 40 });
+  await page.waitForTimeout(900);
+  check((await canvas().getByLabel('Counterparty').inputValue()) === 'nor' && (await page.getByRole('option', { name: /Northwind/ }).count()) === 1, 'after a selection the autocomplete can be typed in again and searches');
   await page.getByRole('option', { name: /Alpenbank/ }).click();
   await page.waitForTimeout(400);
   await canvas().getByRole('tab', { name: 'Settlement' }).click();
