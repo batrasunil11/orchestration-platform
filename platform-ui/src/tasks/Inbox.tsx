@@ -18,7 +18,7 @@ import { completeTask, listTasks, taskGroups, taskVariables, type EngineTask } f
 import { groupLabel, type Persona } from '../personas';
 import { TaskForm } from '../forms';
 import { useForms } from '../forms/formsStore';
-import { columnsOf } from '../forms/layout';
+import { columnsOf, opensAsPage } from '../forms/layout';
 
 interface InboxProps {
   persona: Persona;
@@ -131,8 +131,9 @@ export function Inbox({ persona }: InboxProps) {
         anchor="right"
         open={selected !== null}
         onClose={() => setSelected(null)}
-        // Wide enough for the form's columns: a multi-column form gets a page-like drawer
-        slotProps={{ paper: { sx: { width: { xs: '100%', sm: form && columnsOf(form.uiSchema) >= 2 ? Math.min(1100, 520 + 300 * (columnsOf(form.uiSchema) - 1)) : 520 }, p: 2 } } }}
+        // Wide enough for the form's columns: a multi-column form gets a page-like drawer, a form
+        // designed for a desktop screen ("opens as a full page") takes the whole width
+        slotProps={{ paper: { sx: { width: { xs: '100%', sm: form && opensAsPage(form.uiSchema) ? '100%' : form && columnsOf(form.uiSchema) >= 2 ? Math.min(1100, 520 + 300 * (columnsOf(form.uiSchema) - 1)) : 520 }, maxWidth: form && opensAsPage(form.uiSchema) ? 1600 : undefined, p: 2 } } }}
       >
         {selected && (
           <Stack spacing={2}>

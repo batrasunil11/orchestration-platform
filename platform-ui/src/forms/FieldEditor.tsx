@@ -1,15 +1,18 @@
-// Settings of one form field, in business language
-import { Stack, TextField, Typography } from '@mui/material';
+// Settings of one form cell, in business language: general settings, validation, and for display
+// cells their content. Rules live in the designer's Rules tab (see designer/PropertiesPane.tsx).
+import { Autocomplete, Chip, Stack, TextField, Typography } from '@mui/material';
 import { SelectProp, SwitchProp, TextProp } from '../modeler/properties/fields';
-import { DEFAULT_COLUMNS, effectiveSpan, fieldNameFrom, FIELD_TYPES, isValidFieldName, type ColumnSpec, type FieldSpec, type FieldType } from './fieldModel';
+import { DEFAULT_COLUMNS, FIELD_TYPES, fieldNameFrom, isDataField, isDataType, isValidFieldName, type ColumnSpec, type FieldSpec, type FieldType } from './fieldModel';
+import { GRID } from './layout';
+import type { VariableOption } from './designer/RuleEditor';
 
 interface FieldEditorProps {
   field: FieldSpec;
-  /** Other fields of the form, for "show only when" */
-  others: FieldSpec[];
-  /** Columns of the form on a large screen, for the width choice */
-  columns: number;
+  /** Variables the field can show or bind to */
+  variables: VariableOption[];
   onChange: (field: FieldSpec) => void;
+  /** Which part to show */
+  part: 'general' | 'validation';
 }
 
 const optionsText = (field: FieldSpec) => (field.options ?? []).map((o) => (o.value === o.label ? o.value : `${o.value} | ${o.label}`)).join('\n');
@@ -36,19 +39,151 @@ const parseColumns = (text: string): ColumnSpec[] =>
       return { name: fieldNameFrom(name) || name, label: label || name, type: type === 'number' ? 'number' : 'text' };
     });
 
-export function FieldEditor({ field, others, columns, onChange }: FieldEditorProps) {
+const WIDTHS: { value: number; label: string }[] = [
+  { value: 12, label: 'Full width (12)' },
+  { value: 9, label: 'Three quarters (9)' },
+  { value: 8, label: 'Two thirds (8)' },
+  { value: 6, label: 'Half (6)' },
+  { value: 4, label: 'One third (4)' },
+  { value: 3, label: 'One quarter (3)' },
+  { value: 2, label: 'One sixth (2)' }
+];
+
+export function WidthProp({ span, onChange }: { span: number; onChange: (span: number) => void }) {
+  const options = WIDTHS.some((w) => w.value === span) ? WIDTHS : [...WIDTHS, { value: span, label: `${span} of ${GRID}` }].sort((a, b) => b.value - a.value);
+  return <SelectProp label="Width" value={String(span)} options={options.map((w) => ({ value: String(w.value), label: w.label }))} onChange={(v) => onChange(Number(v))} helper="Of the row, on a large screen. Narrow screens stack the cells." />;
+}
+
+function VariablesProp({ label, value, variables, onChange, helper }: { label: string; value: string[]; variables: VariableOption[]; onChange: (names: string[]) => void; helper?: string }) {
+  return (
+    <Autocomplete
+      multiple
+      freeSolo
+      size="small"
+      options={variables.map((v) => v.name)}
+      value={value}
+      onChange={(_, v) => onChange(v.map((s) => s.trim()).filter(Boolean))}
+      renderValue={(selected, getTagProps) => selected.map((option, index) => <Chip {...getTagProps({ index })} key={option} label={option} size="small" sx={{ fontFamily: 'monospace', fontSize: 12 }} />)}
+      renderInput={(params) => <TextField {...params} label={label} helperText={helper} />}
+    />
+  );
+}
+
+function VariableProp({ label, value, variables, onChange, helper }: { label: string; value: string; variables: VariableOption[]; onChange: (name: string) => void; helper?: string }) {
+  return (
+    <Autocomplete
+      freeSolo
+      size="small"
+      options={variables}
+      getOptionLabel={(o) => (typeof o === 'string' ? o : o.name)}
+      value={value}
+      onChange={(_, v) => onChange(typeof v === 'string' ? v : (v?.name ?? ''))}
+      onInputChange={(_, v, reason) => reason === 'input' && onChange(v)}
+      renderOption={(props, o) => (
+        <li {...props} key={o.name}>
+          <span style={{ fontFamily: 'monospace', fontSize: 13 }}>{o.name}</span>
+          {o.hint && (
+            <Typography variant="caption" color="text.secondary" sx={{ ml: 1 }}>
+              {o.hint}
+            </Typography>
+          )}
+        </li>
+      )}
+      renderInput={(params) => <TextField {...params} label={label} helperText={helper} slotProps={{ ...params.slotProps, htmlInput: { ...params.slotProps.htmlInput, style: { fontFamily: 'monospace', fontSize: 13 } } }} />}
+    />
+  );
+}
+
+export function FieldEditor({ field, variables, onChange, part }: FieldEditorProps) {
   const update = (changes: Partial<FieldSpec>) => onChange({ ...field, ...changes });
   const hasOptions = field.type === 'select' || field.type === 'multiselect';
-  if (field.type === 'section') {
+
+  if (!isDataField(field)) {
+    if (part === 'validation') {
+      return (
+        <Typography variant="body2" color="text.secondary">
+          A display block has nothing to validate.
+        </Typography>
+      );
+    }
     return (
       <Stack spacing={1.5}>
-        <Typography variant="subtitle2">Section heading</Typography>
-        <TextProp label="Heading" value={field.label} onCommit={(label) => update({ label })} helper="Shown across the form; the fields after it belong to this section." />
-        <TextProp label="Description" value={field.help} onCommit={(help) => update({ help: help || undefined })} helper="Optional line under the heading." />
+        {field.type === 'textBlock' && <TextProp label="Text" value={field.text} onCommit={(text) => update({ text })} multiline helper="Markdown: **bold**, *italic*, - lists, [links](url). {{variable}} shows a case value." />}
+        {field.type === 'callout' && (
+          <>
+            <TextProp label="Title" value={field.label} onCommit={(label) => update({ label })} helper="Optional." />
+            <TextProp label="Text" value={field.text} onCommit={(text) => update({ text })} multiline helper="Markdown; {{variable}} shows a case value." />
+            <SelectProp
+              label="Kind"
+              value={field.severity ?? 'info'}
+              options={[
+                { value: 'info', label: 'Information' },
+                { value: 'success', label: 'All good' },
+                { value: 'warning', label: 'Warning' },
+                { value: 'error', label: 'Error' }
+              ]}
+              onChange={(severity) => update({ severity: severity as FieldSpec['severity'] })}
+            />
+          </>
+        )}
+        {field.type === 'caseDetails' && (
+          <>
+            <TextProp label="Title" value={field.label} onCommit={(label) => update({ label })} helper='Leave empty for "Case details".' />
+            <VariablesProp label="Variables shown" value={field.variables ?? []} variables={variables} onChange={(names) => update({ variables: names })} helper="Pick from the list or type a name and press Enter." />
+          </>
+        )}
+        {field.type === 'display' && (
+          <>
+            <VariableProp label="Variable" value={field.variable ?? ''} variables={variables} onChange={(variable) => update({ variable })} helper="The case value shown." />
+            <TextProp label="Label" value={field.label} onCommit={(label) => update({ label })} helper="Leave empty to derive it from the variable name." />
+            <SelectProp
+              label="Format"
+              value={field.format ?? 'text'}
+              options={[
+                { value: 'text', label: 'As is' },
+                { value: 'amount', label: 'Amount (2 decimals, thousands)' },
+                { value: 'percent', label: 'Percentage (0.25 → 25 %)' },
+                { value: 'date', label: 'Date' },
+                { value: 'dateTime', label: 'Date and time' },
+                { value: 'yesNo', label: 'Yes / No' },
+                { value: 'json', label: 'Structured (JSON)' }
+              ]}
+              onChange={(format) => update({ format: format as FieldSpec['format'] })}
+            />
+          </>
+        )}
+        <WidthProp span={field.span} onChange={(span) => update({ span })} />
       </Stack>
     );
   }
-  const span = effectiveSpan(field, columns);
+
+  if (part === 'validation') {
+    return (
+      <Stack spacing={1.5}>
+        {field.type === 'number' && (
+          <Stack direction="row" spacing={1}>
+            <TextField size="small" label="Minimum" type="number" value={field.min ?? ''} onChange={(e) => update({ min: e.target.value === '' ? undefined : Number(e.target.value) })} />
+            <TextField size="small" label="Maximum" type="number" value={field.max ?? ''} onChange={(e) => update({ max: e.target.value === '' ? undefined : Number(e.target.value) })} />
+          </Stack>
+        )}
+        {(field.type === 'text' || field.type === 'longText') && (
+          <Stack direction="row" spacing={1}>
+            <TextField size="small" label="Min length" type="number" value={field.minLength ?? ''} onChange={(e) => update({ minLength: e.target.value === '' ? undefined : Number(e.target.value) })} />
+            <TextField size="small" label="Max length" type="number" value={field.maxLength ?? ''} onChange={(e) => update({ maxLength: e.target.value === '' ? undefined : Number(e.target.value) })} />
+          </Stack>
+        )}
+        {field.type === 'text' && (
+          <TextProp label="Must match pattern (optional)" value={field.pattern} mono onCommit={(pattern) => update({ pattern: pattern || undefined })} helper="A regular expression, for example ^[A-Z0-9]{20}$ for an LEI." />
+        )}
+        {!['number', 'text', 'longText'].includes(field.type) && (
+          <Typography variant="body2" color="text.secondary">
+            Whether the field is required is set under Rules. This type has no further checks.
+          </Typography>
+        )}
+      </Stack>
+    );
+  }
+
   return (
     <Stack spacing={1.5}>
       <TextProp
@@ -61,30 +196,14 @@ export function FieldEditor({ field, others, columns, onChange }: FieldEditorPro
         }}
         helper="What people see."
       />
-      <TextProp
-        label="Field name"
-        value={field.name}
-        mono
-        error={!isValidFieldName(field.name)}
-        onCommit={(name) => isValidFieldName(name) && update({ name })}
-        helper="Becomes the case data field; rules tables and conditions refer to it by this name."
-      />
+      <VariableProp label="Field name" value={field.name} variables={variables.filter((v) => isValidFieldName(v.name))} onChange={(name) => isValidFieldName(name) && update({ name })} helper="Becomes the case variable; pick an existing one to show and edit its value, or type a new name." />
       <SelectProp
         label="Type"
         value={field.type}
-        options={FIELD_TYPES.map((t) => ({ value: t.value, label: t.label, hint: t.description }))}
+        options={FIELD_TYPES.filter((t) => isDataType(t.value)).map((t) => ({ value: t.value, label: t.label, hint: t.description }))}
         onChange={(type) => update({ type: type as FieldType, options: hasOptions || type === 'select' || type === 'multiselect' ? (field.options ?? [{ value: 'OPTION_A', label: 'Option A' }, { value: 'OPTION_B', label: 'Option B' }]) : field.options })}
       />
-      <SwitchProp label="Required" checked={field.required} onChange={(required) => update({ required })} />
-      {columns > 1 && (
-        <SelectProp
-          label="Width"
-          value={String(span)}
-          options={Array.from({ length: columns }, (_, i) => i + 1).map((n) => ({ value: String(n), label: n === columns ? `Full width (${n} columns)` : n === 1 ? '1 column' : `${n} columns` }))}
-          onChange={(v) => update({ span: Number(v) })}
-          helper="On large screens. Medium screens show at most 2 columns, small screens 1."
-        />
-      )}
+      <WidthProp span={field.span} onChange={(span) => update({ span })} />
       {hasOptions && (
         <TextField
           size="small"
@@ -110,26 +229,7 @@ export function FieldEditor({ field, others, columns, onChange }: FieldEditorPro
           slotProps={{ input: { sx: { fontFamily: 'monospace', fontSize: 13 } } }}
         />
       )}
-      {field.type === 'richText' && (
-        <Typography variant="caption" color="text.secondary">
-          Rendered by the rich text control registered in forms/widgets.tsx (a plain text box in the demo; a rich text editor in production).
-        </Typography>
-      )}
-      {field.type === 'number' && (
-        <Stack direction="row" spacing={1}>
-          <TextField size="small" label="Minimum" type="number" value={field.min ?? ''} onChange={(e) => update({ min: e.target.value === '' ? undefined : Number(e.target.value) })} />
-          <TextField size="small" label="Maximum" type="number" value={field.max ?? ''} onChange={(e) => update({ max: e.target.value === '' ? undefined : Number(e.target.value) })} />
-        </Stack>
-      )}
-      {(field.type === 'text' || field.type === 'longText') && (
-        <Stack direction="row" spacing={1}>
-          <TextField size="small" label="Min length" type="number" value={field.minLength ?? ''} onChange={(e) => update({ minLength: e.target.value === '' ? undefined : Number(e.target.value) })} />
-          <TextField size="small" label="Max length" type="number" value={field.maxLength ?? ''} onChange={(e) => update({ maxLength: e.target.value === '' ? undefined : Number(e.target.value) })} />
-          {field.type === 'longText' && (
-            <TextField size="small" label="Rows" type="number" value={field.rows ?? 3} onChange={(e) => update({ rows: Math.max(1, Number(e.target.value) || 3) })} sx={{ width: 100 }} />
-          )}
-        </Stack>
-      )}
+      {field.type === 'longText' && <TextField size="small" label="Rows" type="number" value={field.rows ?? 3} onChange={(e) => update({ rows: Math.max(1, Number(e.target.value) || 3) })} sx={{ width: 120 }} />}
       {field.type === 'table' ? null : field.type !== 'multiselect' ? (
         <TextProp label="Default value" value={field.defaultValue} onCommit={(v) => update({ defaultValue: v || undefined })} helper={field.type === 'boolean' ? 'true or false' : field.type === 'select' ? 'One of the option values' : undefined} />
       ) : (
@@ -147,28 +247,10 @@ export function FieldEditor({ field, others, columns, onChange }: FieldEditorPro
           helper="Comma-separated option values."
         />
       )}
-      {field.type === 'text' && (
-        <TextProp label="Must match pattern (optional)" value={field.pattern} mono onCommit={(pattern) => update({ pattern: pattern || undefined })} helper="A regular expression, for example ^[A-Z0-9]{20}$ for an LEI." />
-      )}
       <TextProp label="Help text" value={field.help} onCommit={(help) => update({ help: help || undefined })} helper="Shown under the field." />
       {(field.type === 'text' || field.type === 'longText' || field.type === 'number') && (
         <TextProp label="Placeholder" value={field.placeholder} onCommit={(placeholder) => update({ placeholder: placeholder || undefined })} />
       )}
-      <Typography variant="subtitle2" sx={{ pt: 1 }}>
-        Show only when
-      </Typography>
-      <Stack direction="row" spacing={1}>
-        <SelectProp
-          label="Field"
-          value={field.showWhen?.field ?? ''}
-          options={others.map((o) => ({ value: o.name, label: o.label, hint: o.name }))}
-          emptyLabel="Always shown"
-          onChange={(f) => update({ showWhen: f ? { field: f, equals: field.showWhen?.equals ?? '' } : undefined })}
-        />
-        {field.showWhen && (
-          <TextProp label="equals" value={field.showWhen.equals} onCommit={(equals) => update({ showWhen: { field: field.showWhen!.field, equals } })} placeholder="REJECT" />
-        )}
-      </Stack>
     </Stack>
   );
 }

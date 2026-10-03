@@ -1,8 +1,9 @@
-// Drives the form builder in a headless browser: publish the demo forms, create a form by clicking and
-// dragging controls (with a conditional field, a rich text field and a table), preview it, save a
-// draft, publish, attach it to a process step from the panel, jump back with "Open form", start a
-// case whose variables pre-fill the task form, complete it from the inbox; then change a demo task
-// form and show an already-running case using the new version. Restores the demo models at the end.
+// Drives the form designer in a headless browser: publish the demo forms, build a form by clicking and
+// dragging controls onto the canvas (two fields on one row, a conditional field with a FEEL rule, a
+// rich text field, a table, a section, tabs), resize a cell, test it, save a draft, publish, attach it
+// to a process step from the panel, jump back with "Open form", start a case whose variables pre-fill
+// the task form, complete it from the inbox; then change a demo task form and show an already-running
+// case using the new version. Restores the demo models at the end.
 // Needs the engine (8080) and the UI dev server (5173). Run: npm run check:forms
 import { mkdirSync } from 'node:fs';
 import { chromium } from 'playwright';
@@ -17,7 +18,7 @@ const check = (ok, what) => {
 const STAMP = Date.now().toString(36).toUpperCase().slice(-5);
 
 const browser = await chromium.launch();
-const page = await browser.newPage({ viewport: { width: 1600, height: 1000 } });
+const page = await browser.newPage({ viewport: { width: 1800, height: 1000 } });
 const errors = [];
 page.on('console', (m) => m.type() === 'error' && errors.push(m.text().slice(0, 300)));
 page.on('pageerror', (e) => errors.push('PAGEERROR ' + e.message.slice(0, 300)));
@@ -33,7 +34,7 @@ const tab = (name) => page.getByRole('tab', { name, exact: true }).click();
 const dialog = () => page.getByRole('dialog');
 const editor = () => page.getByTestId('field-editor');
 const palette = () => page.getByTestId('field-palette');
-const fieldList = () => page.getByTestId('field-list');
+const canvas = () => page.getByTestId('canvas');
 const preview = () => page.getByTestId('form-preview');
 const drawer = () => page.locator('.MuiDrawer-paper');
 const title = () => page.getByTestId('editor-title').textContent();
@@ -52,11 +53,13 @@ const addField = async (type) => {
   await palette().getByRole('button', { name: type, exact: true }).click();
   await page.waitForTimeout(300);
 };
+const editorTab = (name) => editor().getByRole('tab', { name, exact: true }).click();
+const canvasMode = (name) => page.getByRole('group', { name: 'canvas mode' }).getByRole('button', { name }).click();
 /** HTML5 drag and drop needs several mouse moves after the button goes down; Playwright's dragTo does one */
-const drag = async (source, target, targetOffsetY = 0.5) => {
+const drag = async (source, target, offset = { x: 0.5, y: 0.5 }) => {
   const src = await source.boundingBox();
   const dst = await target.boundingBox();
-  const to = { x: dst.x + dst.width / 2, y: dst.y + dst.height * targetOffsetY };
+  const to = { x: dst.x + dst.width * offset.x, y: dst.y + dst.height * offset.y };
   await page.mouse.move(src.x + src.width / 2, src.y + src.height / 2);
   await page.mouse.down();
   for (let i = 1; i <= 8; i++) {
@@ -66,7 +69,14 @@ const drag = async (source, target, targetOffsetY = 0.5) => {
   await page.mouse.up();
   await page.waitForTimeout(400);
 };
-const fieldNames = async () => (await fieldList().locator('.MuiListItemText-secondary').allTextContents()).map((t) => t.split(' · ')[0]);
+/** Names of the data fields on the canvas, in reading order */
+const cellNames = async () => (await canvas().locator('.design-cell[data-field]').evaluateAll((els) => els.map((e) => e.getAttribute('data-field'))));
+const cell = (name) => page.getByTestId(`cell-${name}`);
+const sameRow = async (a, b) => {
+  const ba = await cell(a).boundingBox();
+  const bb = await cell(b).boundingBox();
+  return ba && bb && Math.abs(ba.y - bb.y) < 5 && bb.x > ba.x + ba.width - 5;
+};
 /** Publishes and returns the new version number */
 const publish = async () => {
   await page.getByRole('button', { name: 'Publish' }).click();
@@ -128,7 +138,6 @@ const openInboxTask = async (caseId) => {
   await page.waitForTimeout(800);
   const tasks = await (await page.request.get(`http://localhost:5173/process-api/runtime/tasks?processInstanceId=${caseId}`)).json();
   const taskId = tasks.data[0]?.id;
-  // The inbox lists tasks newest first; find ours by name and open the first with matching id via the API order
   const item = page.locator('.MuiListItemButton-root', { hasText: 'Review and approve credit request' }).first();
   await item.click();
   await drawer().waitFor();
@@ -150,12 +159,12 @@ const formRows = await page.getByTestId('registry-table').locator('tbody tr', { 
 check(formRows >= 12, `demo forms published to the registry (${formRows} FORM rows)`);
 await page.screenshot({ path: `${OUT}/forms-registry.png` });
 
-// --- 1. a demo form opens in the builder as fields
+// --- 1. a demo form opens in the designer as cells on the canvas
 await openFormInBuilder('KYC analyst review');
-check((await fieldNames()).join(',') === 'kycDecision,reviewComments', `demo form read into builder fields (${(await fieldNames()).join(',')})`);
+check((await cellNames()).join(',') === 'kycDecision,reviewComments', `demo form read into the designer (${(await cellNames()).join(',')})`);
 check((await statusChip()).includes('Published version'), `demo form is a published version (${await statusChip()})`);
 
-// --- 2. a new form built by clicking and dragging controls
+// --- 2. a new form built by clicking and dragging controls onto the canvas
 const formTitle = `Waiver request ${STAMP}`;
 await page.getByRole('button', { name: 'New' }).click();
 await dialog().getByLabel('Name', { exact: true }).fill(formTitle);
@@ -167,33 +176,60 @@ check((await title()) === formTitle, 'new empty form opens');
 await addField('Number');
 await fillAndTab(editor().getByLabel('Label'), 'Amount (USD)');
 check((await editor().getByLabel('Field name').inputValue()) === 'amountUsd', 'field name derived from the label');
-await editor().getByLabel('Required').check();
+await editorTab('Rules');
+await chooseOption(page.getByTestId('rule-required').getByRole('combobox'), 'Yes');
+await editorTab('Validation');
 await fillAndTab(editor().getByLabel('Minimum'), '0');
+await editorTab('General');
 
 await addField('Choice');
 await fillAndTab(editor().getByLabel('Label'), 'Decision');
 await editor().getByLabel('Options, one per line').fill('APPROVE | Approve\nREJECT | Reject');
 await editor().getByLabel('Options, one per line').press('Tab');
-await editor().getByLabel('Required').check();
 await editor().getByLabel('Radio buttons instead of a drop-down').check();
+await editorTab('Rules');
+await chooseOption(page.getByTestId('rule-required').getByRole('combobox'), 'Yes');
 await page.waitForTimeout(300);
 
+// The reason shows only when the decision is REJECT: a rule built as variable · operator · value
 await addField('Long text');
 await fillAndTab(editor().getByLabel('Label'), 'Reason for rejection');
-await chooseOption(editor().getByRole('combobox', { name: /^Field/ }), 'Decision');
-await fillAndTab(editor().getByLabel('equals'), 'REJECT');
-
-// Drag a control from the palette into the list, then drag it to the top, then remove it
-await drag(palette().getByRole('button', { name: 'Date', exact: true }), fieldList(), 0.95);
-check((await fieldNames()).includes('date4'), `dragged a Date control into the list (${(await fieldNames()).join(',')})`);
-const items = fieldList().locator('.MuiListItemButton-root');
-const dateIndex = (await fieldNames()).indexOf('date4');
-await drag(items.nth(dateIndex), items.nth(0), 0.2);
-check((await fieldNames())[0] === 'date4', `dragged the field to the top (${(await fieldNames()).join(',')})`);
-await fieldList().getByRole('button', { name: 'remove date4', exact: true }).click();
+await editorTab('Rules');
+await chooseOption(page.getByTestId('rule-visible').getByRole('combobox'), 'When a condition holds…');
+await page.getByTestId('rule-visible').getByLabel('Variable').fill('decision');
+await page.getByTestId('rule-visible').getByLabel('value', { exact: true }).fill('REJECT');
 await page.waitForTimeout(300);
+check((await page.getByTestId('rules-editor').textContent()).includes('now: false'), 'rule evaluated against the sample values');
 
-// Rich controls: a rich text field and a table
+// Drag a control from the palette next to the amount, then move it to the top, then delete it
+await drag(palette().getByRole('button', { name: 'Date', exact: true }), cell('amountUsd'), { x: 0.8, y: 0.5 });
+check((await cellNames()).includes('date4') && (await sameRow('amountUsd', 'date4')), `dragged a Date control next to the amount (${(await cellNames()).join(',')})`);
+await drag(cell('date4'), canvas().getByTestId('drop-gap').first());
+check((await cellNames())[0] === 'date4' && !(await sameRow('amountUsd', 'date4')), `dragged the field to a new row at the top (${(await cellNames()).join(',')})`);
+await cell('date4').click();
+await page.keyboard.press('Delete');
+await page.waitForTimeout(300);
+check(!(await cellNames()).includes('date4'), 'Delete removes the selected field');
+
+// Decision next to the amount, then resize the amount to a third
+await drag(cell('decision'), cell('amountUsd'), { x: 0.8, y: 0.5 });
+check(await sameRow('amountUsd', 'decision'), 'decision dropped on the right half of the amount shares its row');
+const handle = cell('amountUsd').getByTestId('resize-handle');
+const hb = await handle.boundingBox();
+const rowWidth = (await canvas().locator('.form-row').first().boundingBox()).width;
+await page.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2);
+await page.mouse.down();
+await page.mouse.move(hb.x + hb.width / 2 - rowWidth / 6, hb.y + hb.height / 2, { steps: 6 });
+await page.mouse.up();
+await page.mouse.move(10, 500);
+await page.waitForTimeout(400);
+await cell('amountUsd').click({ position: { x: 20, y: 10 } });
+check((await editor().getByRole('combobox', { name: /^Width/ }).textContent()).includes('(4)'), `amount resized to a third of the row (${await editor().getByRole('combobox', { name: /^Width/ }).textContent()})`);
+
+// Rich controls: a rich text field and a table, inside a section; a tabs block with a note
+await page.getByTestId('form-preview').click({ position: { x: 5, y: 5 } });
+await addField('Section');
+await fillAndTab(editor().getByLabel('Title'), 'Facility details');
 await addField('Rich text');
 await fillAndTab(editor().getByLabel('Label'), 'Narrative');
 await addField('Table');
@@ -201,51 +237,48 @@ await fillAndTab(editor().getByLabel('Label'), 'Facilities');
 await editor().getByLabel('Columns, one per line').fill('facility | Facility\nlimit | Limit (USD) | number');
 await editor().getByLabel('Columns, one per line').press('Tab');
 await page.waitForTimeout(400);
-const names = await fieldNames();
+const names = await cellNames();
 check(names.join(',') === 'amountUsd,decision,reasonForRejection,narrative,facilities', `five fields in order (${names.join(',')})`);
-check(names.length === 5 && (await fieldList().textContent()).includes('only when decision = REJECT'), 'conditional field described in the list');
+check((await canvas().getByTestId('section-Facility details').textContent()).includes('Narrative') && (await canvas().getByTestId('section-Facility details').textContent()).includes('Facilities'), 'controls added while the section is selected go inside it');
+await page.getByTestId('form-preview').click({ position: { x: 5, y: 5 } });
+await addField('Tabs');
+await page.getByTestId('form-tabs').getByRole('tab', { name: 'Tab 2' }).click();
+await addField('Note');
+await fillAndTab(editor().getByLabel('Text', { exact: true }), 'Amount is {{amountUsd}}.');
+check((await page.getByTestId('tab-Tab 2').textContent()).includes('Amount is'), `note placed in the second tab shows its text (${(await page.getByTestId('tab-Tab 2').textContent()).slice(0, 80)} | ${(await canvas().locator('.design-cell').count())} cells)`);
+await page.screenshot({ path: `${OUT}/forms-builder.png` });
 
-// Layout: two columns on large screens, a section heading before the narrative, widths per field
-await chooseOption(page.getByRole('combobox', { name: /^Columns on large screens/ }), '2 columns');
-await addField('Section heading');
-await fillAndTab(editor().getByLabel('Heading'), 'Facility details');
-await fieldList().getByRole('button', { name: /^move section\d+ up/ }).click();
-await fieldList().getByRole('button', { name: /^move section\d+ up/ }).click();
-await page.waitForTimeout(300);
-const ordered = await fieldNames();
-check(ordered.join(',') === 'amountUsd,decision,reasonForRejection,section,narrative,facilities', `section placed before the narrative (${ordered.join(',')})`);
-check((await fieldList().textContent()).includes('1 of 2 columns') && (await fieldList().textContent()).includes('full width'), 'list shows each field width');
-const sideBySide = async () => {
-  const a = await preview().getByLabel('Amount (USD)').boundingBox();
-  const d = await preview().getByText('Decision', { exact: false }).first().boundingBox();
-  return a && d && Math.abs(a.y - d.y) < 60 && d.x > a.x + a.width - 5;
-};
-check(await sideBySide(), 'desktop preview shows amount and decision side by side');
-await preview().getByRole('button', { name: 'Phone' }).click();
+// Widths: laptop shows amount and decision side by side, phone stacks them
+check(await sameRow('amountUsd', 'decision'), 'laptop canvas shows amount and decision side by side');
+await page.getByRole('button', { name: 'Phone' }).click();
 await page.waitForTimeout(500);
-check(!(await sideBySide()), 'phone preview stacks them in one column');
+check(!(await sameRow('amountUsd', 'decision')), 'phone canvas stacks them in one column');
 await page.screenshot({ path: `${OUT}/forms-layout-phone.png` });
-await preview().getByRole('button', { name: 'Desktop' }).click();
+await page.getByRole('button', { name: 'Laptop (lg)' }).click();
 await page.waitForTimeout(500);
-check((await preview().textContent()).includes('Facility details'), 'section heading rendered in the preview');
 
-// The preview reacts: the reason appears only when Reject is chosen; the table stand-in takes rows
-check(!(await preview().textContent()).includes('Reason for rejection'), 'conditional field hidden by default');
-await preview().getByLabel('Reject').check();
+// Test mode: the form behaves like the inbox; the reason appears only when Reject is chosen
+await canvasMode('Test');
+await page.waitForTimeout(500);
+check(!(await canvas().textContent()).includes('Reason for rejection'), 'conditional field hidden by default');
+await canvas().getByLabel('Reject').check();
 await page.waitForTimeout(400);
-check((await preview().textContent()).includes('Reason for rejection'), 'conditional field appears when Reject is chosen');
-await preview().getByLabel('Amount (USD)').fill('250000');
-await preview().getByLabel('Reason for rejection').fill('Outside policy');
-await preview().getByLabel('Narrative').fill('Client asked for a temporary limit increase.');
-await preview().getByRole('button', { name: 'Add row' }).click();
-await preview().getByLabel('Facility row 1').fill('Revolver');
-await preview().getByLabel('Limit (USD) row 1').fill('5000000');
-await preview().getByRole('button', { name: 'Submit (preview)' }).click();
+check((await canvas().textContent()).includes('Reason for rejection'), 'conditional field appears when Reject is chosen');
+await canvas().getByLabel('Amount (USD)').fill('250000');
+await canvas().getByLabel('Reason for rejection').fill('Outside policy');
+await canvas().getByLabel('Narrative').fill('Client asked for a temporary limit increase.');
+await canvas().getByRole('button', { name: 'Add row' }).click();
+await canvas().getByLabel('Facility row 1').fill('Revolver');
+await canvas().getByLabel('Limit (USD) row 1').fill('5000000');
+await canvas().getByRole('tab', { name: 'Tab 2' }).click();
+check((await canvas().textContent()).includes('Amount is 250,000'), 'note substitutes the typed amount');
+await canvas().getByRole('button', { name: 'Submit (test)' }).click();
 await page.waitForTimeout(400);
 const values = (await page.getByTestId('preview-values').textContent()) ?? '';
-check(values.includes('"amountUsd": 250000') && values.includes('"decision": "REJECT"') && values.includes('Outside policy'), 'preview submit shows the case data');
+check(values.includes('"amountUsd": 250000') && values.includes('"decision": "REJECT"') && values.includes('Outside policy'), 'test submit shows the case data');
 check(values.includes('"facility": "Revolver"') && values.includes('"limit": 5000000'), `table rows become case data (${values.replace(/\s+/g, ' ').slice(0, 160)})`);
-await page.screenshot({ path: `${OUT}/forms-builder.png` });
+await page.screenshot({ path: `${OUT}/forms-test.png` });
+await canvasMode('Design');
 
 // --- 3. draft, reload, publish
 await page.getByRole('button', { name: 'Save draft' }).click();
@@ -255,8 +288,8 @@ check((await statusChip()).includes('Draft'), `status after save (${await status
 await page.reload({ waitUntil: 'networkidle' });
 await persona('All queues');
 await openFormInBuilder(new RegExp(formTitle));
-check((await fieldNames()).join(',') === 'amountUsd,decision,reasonForRejection,section,narrative,facilities', 'draft reopened with its fields and layout after a reload');
-check((await page.getByRole('combobox', { name: /^Columns on large screens/ }).textContent()).includes('2 columns'), 'column count kept');
+check((await cellNames()).join(',') === 'amountUsd,decision,reasonForRejection,narrative,facilities', 'draft reopened with its fields after a reload');
+check((await sameRow('amountUsd', 'decision')) && (await canvas().getByTestId('section-Facility details').count()) === 1 && (await page.getByTestId('form-tabs').count()) === 1, 'layout (row, section, tabs) kept');
 check((await publish()) === 1, 'published as version 1');
 check((await statusChip()).includes('Published version 1'), `status after publish (${await statusChip()})`);
 
@@ -266,7 +299,7 @@ await selectElement('approve', 'Human task');
 await page.getByTestId('properties-panel').getByRole('button', { name: 'Open form' }).click();
 await preview().waitFor({ timeout: 10000 });
 await page.waitForTimeout(600);
-check((await title()) === formTitle, 'Open form on the task jumps to that form in the builder');
+check((await title()) === formTitle, 'Open form on the task jumps to that form in the designer');
 await page.screenshot({ path: `${OUT}/forms-open-from-task.png` });
 
 const subject = `Form check ${STAMP}`;
@@ -279,7 +312,7 @@ check((await drawer().textContent()).includes('Add row'), 'table control rendere
 const drawerBox = await drawer().boundingBox();
 const amountBox = await drawer().getByLabel('Amount (USD)').boundingBox();
 const decisionBox = await drawer().getByText('Decision', { exact: false }).first().boundingBox();
-check(drawerBox.width >= 800 && decisionBox.x > amountBox.x + amountBox.width - 5, `inbox drawer widened for the two-column form (${Math.round(drawerBox.width)}px) and lays it out side by side`);
+check(drawerBox.width >= 800 && decisionBox.x > amountBox.x + amountBox.width - 5, `inbox drawer widened for the two-cell row (${Math.round(drawerBox.width)}px) and lays it out side by side`);
 check((await drawer().textContent()).includes('Facility details'), 'section heading shown in the inbox');
 await drawer().getByLabel('Approve').check();
 await page.screenshot({ path: `${OUT}/forms-inbox.png` });
@@ -291,7 +324,7 @@ check(true, 'task completed with the new form');
 await setTaskForm(/Credit request approval/);
 const existingCase = await startCredit(`Existing case ${STAMP}`);
 await openFormInBuilder('Credit request approval');
-const before = await fieldNames();
+const before = await cellNames();
 await addField('Text');
 await fillAndTab(editor().getByLabel('Label'), `Approver note ${STAMP}`);
 const changed = await publish();
@@ -302,11 +335,12 @@ await page.screenshot({ path: `${OUT}/forms-existing-case.png` });
 await page.keyboard.press('Escape');
 await drawer().waitFor({ state: 'hidden', timeout: 10000 });
 
-// Restore the demo form: remove the added field and publish version 3
+// Restore the demo form: remove the added field and publish the next version
 await openFormInBuilder('Credit request approval');
-await fieldList().getByRole('button', { name: /^remove approverNote/ }).click();
+await cell(`approverNote${STAMP.charAt(0).toUpperCase()}${STAMP.slice(1).toLowerCase()}`).click();
+await page.keyboard.press('Delete');
 await page.waitForTimeout(300);
-check((await fieldNames()).join(',') === before.join(','), 'demo form restored in the builder');
+check((await cellNames()).join(',') === before.join(','), `demo form restored in the designer (${(await cellNames()).join(',')})`);
 const restored = await publish();
 check(restored === changed + 1 && (await statusChip()).includes(`Published version ${restored}`), `demo form republished without the extra field (version ${restored})`);
 

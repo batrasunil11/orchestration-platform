@@ -1,49 +1,67 @@
-/* Responsive form layout. Columns follow the width of the container the form sits in (a page, a
-   drawer, the builder's preview), not the browser window, so a 3-column form is 3 columns on a wide
-   page, 2 in a medium panel and 1 in a narrow drawer. */
+/* Responsive form layout: rows on a 12-column grid. Widths follow the container the form sits in (a
+   page, a drawer, the builder's canvas), not the browser window, so a wide form is wide on a page,
+   two columns in a medium panel and one column in a narrow drawer. */
 .form-layout-container {
   container-type: inline-size;
 }
 
-.form-layout {
+.form-blocks {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.form-row {
   display: grid;
-  grid-template-columns: repeat(var(--form-cols, 1), minmax(0, 1fr));
+  grid-template-columns: repeat(12, minmax(0, 1fr));
   column-gap: 16px;
   row-gap: 8px;
   align-items: start;
 }
 
-.form-layout > .form-cell {
+.form-row > .form-cell {
   min-width: 0;
-  grid-column: span var(--span, 1);
+  grid-column: span var(--span, 12);
 }
 
-.form-layout > .form-section {
-  grid-column: 1 / -1;
+/* The designer puts its own drop zones between blocks */
+.form-design-mode .form-blocks {
+  gap: 0;
+}
+
+.form-section {
   padding-top: 8px;
 }
 
-.form-layout > .form-section:first-child {
-  padding-top: 0;
+.form-section-body {
+  padding-top: 8px;
 }
 
-/* Medium containers: at most two columns; anything wider than one column takes the full row */
+.form-tab-panel[hidden] {
+  display: none;
+}
+
+/* Medium containers: at most two cells side by side */
 @container (max-width: 899px) {
-  .form-layout {
-    grid-template-columns: repeat(var(--form-cols-md, 1), minmax(0, 1fr));
+  .form-row > .form-cell[data-span='1'],
+  .form-row > .form-cell[data-span='2'],
+  .form-row > .form-cell[data-span='3'],
+  .form-row > .form-cell[data-span='4'],
+  .form-row > .form-cell[data-span='5'] {
+    grid-column: span 6;
   }
-  .form-layout > .form-cell[data-span='3'],
-  .form-layout > .form-cell[data-span='4'] {
-    grid-column: 1 / -1;
+  .form-row > .form-cell[data-span='7'],
+  .form-row > .form-cell[data-span='8'],
+  .form-row > .form-cell[data-span='9'],
+  .form-row > .form-cell[data-span='10'],
+  .form-row > .form-cell[data-span='11'] {
+    grid-column: span 12;
   }
 }
 
 /* Small containers: one column */
 @container (max-width: 599px) {
-  .form-layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .form-layout > .form-cell {
-    grid-column: 1 / -1;
+  .form-row > .form-cell {
+    grid-column: span 12;
   }
 }

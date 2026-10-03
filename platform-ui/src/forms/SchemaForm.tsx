@@ -1,34 +1,21 @@
-import { useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import Form from '@rjsf/mui';
 import validator from '@rjsf/validator-ajv8';
-import type { RJSFSchema, UiSchema } from '@rjsf/utils';
-import { Box, Button, Stack, Table, TableBody, TableCell, TableRow, Typography } from '@mui/material';
+import { getDefaultFormState, type Experimental_DefaultFormStateBehavior, type RJSFSchema, type UiSchema } from '@rjsf/utils';
+import { Box, Button, Stack, Typography } from '@mui/material';
 import type { FormRendererProps } from './FormRenderer';
 import { PLATFORM_FIELDS, PLATFORM_WIDGETS } from './widgets';
 import { LayoutObjectFieldTemplate } from './LayoutTemplate';
+import { CaseDetails } from './display';
+import { effectiveForm, scopeOf, withoutHidden } from './effectiveForm';
+import type { PlatformFormContext } from './formContext';
 
 const TEMPLATES = { ObjectFieldTemplate: LayoutObjectFieldTemplate };
 
+// A choice is not pre-selected just because its first option is a constant; explicit defaults still apply
+const DEFAULTS_BEHAVIOUR: Experimental_DefaultFormStateBehavior = { constAsDefaults: 'never' };
+
 type SchemaFormProps = FormRendererProps;
-
-const labelOf = (name: string) =>
-  name.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase());
-
-function formatValue(value: unknown): string {
-  if (value === null || value === undefined || value === '') {
-    return '—';
-  }
-  if (typeof value === 'boolean') {
-    return value ? 'Yes' : 'No';
-  }
-  if (typeof value === 'number') {
-    return value.toLocaleString();
-  }
-  if (Array.isArray(value)) {
-    return value.join(', ');
-  }
-  return String(value);
-}
 
 /** Every field the schema defines, including those shown under a condition */
 function fieldNames(schema: Record<string, unknown>): string[] {
@@ -37,47 +24,107 @@ function fieldNames(schema: Record<string, unknown>): string[] {
   return names;
 }
 
+/** Field names in a list of validation errors (".legalName" -> legalName) */
+const errorFields = (errors: { property?: string }[]) => new Set(errors.map((e) => (e.property ?? '').replace(/^\./, '').split(/[.[]/)[0]).filter(Boolean));
+
+/** Values with the schema's defaults filled in (what the form library would do itself on its next pass) */
+const withDefaults = (schema: Record<string, unknown>, values: Record<string, unknown>) => (getDefaultFormState(validator, schema as RJSFSchema, values, schema as RJSFSchema, false, DEFAULTS_BEHAVIOUR) as Record<string, unknown> | undefined) ?? values;
+
 // JSON Schema form (react-jsonschema-form with the MUI theme) plus a read-only context table.
 // Fields whose name matches a case variable start with that value, so a task form edits case data.
-export function SchemaForm({ form, context = {}, submitLabel, busy, onSubmit }: SchemaFormProps) {
+// Rules (visible / disabled / read-only / required) are evaluated against the case data and the values
+// typed so far on every change; hidden fields are neither validated nor submitted.
+export function SchemaForm({ form, context = {}, submitLabel, busy, onSubmit, onChange, designer, openTabs, onOpenTab }: SchemaFormProps) {
   const contextRows = form.context.filter((name) => name in context);
   const initial = useMemo(
     () => Object.fromEntries(fieldNames(form.schema).filter((name) => context[name] !== undefined && context[name] !== null).map((name) => [name, context[name]])),
     [form, context]
   );
+  const [values, setValues] = useState<Record<string, unknown>>(initial);
+  // Case data can arrive after the form is shown (the inbox loads it when a task opens): fill what is still empty
+  useEffect(() => {
+    setValues((prev) => {
+      const next = { ...prev };
+      let changed = false;
+      Object.entries(initial).forEach(([k, v]) => {
+        if (next[k] === undefined) {
+          next[k] = v;
+          changed = true;
+        }
+      });
+      return changed ? next : prev;
+    });
+  }, [initial]);
+  const [errors, setErrors] = useState<Set<string>>(new Set());
+  const [live, setLive] = useState(false);
+  const [ownTabs, setOwnTabs] = useState<Record<string, number>>({});
+
+  const scope = useMemo(() => scopeOf(context, values), [context, values]);
+  const effective = useMemo(() => effectiveForm(form, scope, Boolean(designer)), [form, scope, designer]);
+
+  const change = useCallback(
+    (data: Record<string, unknown> | undefined) => {
+      // Fields a rule has just revealed get their defaults here, so the form library sees settled data
+      // (it drops a schema change whose defaults would alter the data mid-edit)
+      const typed = data ?? {};
+      const schema = effectiveForm(form, scopeOf(context, typed), Boolean(designer)).schema;
+      const next = withDefaults(schema, typed);
+      setValues(next);
+      onChange?.(next);
+      if (live) setErrors(errorFields(validator.validateFormData(next, schema as RJSFSchema).errors));
+    },
+    [onChange, live, form, context, designer]
+  );
+
+  const formContext: PlatformFormContext = {
+    scope,
+    caseData: context,
+    errors,
+    designer,
+    openTabs: openTabs ?? ownTabs,
+    setOpenTab: (key, index) => (onOpenTab ? onOpenTab(key, index) : setOwnTabs((t) => ({ ...t, [key]: index })))
+  };
+
   return (
     <Stack spacing={2}>
-      {contextRows.length > 0 && (
-        <Box>
-          <Typography variant="subtitle2" gutterBottom>
-            Case details
-          </Typography>
-          <Table size="small">
-            <TableBody>
-              {contextRows.map((name) => (
-                <TableRow key={name}>
-                  <TableCell sx={{ color: 'text.secondary', width: '40%', border: 0, py: 0.25 }}>{labelOf(name)}</TableCell>
-                  <TableCell sx={{ border: 0, py: 0.25, wordBreak: 'break-word' }}>{formatValue(context[name])}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </Box>
-      )}
+      {contextRows.length > 0 && <CaseDetails variables={contextRows} scope={context} />}
       <Form
-        schema={form.schema as RJSFSchema}
-        uiSchema={{ ...(form.uiSchema as UiSchema), 'ui:submitButtonOptions': { norender: true } }}
-        formData={initial}
+        schema={effective.schema as RJSFSchema}
+        uiSchema={{ ...(effective.uiSchema as UiSchema), 'ui:submitButtonOptions': { norender: true } }}
+        formData={values}
+        formContext={formContext}
         validator={validator}
         widgets={PLATFORM_WIDGETS}
         fields={PLATFORM_FIELDS}
         templates={TEMPLATES}
-        onSubmit={({ formData }) => onSubmit(formData as Record<string, unknown>)}
+        experimental_defaultFormStateBehavior={DEFAULTS_BEHAVIOUR}
+        onChange={({ formData }) => change(formData as Record<string, unknown> | undefined)}
+        onSubmit={({ formData }) => {
+          setErrors(new Set());
+          onSubmit(withoutHidden((formData as Record<string, unknown>) ?? {}, effective.hidden));
+        }}
+        onError={(errs) => {
+          setLive(true);
+          setErrors(errorFields(errs));
+        }}
+        liveValidate={live}
         showErrorList={false}
+        noHtml5Validate
       >
-        <Button type="submit" variant="contained" disabled={busy} sx={{ mt: 1 }}>
-          {busy ? 'Working…' : submitLabel}
-        </Button>
+        {designer ? (
+          <Box sx={{ mt: 1 }}>
+            <Button variant="contained" disabled sx={{ pointerEvents: 'none' }}>
+              {submitLabel}
+            </Button>
+            <Typography variant="caption" color="text.secondary" sx={{ ml: 1.5 }}>
+              Switch to Test to fill the form in.
+            </Typography>
+          </Box>
+        ) : (
+          <Button type="submit" variant="contained" disabled={busy} sx={{ mt: 1 }}>
+            {busy ? 'Working…' : submitLabel}
+          </Button>
+        )}
       </Form>
     </Stack>
   );

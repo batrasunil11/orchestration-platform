@@ -1,28 +1,9 @@
-// The form builder: fields on the left, a live preview on the right; drafts and publishing through the
-// registry like every other model. Definitions the builder cannot represent are edited as JSON.
+// The form builder page: the designer (palette, canvas, properties) with drafts and publishing
+// through the registry like every other model. Definitions the designer cannot represent are edited
+// as JSON.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  Alert,
-  Box,
-  Button,
-  Chip,
-  IconButton,
-  List,
-  ListItemButton,
-  ListItemText,
-  Menu,
-  MenuItem,
-  Paper,
-  Stack,
-  TextField,
-  ToggleButton,
-  ToggleButtonGroup,
-  Typography
-} from '@mui/material';
+import { Autocomplete, Box, Button, Chip, ListItemText, Menu, MenuItem, Stack, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
 import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
-import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward';
-import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward';
-import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlined';
 import { EditorFrame, type Notice } from '../modeler/EditorFrame';
 import { ModelPicker } from '../modeler/ModelPicker';
 import { NewModelDialog } from '../modeler/NewModelDialog';
@@ -32,14 +13,11 @@ import { SelectProp, TextProp } from '../modeler/properties/fields';
 import { deleteDraft, listModels, saveDraft, workingCopy } from '../api/models';
 import { publishForm } from '../api/forms';
 import { ALL_FORMS, ALL_PROCESSES, type FormDefinition } from '../usecases/catalog';
-import { TaskForm } from '.';
 import { loadForms } from './formsStore';
-import { DEFAULT_COLUMNS, effectiveSpan, FIELD_TYPES, fieldNameFrom, fromDefinition, isDataField, sampleContext, toDefinition, type FieldSpec, type FieldType, type FormSpec } from './fieldModel';
-import { MAX_COLUMNS } from './layout';
-
-const PREVIEW_WIDTHS = { desktop: 1000, tablet: 700, phone: 400 } as const;
-type PreviewWidth = keyof typeof PREVIEW_WIDTHS;
-import { FieldEditor } from './FieldEditor';
+import { allCells, allFields, fromDefinition, isDataField, sampleContext, toDefinition, type FormSpec } from './fieldModel';
+import { referencedVariables } from './rules';
+import { Designer } from './designer/Designer';
+import type { VariableOption } from './designer/RuleEditor';
 
 interface FormsPageProps {
   /** Form to open first (for example from the Models page) */
@@ -47,9 +25,35 @@ interface FormsPageProps {
 }
 
 const LOCAL = ALL_FORMS.map((f) => ({ key: f.key, name: f.title, fileName: `${f.key}.form.json`, xml: JSON.stringify(f, null, 2), hint: 'Demo form.' }));
-const NEW_HINT = 'Add fields, watch the preview, save a draft as you go, publish when it is ready.';
+const NEW_HINT = 'Drag controls onto the canvas, watch the form take shape, save a draft as you go, publish when it is ready.';
 
 const emptyDefinition = (key: string, title: string): FormDefinition => ({ key, title, context: [], schema: { type: 'object', properties: {} }, uiSchema: {} });
+
+/** Variables a form refers to anywhere: case details, display blocks, rules */
+function referenced(spec: FormSpec): string[] {
+  const names = new Set<string>(spec.context);
+  const cells = allCells(spec.blocks);
+  cells.forEach((c) => {
+    c.variables?.forEach((v) => names.add(v));
+    if (c.variable) names.add(c.variable);
+    Object.values(c.rules ?? {}).forEach((r) => referencedVariables(r).forEach((v) => names.add(v)));
+    if (c.text) for (const m of c.text.matchAll(/\{\{\s*([A-Za-z_][\w]*)/g)) names.add(m[1]);
+  });
+  const walk = (blocks: FormSpec['blocks']) =>
+    blocks.forEach((b) => {
+      if (b.kind === 'section') {
+        Object.values(b.rules ?? {}).forEach((r) => referencedVariables(r).forEach((v) => names.add(v)));
+        walk(b.blocks);
+      } else if (b.kind === 'tabs') {
+        b.tabs.forEach((t) => {
+          Object.values(t.rules ?? {}).forEach((r) => referencedVariables(r).forEach((v) => names.add(v)));
+          walk(t.blocks);
+        });
+      }
+    });
+  walk(spec.blocks);
+  return [...names];
+}
 
 export function FormsPage({ initialKey }: FormsPageProps) {
   const fileInput = useRef<HTMLInputElement>(null);
@@ -59,18 +63,14 @@ export function FormsPage({ initialKey }: FormsPageProps) {
   const [reloadToken, setReloadToken] = useState(0);
   const [definition, setDefinition] = useState<FormDefinition>(() => emptyDefinition(model.key, model.name));
   const [spec, setSpec] = useState<FormSpec | null>(null);
-  const [mode, setMode] = useState<'fields' | 'json'>('fields');
+  const [mode, setMode] = useState<'design' | 'json'>('design');
   const [jsonText, setJsonText] = useState('');
   const [jsonError, setJsonError] = useState<string | null>(null);
-  const [selected, setSelected] = useState<number>(-1);
   const [dirty, setDirty] = useState(false);
-  const [preview, setPreview] = useState<Record<string, unknown> | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [newOpen, setNewOpen] = useState(false);
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
-  const [dragOver, setDragOver] = useState<number | null>(null);
-  // Tablet width leaves room for the builder; desktop is one click away for 3- and 4-column forms
-  const [previewWidth, setPreviewWidth] = useState<PreviewWidth>('tablet');
+  const [designerKey, setDesignerKey] = useState(0);
   const [processes, setProcesses] = useState<{ key: string; name: string }[]>(ALL_PROCESSES.map((p) => ({ key: p.key, name: p.name })));
 
   const refreshModels = useCallback(async (selectKey?: string) => {
@@ -89,17 +89,16 @@ export function FormsPage({ initialKey }: FormsPageProps) {
     refreshModels(initialKey);
   }, [refreshModels, initialKey]);
 
-  /** Puts a definition in the editor: builder when it can be represented, JSON otherwise */
+  /** Puts a definition in the editor: designer when it can be represented, JSON otherwise */
   const open = useCallback((def: FormDefinition) => {
     setDefinition(def);
     const s = fromDefinition(def);
     setSpec(s);
-    setMode(s ? 'fields' : 'json');
+    setMode(s ? 'design' : 'json');
     setJsonText(JSON.stringify(def, null, 2));
     setJsonError(null);
-    setSelected(s && s.fields.length ? 0 : -1);
-    setPreview(null);
     setDirty(false);
+    setDesignerKey((k) => k + 1);
   }, []);
 
   useEffect(() => {
@@ -123,13 +122,13 @@ export function FormsPage({ initialKey }: FormsPageProps) {
     };
   }, [model.key, model.xml, model.name, reloadToken, open]);
 
-  const change = (next: FormSpec) => {
+  const change = useCallback((next: FormSpec) => {
     setSpec(next);
     const def = toDefinition(next);
     setDefinition(def);
     setJsonText(JSON.stringify(def, null, 2));
     setDirty(true);
-  };
+  }, []);
 
   const applyJson = () => {
     try {
@@ -139,6 +138,7 @@ export function FormsPage({ initialKey }: FormsPageProps) {
       setDefinition(def);
       const s = fromDefinition(def);
       setSpec(s);
+      setDesignerKey((k) => k + 1);
       setDirty(true);
     } catch (e) {
       setJsonError(e instanceof Error ? e.message : String(e));
@@ -210,70 +210,52 @@ export function FormsPage({ initialKey }: FormsPageProps) {
       return model.version ? `Draft discarded; showing published version ${model.version}.` : 'Draft discarded.';
     });
 
-  /** Adds a field of a type at a position (end by default); the name follows the label until edited by hand */
-  const addField = (type: FieldType, at?: number) => {
-    if (!spec) return;
-    const n = spec.fields.length + 1;
-    const label = type === 'section' ? 'New section' : `${FIELD_TYPES.find((t) => t.value === type)!.label} ${n}`;
-    const field: FieldSpec = {
-      name: type === 'section' ? `section${n}` : fieldNameFrom(label),
-      label,
-      type,
-      required: false,
-      options: type === 'select' || type === 'multiselect' ? [{ value: 'OPTION_A', label: 'Option A' }, { value: 'OPTION_B', label: 'Option B' }] : undefined,
-      columns: type === 'table' ? DEFAULT_COLUMNS : undefined
-    };
-    const index = at === undefined ? spec.fields.length : Math.min(at, spec.fields.length);
-    const fields = [...spec.fields];
-    fields.splice(index, 0, field);
-    change({ ...spec, fields });
-    setSelected(index);
-  };
+  // Sample case data for the canvas: every variable the form refers to gets a plausible value
+  const sample = useMemo(() => (spec ? sampleContext(referenced(spec).filter((n) => !allFields(spec.blocks).some((f) => f.name === n))) : {}), [spec]);
+  const variables: VariableOption[] = useMemo(() => {
+    if (!spec) return [];
+    const out: VariableOption[] = allFields(spec.blocks).map((f) => ({ name: f.name, hint: `field of this form · ${f.label}` }));
+    referenced(spec)
+      .filter((n) => !out.some((o) => o.name === n))
+      .forEach((n) => out.push({ name: n, hint: 'case variable' }));
+    return out;
+  }, [spec]);
 
-  const move = (index: number, delta: number) => moveTo(index, index + delta);
-
-  /** Moves a field so it lands at the given position */
-  const moveTo = (from: number, to: number) => {
-    if (!spec) return;
-    const fields = [...spec.fields];
-    if (from < 0 || from >= fields.length || to < 0 || to > fields.length) return;
-    const [field] = fields.splice(from, 1);
-    const target = to > from ? to - 1 : to;
-    fields.splice(target, 0, field);
-    change({ ...spec, fields });
-    setSelected(target);
-  };
-
-  // Native drag and drop: a type from the palette drops as a new field, a field drops to a new position
-  const dragType = (type: FieldType) => (e: React.DragEvent) => {
-    e.dataTransfer.setData('text/field-type', type);
-    e.dataTransfer.effectAllowed = 'copy';
-  };
-  const dragField = (index: number) => (e: React.DragEvent) => {
-    e.dataTransfer.setData('text/field-index', String(index));
-    e.dataTransfer.effectAllowed = 'move';
-  };
-  const dropAt = (index: number) => (e: React.DragEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setDragOver(null);
-    const type = e.dataTransfer.getData('text/field-type') as FieldType;
-    const from = e.dataTransfer.getData('text/field-index');
-    if (type) addField(type, index);
-    else if (from !== '') moveTo(Number(from), index);
-  };
-  const allowDrop = (index: number) => (e: React.DragEvent) => {
-    e.preventDefault();
-    setDragOver(index);
-  };
-
-  const remove = (index: number) => {
-    if (!spec) return;
-    change({ ...spec, fields: spec.fields.filter((_, i) => i !== index) });
-    setSelected(-1);
-  };
-
-  const previewContext = useMemo(() => sampleContext(definition.context ?? []), [definition.context]);
+  const formSettings = spec && (
+    <Stack spacing={1.5}>
+      <TextProp label="Title" value={spec.title} onCommit={(title) => change({ ...spec, title })} />
+      <SelectProp
+        label="Starts a process"
+        value={spec.processKey ?? ''}
+        options={processes.map((p) => ({ value: p.key, label: p.name, hint: p.key }))}
+        emptyLabel="No, it is a task form"
+        onChange={(processKey) => change({ ...spec, processKey: processKey || undefined })}
+        helper="A start form appears on the Start tab and its fields become the case's first data."
+      />
+      <SelectProp
+        label="Opens as"
+        value={spec.openAs ?? 'panel'}
+        options={[
+          { value: 'panel', label: 'Side panel', hint: 'Next to the inbox; widened for wide forms' },
+          { value: 'page', label: 'Full page', hint: 'For forms designed for a desktop screen' }
+        ]}
+        onChange={(v) => change({ ...spec, openAs: v === 'page' ? 'page' : undefined })}
+      />
+      <Autocomplete
+        multiple
+        freeSolo
+        size="small"
+        options={variables.filter((v) => !allFields(spec.blocks).some((f) => f.name === v.name)).map((v) => v.name)}
+        value={spec.context}
+        onChange={(_, v) => change({ ...spec, context: v.map((s) => s.trim()).filter(Boolean) })}
+        renderValue={(selected, getTagProps) => selected.map((option, index) => <Chip {...getTagProps({ index })} key={option} label={option} size="small" sx={{ fontFamily: 'monospace', fontSize: 12 }} />)}
+        renderInput={(params) => <TextField {...params} label="Case details above the form" helperText="Case variables shown read-only at the top. For more control place a Case details or Read-only value block in the layout." />}
+      />
+      <Typography variant="caption" color="text.secondary">
+        {allFields(spec.blocks).length} fields · {allCells(spec.blocks).filter((c) => !isDataField(c)).length} display blocks. Select anything on the canvas to edit it; Delete removes it, Ctrl+Z undoes.
+      </Typography>
+    </Stack>
+  );
 
   return (
     <EditorFrame
@@ -291,6 +273,12 @@ export function FormsPage({ initialKey }: FormsPageProps) {
       actions={
         <>
           <ModelPicker label="Form" models={models} value={model} onChange={setModel} caption={(m) => statusLabel(m).replace('Deployed', 'Published').replace('deployed', 'published')} />
+          <ToggleButtonGroup size="small" exclusive value={mode} onChange={(_, v) => v && setMode(v)}>
+            <ToggleButton value="design" disabled={!spec}>
+              Design
+            </ToggleButton>
+            <ToggleButton value="json">JSON</ToggleButton>
+          </ToggleButtonGroup>
           <Button variant="outlined" onClick={() => setNewOpen(true)}>
             New
           </Button>
@@ -342,192 +330,30 @@ export function FormsPage({ initialKey }: FormsPageProps) {
         </>
       }
     >
-      <Box sx={{ display: 'flex', height: '100%' }}>
-        <Box sx={{ flex: 1, minWidth: 0, overflow: 'auto', p: 2 }}>
-          <Stack spacing={2}>
-            <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-              <ToggleButtonGroup size="small" exclusive value={mode} onChange={(_, v) => v && setMode(v)}>
-                <ToggleButton value="fields" disabled={!spec}>
-                  Fields
-                </ToggleButton>
-                <ToggleButton value="json">JSON</ToggleButton>
-              </ToggleButtonGroup>
-              {!spec && (
-                <Typography variant="caption" color="text.secondary">
-                  This form uses settings the builder does not offer; edit it as JSON.
-                </Typography>
-              )}
-            </Stack>
-
-            {mode === 'json' ? (
-              <Stack spacing={1}>
-                <TextField
-                  multiline
-                  minRows={24}
-                  value={jsonText}
-                  onChange={(e) => setJsonText(e.target.value)}
-                  onBlur={applyJson}
-                  error={Boolean(jsonError)}
-                  helperText={jsonError ?? 'JSON Schema (schema) plus display hints (uiSchema). Changes apply when you leave the box.'}
-                  slotProps={{ input: { sx: { fontFamily: 'monospace', fontSize: 12.5 } } }}
-                  data-testid="form-json"
-                />
-              </Stack>
-            ) : (
-              spec && (
-                <>
-                  <Paper variant="outlined" sx={{ p: 2 }}>
-                    <Stack spacing={1.5}>
-                      <Typography variant="subtitle2">Form</Typography>
-                      <TextProp label="Title" value={spec.title} onCommit={(title) => change({ ...spec, title })} />
-                      <SelectProp
-                        label="Starts a process"
-                        value={spec.processKey ?? ''}
-                        options={processes.map((p) => ({ value: p.key, label: p.name, hint: p.key }))}
-                        emptyLabel="No, it is a task form"
-                        onChange={(processKey) => change({ ...spec, processKey: processKey || undefined })}
-                        helper="A start form appears on the Start tab and its fields become the case's first data."
-                      />
-                      <SelectProp
-                        label="Columns on large screens"
-                        value={String(spec.columns ?? 1)}
-                        options={Array.from({ length: MAX_COLUMNS }, (_, i) => i + 1).map((n) => ({ value: String(n), label: n === 1 ? '1 column' : `${n} columns` }))}
-                        onChange={(v) => change({ ...spec, columns: Number(v) })}
-                        helper="Each field then chooses how many columns it takes. Medium screens show at most 2 columns, small screens 1."
-                      />
-                      <TextProp
-                        label="Case details shown read-only above the fields"
-                        value={spec.context.join(', ')}
-                        onCommit={(v) =>
-                          change({
-                            ...spec,
-                            context: v
-                              .split(',')
-                              .map((s) => s.trim())
-                              .filter(Boolean)
-                          })
-                        }
-                        helper="Comma-separated field names, for example legalName, riskRating."
-                        mono
-                      />
-                    </Stack>
-                  </Paper>
-
-                  <Stack direction={{ xs: 'column', lg: 'row' }} spacing={2} sx={{ alignItems: 'flex-start' }}>
-                    <Paper variant="outlined" sx={{ flex: 1, minWidth: 280, width: '100%' }}>
-                      <Box sx={{ px: 2, pt: 1.5 }}>
-                        <Typography variant="subtitle2">Controls</Typography>
-                        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.75 }}>
-                          Click one to add it, or drag it into the list. Drag fields to reorder.
-                        </Typography>
-                        <Stack direction="row" spacing={0.5} useFlexGap sx={{ flexWrap: 'wrap' }} data-testid="field-palette">
-                          {FIELD_TYPES.map((t) => (
-                            <Chip key={t.value} label={t.label} size="small" variant="outlined" clickable title={t.description} draggable onDragStart={dragType(t.value)} onClick={() => addField(t.value)} />
-                          ))}
-                        </Stack>
-                      </Box>
-                      <Typography variant="subtitle2" sx={{ px: 2, pt: 2 }}>
-                        Fields
-                      </Typography>
-                      <List dense data-testid="field-list" onDragOver={allowDrop(spec.fields.length)} onDrop={dropAt(spec.fields.length)} sx={{ minHeight: 56 }}>
-                        {spec.fields.map((f, i) => (
-                          <div
-                            key={`${f.name}-${i}`}
-                            draggable
-                            onDragStart={dragField(i)}
-                            onDragOver={allowDrop(i)}
-                            onDragLeave={() => setDragOver(null)}
-                            onDrop={dropAt(i)}
-                            style={{ borderTop: `2px solid ${dragOver === i ? '#005daa' : 'transparent'}` }}
-                          >
-                            <ListItemButton selected={i === selected} onClick={() => setSelected(i)} sx={{ cursor: 'grab' }}>
-                              <ListItemText
-                                primary={
-                                  <span style={f.type === 'section' ? { fontWeight: 600 } : undefined}>
-                                    {f.label}
-                                    {f.required && ' *'}
-                                  </span>
-                                }
-                                secondary={
-                                  f.type === 'section'
-                                    ? 'section'
-                                    : `${f.name} · ${FIELD_TYPES.find((t) => t.value === f.type)?.label ?? f.type}${
-                                        (spec.columns ?? 1) > 1
-                                          ? ` · ${effectiveSpan(f, spec.columns ?? 1) >= (spec.columns ?? 1) ? 'full width' : `${effectiveSpan(f, spec.columns ?? 1)} of ${spec.columns} columns`}`
-                                          : ''
-                                      }${f.showWhen ? ` · only when ${f.showWhen.field} = ${f.showWhen.equals}` : ''}`
-                                }
-                              />
-                              <IconButton size="small" aria-label={`move ${f.name} up`} disabled={i === 0} onClick={(e) => (e.stopPropagation(), move(i, -1))}>
-                                <ArrowUpwardIcon fontSize="inherit" />
-                              </IconButton>
-                              <IconButton size="small" aria-label={`move ${f.name} down`} disabled={i === spec.fields.length - 1} onClick={(e) => (e.stopPropagation(), move(i, 2))}>
-                                <ArrowDownwardIcon fontSize="inherit" />
-                              </IconButton>
-                              <IconButton size="small" aria-label={`remove ${f.name}`} onClick={(e) => (e.stopPropagation(), remove(i))}>
-                                <DeleteOutlineIcon fontSize="inherit" />
-                              </IconButton>
-                            </ListItemButton>
-                          </div>
-                        ))}
-                        {spec.fields.length === 0 && (
-                          <Typography variant="body2" color="text.secondary" sx={{ px: 2, pb: 2, borderTop: `2px solid ${dragOver === 0 ? '#005daa' : 'transparent'}` }}>
-                            No fields yet. Click or drag a control above.
-                          </Typography>
-                        )}
-                      </List>
-                    </Paper>
-                    <Paper variant="outlined" sx={{ flex: 1, minWidth: 300, width: '100%', p: 2 }} data-testid="field-editor">
-                      {selected >= 0 && spec.fields[selected] ? (
-                        <FieldEditor
-                          key={`${selected}-${spec.fields[selected].name}`}
-                          field={spec.fields[selected]}
-                          others={spec.fields.filter((f, i) => i !== selected && isDataField(f))}
-                          columns={spec.columns ?? 1}
-                          onChange={(field) => change({ ...spec, fields: spec.fields.map((f, i) => (i === selected ? field : f)) })}
-                        />
-                      ) : (
-                        <Typography variant="body2" color="text.secondary">
-                          Select a field to change its settings.
-                        </Typography>
-                      )}
-                    </Paper>
-                  </Stack>
-                </>
-              )
-            )}
-          </Stack>
-        </Box>
-
-        <Box sx={{ width: PREVIEW_WIDTHS[previewWidth] + 32, flexShrink: 0, borderLeft: 1, borderColor: 'divider', overflow: 'auto', p: 2, bgcolor: 'background.default', transition: 'width 0.2s' }} data-testid="form-preview">
-          <Stack direction="row" sx={{ alignItems: 'center' }}>
-            <Typography variant="overline" color="primary" sx={{ flexGrow: 1 }}>
-              Preview
-            </Typography>
-            <ToggleButtonGroup size="small" exclusive value={previewWidth} onChange={(_, v) => v && setPreviewWidth(v)} aria-label="preview width">
-              <ToggleButton value="desktop">Desktop</ToggleButton>
-              <ToggleButton value="tablet">Tablet</ToggleButton>
-              <ToggleButton value="phone">Phone</ToggleButton>
-            </ToggleButtonGroup>
-          </Stack>
-          <Paper variant="outlined" sx={{ p: 2, mt: 1, width: PREVIEW_WIDTHS[previewWidth] - 32 }}>
-            <Typography variant="subtitle1" gutterBottom>
-              {definition.title}
-            </Typography>
-            <TaskForm key={JSON.stringify(definition)} form={definition} context={previewContext} submitLabel="Submit (preview)" onSubmit={setPreview} />
-          </Paper>
-          {preview && (
-            <Alert severity="info" sx={{ mt: 2 }} onClose={() => setPreview(null)}>
-              <Typography variant="caption" sx={{ display: 'block', mb: 0.5 }}>
-                These values would become case data:
+      {mode === 'json' || !spec ? (
+        <Box sx={{ height: '100%', overflow: 'auto', p: 2 }}>
+          <Stack spacing={1}>
+            {!spec && (
+              <Typography variant="caption" color="text.secondary">
+                This form uses settings the designer does not offer; edit it as JSON.
               </Typography>
-              <Box component="pre" sx={{ m: 0, fontSize: 12, whiteSpace: 'pre-wrap' }} data-testid="preview-values">
-                {JSON.stringify(preview, null, 2)}
-              </Box>
-            </Alert>
-          )}
+            )}
+            <TextField
+              multiline
+              minRows={24}
+              value={jsonText}
+              onChange={(e) => setJsonText(e.target.value)}
+              onBlur={applyJson}
+              error={Boolean(jsonError)}
+              helperText={jsonError ?? 'JSON Schema (schema) plus display hints (uiSchema: layout, widgets, rules). Changes apply when you leave the box.'}
+              slotProps={{ input: { sx: { fontFamily: 'monospace', fontSize: 12.5 } } }}
+              data-testid="form-json"
+            />
+          </Stack>
         </Box>
-      </Box>
+      ) : (
+        <Designer key={`${model.key}-${designerKey}`} spec={spec} definition={definition} onChange={change} sampleContext={sample} variables={variables} formSettings={formSettings} />
+      )}
       <NewModelDialog open={newOpen} kind="form" existingKeys={models.map((m) => m.key)} onClose={() => setNewOpen(false)} onCreate={create} />
     </EditorFrame>
   );
