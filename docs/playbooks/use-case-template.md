@@ -12,6 +12,8 @@ Conventions: **Tab** names are the tabs of the application; *Button* and *field 
 values to type are in `code`. "✔ You should see" says what success looks like; "If not" says what to
 check. Technical names are fixed so the phases fit together: keep them exactly.
 
+A list of options shown in a table with commas between the items (for example `REVOLVER \| Revolving credit`, `TERM \| Term loan`) goes into the *Options* box **one item per line**: type the first, press **Enter**, type the next. Do not type the commas.
+
 ## 0. The use case card
 
 | | |

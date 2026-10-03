@@ -1,5 +1,6 @@
 // Settings of one form cell, in business language: general settings, validation, and for display
 // cells their content. Rules live in the designer's Rules tab (see designer/PropertiesPane.tsx).
+import { useEffect, useState } from 'react';
 import { Autocomplete, Chip, Stack, TextField, Typography } from '@mui/material';
 import { SelectProp, SwitchProp, TextProp } from '../modeler/properties/fields';
 import { COLUMN_TYPES, DEFAULT_COLUMNS, FIELD_TYPES, fieldNameFrom, isDataField, isDataType, isValidFieldName, type ColumnSpec, type ColumnType, type FieldSpec, type FieldType } from './fieldModel';
@@ -41,6 +42,35 @@ const parseOptions = (text: string, type: FieldType) =>
       if (extra && type === 'tree') option.parent = extra;
       return option;
     });
+
+/**
+ * The options box keeps what is being typed as it is. The text is only turned into options (and back) when
+ * the options change from outside, so spaces, a trailing "|" and new empty lines are not eaten while typing.
+ */
+function OptionsField({ field, onChange, helperText }: { field: FieldSpec; onChange: (options: NonNullable<FieldSpec['options']>) => void; helperText: string }) {
+  const external = optionsText(field);
+  const [draft, setDraft] = useState(external);
+  useEffect(() => {
+    const own = optionsText({ ...field, options: parseOptions(draft, field.type) });
+    if (own !== external) setDraft(external);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- compare only when the field's options change from outside
+  }, [external, field.id, field.type]);
+  return (
+    <TextField
+      size="small"
+      label="Options, one per line"
+      multiline
+      minRows={3}
+      value={draft}
+      onChange={(e) => {
+        setDraft(e.target.value);
+        onChange(parseOptions(e.target.value, field.type));
+      }}
+      helperText={helperText}
+      slotProps={{ input: { sx: { fontFamily: 'monospace', fontSize: 13 } } }}
+    />
+  );
+}
 
 /** Columns as text: name | Label | type | options  (type: text, number, amount, date, yesNo, choice, lookup:NAME; options A=Label; B) */
 export const columnsText = (columns: ColumnSpec[] | undefined) =>
@@ -282,15 +312,10 @@ export function FieldEditor({ field, variables, onChange, part, scope = {} }: Fi
         </>
       )}
       {hasOptions && (
-        <TextField
-          size="small"
-          label="Options, one per line"
-          multiline
-          minRows={3}
-          value={optionsText(field)}
-          onChange={(e) => update({ options: parseOptions(e.target.value, field.type) })}
-          helperText={field.type === 'decision' ? 'VALUE | Label | colour — colour: primary, success, error, warning, info; e.g. REJECT | Reject | error' : field.type === 'tree' ? 'VALUE | Label | PARENT_VALUE — the third part nests the option under another' : 'Write VALUE | Label to store one thing and show another, e.g. REJECT | Reject the request'}
-          slotProps={{ input: { sx: { fontFamily: 'monospace', fontSize: 13 } } }}
+        <OptionsField
+          field={field}
+          onChange={(options) => update({ options })}
+          helperText={field.type === 'decision' ? 'VALUE | Label | colour — colour: primary, success, error, warning, info; e.g. REJECT | Reject | error' : field.type === 'tree' ? 'VALUE | Label | PARENT_VALUE — the third part nests the option under another' : 'One option per line (press Enter for the next). Write VALUE | Label to store one thing and show another, e.g. REJECT | Reject the request'}
         />
       )}
       {field.type === 'select' && (

@@ -16,6 +16,8 @@ in italics; values to type are in `code`. "✔ You should see" says what success
 says what to check. Technical names (process keys, form keys, variables) are fixed so the phases fit
 together: keep them exactly.
 
+A list of options shown in a table with commas between the items (for example `REVOLVER \| Revolving credit`, `TERM \| Term loan`) goes into the *Options* box **one item per line**: type the first, press **Enter**, type the next. Do not type the commas.
+
 ---
 
 ## 0. The use case card

@@ -465,8 +465,16 @@ await editorTab('General');
 
 await addField('Choice');
 await fillAndTab(editor().getByLabel('Label'), 'Decision');
-await editor().getByLabel('Options, one per line').fill('APPROVE | Approve\nREJECT | Reject');
-await editor().getByLabel('Options, one per line').press('Tab');
+// typed key by key: spaces, a trailing "|" and Enter must survive while typing
+const optionsBox = editor().getByLabel('Options, one per line');
+await optionsBox.click();
+await optionsBox.press('Control+A');
+await optionsBox.pressSequentially('APPROVE | Approve now', { delay: 15 });
+await optionsBox.press('Enter');
+await optionsBox.pressSequentially('REJECT |', { delay: 15 });
+check((await optionsBox.inputValue()) === 'APPROVE | Approve now\nREJECT |', 'options box keeps spaces, new lines and a trailing |');
+await optionsBox.fill('APPROVE | Approve\nREJECT | Reject');
+await optionsBox.press('Tab');
 await chooseOption(editor().getByRole('combobox', { name: /^Shown as/ }), 'Radio buttons');
 await editorTab('Rules');
 await chooseOption(page.getByTestId('rule-required').getByRole('combobox'), 'Yes');
