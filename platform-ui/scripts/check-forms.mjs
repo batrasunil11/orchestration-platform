@@ -473,6 +473,10 @@ await optionsBox.pressSequentially('APPROVE | Approve now', { delay: 15 });
 await optionsBox.press('Enter');
 await optionsBox.pressSequentially('REJECT |', { delay: 15 });
 check((await optionsBox.inputValue()) === 'APPROVE | Approve now\nREJECT |', 'options box keeps spaces, new lines and a trailing |');
+// all items on one line, separated by commas (as a table in a document shows them): split into one per line on leaving
+await optionsBox.fill('REVOLVER | Revolving credit, TERM | Term loan, GUARANTEE | Guarantee, TRADE_FINANCE | Trade finance');
+await optionsBox.press('Tab');
+check((await optionsBox.inputValue()) === 'REVOLVER | Revolving credit\nTERM | Term loan\nGUARANTEE | Guarantee\nTRADE_FINANCE | Trade finance', 'comma separated options are split one per line');
 await optionsBox.fill('APPROVE | Approve\nREJECT | Reject');
 await optionsBox.press('Tab');
 await chooseOption(editor().getByRole('combobox', { name: /^Shown as/ }), 'Radio buttons');

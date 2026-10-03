@@ -30,18 +30,34 @@ const optionsText = (field: FieldSpec) =>
     })
     .join('\n');
 
-const parseOptions = (text: string, type: FieldType) =>
+/**
+ * One option per line. A line holding several "VALUE | Label" items separated by commas
+ * (`A | Alpha, B | Beta`) is split into one option each; a piece without a "|" belongs to the label before it.
+ */
+const optionLines = (text: string) =>
   text
     .split('\n')
     .map((line) => line.trim())
     .filter(Boolean)
-    .map((line) => {
-      const [value, label, extra] = line.split('|').map((s) => s.trim());
-      const option: FieldSpec['options'] extends (infer O)[] | undefined ? O : never = { value, label: label || value };
-      if (extra && type === 'decision') option.colour = extra;
-      if (extra && type === 'tree') option.parent = extra;
-      return option;
+    .flatMap((line) => {
+      const pieces = line.split(',');
+      if (pieces.filter((p) => p.includes('|')).length < 2) return [line];
+      const items: string[] = [];
+      for (const piece of pieces) {
+        if (piece.includes('|') || items.length === 0) items.push(piece.trim());
+        else items[items.length - 1] += `,${piece}`;
+      }
+      return items;
     });
+
+const parseOptions = (text: string, type: FieldType) =>
+  optionLines(text).map((line) => {
+    const [value, label, extra] = line.split('|').map((s) => s.trim());
+    const option: FieldSpec['options'] extends (infer O)[] | undefined ? O : never = { value, label: label || value };
+    if (extra && type === 'decision') option.colour = extra;
+    if (extra && type === 'tree') option.parent = extra;
+    return option;
+  });
 
 /**
  * The options box keeps what is being typed as it is. The text is only turned into options (and back) when
@@ -66,6 +82,7 @@ function OptionsField({ field, onChange, helperText }: { field: FieldSpec; onCha
         setDraft(e.target.value);
         onChange(parseOptions(e.target.value, field.type));
       }}
+      onBlur={() => setDraft(optionsText({ ...field, options: parseOptions(draft, field.type) }))}
       helperText={helperText}
       slotProps={{ input: { sx: { fontFamily: 'monospace', fontSize: 13 } } }}
     />
