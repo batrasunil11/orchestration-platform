@@ -36,6 +36,8 @@ export interface PlatformFormContext {
   /** Index of the open tab per tabs block (by path key), kept outside the template so it survives re-renders */
   openTabs: Record<string, number>;
   setOpenTab: (pathKey: string, index: number) => void;
+  /** Decision buttons: set a field and submit in one go (absent in the designer) */
+  decide?: (name: string, value: unknown) => void;
 }
 
 export const pathKey = (path: number[]) => path.join('.');

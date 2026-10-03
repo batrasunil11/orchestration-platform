@@ -44,8 +44,11 @@ public class LookupService {
     private record Lookup(LookupInfo info, Function<Query, List<Entry>> search) {
     }
 
-    /** What a control asks for: free text, an optional parent of a hierarchy, a limit. */
-    public record Query(String text, String parent, int limit, List<String> values) {
+    /** What a control asks for: free text, an optional parent of a hierarchy, a limit; or every entry of a hierarchy. */
+    public record Query(String text, String parent, int limit, List<String> values, boolean all) {
+        public Query(String text, String parent, int limit, List<String> values) {
+            this(text, parent, limit, values, false);
+        }
     }
 
     public LookupService(LookupProperties properties, RestClient rest) {
@@ -94,7 +97,7 @@ public class LookupService {
             if (q.parent() != null && !q.parent().equals(e.parent())) {
                 continue;
             }
-            if (q.parent() == null && q.text() == null && e.parent() != null && entries.stream().anyMatch(x -> x.parent() == null)) {
+            if (!q.all() && q.parent() == null && q.text() == null && e.parent() != null && entries.stream().anyMatch(x -> x.parent() == null)) {
                 continue; // no text, no parent: the roots of a hierarchy
             }
             String label = e.label().toLowerCase(Locale.ROOT);

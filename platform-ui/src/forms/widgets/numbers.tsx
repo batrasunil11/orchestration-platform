@@ -61,7 +61,7 @@ function FormattedNumber({ id, label, value, required, disabled, readonly, onCha
 
 /** Money. `currency` is an ISO code or {{variable}} for the case's own currency. */
 export function AmountWidget(props: WidgetProps) {
-  const ctx = props.formContext as PlatformFormContext | undefined;
+  const ctx = props.registry.formContext as PlatformFormContext | undefined;
   const raw = typeof props.options?.currency === 'string' ? props.options.currency : '';
   const currency = raw.includes('{{') ? substitute(raw, ctx?.scope ?? {}).replace('—', '') : raw;
   const decimals = typeof props.options?.decimals === 'number' ? props.options.decimals : 2;

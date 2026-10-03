@@ -10,7 +10,10 @@ import { SwitchWidget, ToggleButtonsWidget } from './choices';
 import { DateTimeWidget, DateWidget, TimeWidget } from './dates';
 import { GridField, RepeatingField } from './GridField';
 import { AmountWidget, PercentWidget } from './numbers';
-import { RichTextWidget } from './RichTextWidget';
+import { RichTextWidget } from './richtext/index';
+import { DataGridField } from './DataGridField';
+import { TreeField } from './TreeField';
+import { DecisionButtonsWidget } from './DecisionButtonsWidget';
 
 export const PLATFORM_WIDGETS: RegistryWidgetsType = {
   richText: RichTextWidget,
@@ -23,11 +26,14 @@ export const PLATFORM_WIDGETS: RegistryWidgetsType = {
   time: TimeWidget,
   toggleButtons: ToggleButtonsWidget,
   switch: SwitchWidget,
-  calculated: CalculatedWidget
+  calculated: CalculatedWidget,
+  decisionButtons: DecisionButtonsWidget
 };
 
 export const PLATFORM_FIELDS: RegistryFieldsType = {
   grid: GridField,
   repeating: RepeatingField,
-  autocomplete: AutocompleteField
+  autocomplete: AutocompleteField,
+  dataGrid: DataGridField,
+  tree: TreeField
 };

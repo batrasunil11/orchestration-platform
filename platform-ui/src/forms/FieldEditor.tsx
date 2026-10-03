@@ -20,16 +20,27 @@ interface FieldEditorProps {
   scope?: Record<string, unknown>;
 }
 
-const optionsText = (field: FieldSpec) => (field.options ?? []).map((o) => (o.value === o.label ? o.value : `${o.value} | ${o.label}`)).join('\n');
+/** Options as text: VALUE | Label, plus a third part for decision buttons (colour) and trees (parent value) */
+const optionsText = (field: FieldSpec) =>
+  (field.options ?? [])
+    .map((o) => {
+      const extra = field.type === 'decision' ? o.colour : field.type === 'tree' ? o.parent : undefined;
+      if (extra) return `${o.value} | ${o.label} | ${extra}`;
+      return o.value === o.label ? o.value : `${o.value} | ${o.label}`;
+    })
+    .join('\n');
 
-const parseOptions = (text: string) =>
+const parseOptions = (text: string, type: FieldType) =>
   text
     .split('\n')
     .map((line) => line.trim())
     .filter(Boolean)
     .map((line) => {
-      const [value, label] = line.split('|').map((s) => s.trim());
-      return { value, label: label || value };
+      const [value, label, extra] = line.split('|').map((s) => s.trim());
+      const option: FieldSpec['options'] extends (infer O)[] | undefined ? O : never = { value, label: label || value };
+      if (extra && type === 'decision') option.colour = extra;
+      if (extra && type === 'tree') option.parent = extra;
+      return option;
     });
 
 /** Columns as text: name | Label | type | options  (type: text, number, amount, date, yesNo, choice, lookup:NAME; options A=Label; B) */
@@ -149,7 +160,7 @@ function VariableProp({ label, value, variables, onChange, helper }: { label: st
 
 export function FieldEditor({ field, variables, onChange, part, scope = {} }: FieldEditorProps) {
   const update = (changes: Partial<FieldSpec>) => onChange({ ...field, ...changes });
-  const hasOptions = field.type === 'select' || field.type === 'multiselect' || (field.type === 'autocomplete' && (field.source ?? 'options') === 'options');
+  const hasOptions = field.type === 'select' || field.type === 'multiselect' || field.type === 'decision' || ((field.type === 'autocomplete' || field.type === 'tree') && (field.source ?? 'options') === 'options');
   const lookups = useLookups();
 
   if (!isDataField(field)) {
@@ -207,7 +218,7 @@ export function FieldEditor({ field, variables, onChange, part, scope = {} }: Fi
             <TextField size="small" label="Maximum" type="number" value={field.max ?? ''} onChange={(e) => update({ max: e.target.value === '' ? undefined : Number(e.target.value) })} />
           </Stack>
         )}
-        {(field.type === 'table' || field.type === 'group') && (
+        {(field.type === 'table' || field.type === 'dataGrid' || field.type === 'group') && (
           <Stack direction="row" spacing={1}>
             <TextField size="small" label="Min rows" type="number" value={field.minRows ?? ''} onChange={(e) => update({ minRows: e.target.value === '' ? undefined : Math.max(0, Number(e.target.value)) })} />
             <TextField size="small" label="Max rows" type="number" value={field.maxRows ?? ''} onChange={(e) => update({ maxRows: e.target.value === '' ? undefined : Math.max(1, Number(e.target.value)) })} />
@@ -222,7 +233,7 @@ export function FieldEditor({ field, variables, onChange, part, scope = {} }: Fi
         {field.type === 'text' && (
           <TextProp label="Must match pattern (optional)" value={field.pattern} mono onCommit={(pattern) => update({ pattern: pattern || undefined })} helper="A regular expression, for example ^[A-Z0-9]{20}$ for an LEI." />
         )}
-        {!['number', 'amount', 'percent', 'text', 'longText', 'table', 'group'].includes(field.type) && (
+        {!['number', 'amount', 'percent', 'text', 'longText', 'table', 'dataGrid', 'group'].includes(field.type) && (
           <Typography variant="body2" color="text.secondary">
             Whether the field is required is set under Rules. This type has no further checks.
           </Typography>
@@ -259,9 +270,29 @@ export function FieldEditor({ field, variables, onChange, part, scope = {} }: Fi
         label="Type"
         value={field.type}
         options={FIELD_TYPES.filter((t) => isDataType(t.value)).map((t) => ({ value: t.value, label: t.label, hint: t.description }))}
-        onChange={(type) => update({ type: type as FieldType, options: hasOptions || type === 'select' || type === 'multiselect' || type === 'autocomplete' ? (field.options ?? [{ value: 'OPTION_A', label: 'Option A' }, { value: 'OPTION_B', label: 'Option B' }]) : field.options })}
+        onChange={(type) => update({ type: type as FieldType, options: hasOptions || ['select', 'multiselect', 'autocomplete', 'tree', 'decision'].includes(type) ? (field.options ?? [{ value: 'OPTION_A', label: 'Option A' }, { value: 'OPTION_B', label: 'Option B' }]) : field.options })}
       />
       <WidthProp span={field.span} onChange={(span) => update({ span })} />
+      {field.type === 'tree' && (
+        <>
+          <SelectProp
+            label="Hierarchy comes from"
+            value={field.source ?? 'options'}
+            options={[
+              { value: 'options', label: 'Options typed here', hint: 'VALUE | Label | PARENT nests one under another' },
+              { value: 'variable', label: 'A case variable', hint: 'Items with value, label and parent, or nested children' },
+              { value: 'lookup', label: 'A lookup', hint: 'A hierarchical lookup such as books or legal entities' }
+            ]}
+            onChange={(source) => update({ source: source as FieldSpec['source'] })}
+          />
+          {field.source === 'variable' && <VariableProp label="Variable holding the hierarchy" value={field.sourceVariable ?? ''} variables={variables} onChange={(sourceVariable) => update({ sourceVariable })} />}
+          {field.source === 'lookup' && (
+            <SelectProp label="Lookup" value={field.lookup ?? ''} options={lookups.filter((l) => l.hierarchical).map((l) => ({ value: l.name, label: l.label, hint: l.description }))} onChange={(lookup) => update({ lookup })} emptyLabel="Choose a lookup" helper={lookups.length ? 'Only hierarchical lookups are listed.' : 'No lookups available (is the engine running?)'} />
+          )}
+          <SwitchProp label="Several values (tick boxes)" checked={Boolean(field.multiple)} onChange={(multiple) => update({ multiple: multiple || undefined, defaultValue: undefined })} />
+          <SwitchProp label="Start with every branch open" checked={field.expandAll !== false} onChange={(open) => update({ expandAll: open ? undefined : false })} />
+        </>
+      )}
       {field.type === 'autocomplete' && (
         <>
           <SelectProp
@@ -289,8 +320,8 @@ export function FieldEditor({ field, variables, onChange, part, scope = {} }: Fi
           multiline
           minRows={3}
           value={optionsText(field)}
-          onChange={(e) => update({ options: parseOptions(e.target.value) })}
-          helperText={'Write VALUE | Label to store one thing and show another, e.g. REJECT | Reject the request'}
+          onChange={(e) => update({ options: parseOptions(e.target.value, field.type) })}
+          helperText={field.type === 'decision' ? 'VALUE | Label | colour — colour: primary, success, error, warning, info; e.g. REJECT | Reject | error' : field.type === 'tree' ? 'VALUE | Label | PARENT_VALUE — the third part nests the option under another' : 'Write VALUE | Label to store one thing and show another, e.g. REJECT | Reject the request'}
           slotProps={{ input: { sx: { fontFamily: 'monospace', fontSize: 13 } } }}
         />
       )}
@@ -363,11 +394,11 @@ export function FieldEditor({ field, variables, onChange, part, scope = {} }: Fi
           </Stack>
         </>
       )}
-      {(field.type === 'table' || field.type === 'group') && (
+      {(field.type === 'table' || field.type === 'dataGrid' || field.type === 'group') && (
         <>
           <TextField
             size="small"
-            label={field.type === 'table' ? 'Columns, one per line' : 'Fields of each item, one per line'}
+            label={field.type === 'group' ? 'Fields of each item, one per line' : 'Columns, one per line'}
             multiline
             minRows={3}
             defaultValue={columnsText(field.columns)}
@@ -375,7 +406,7 @@ export function FieldEditor({ field, variables, onChange, part, scope = {} }: Fi
             helperText="name | Label | type | options — type: text, number, amount, date, yesNo, choice (options A=Label; B) or lookup:countries"
             slotProps={{ input: { sx: { fontFamily: 'monospace', fontSize: 13 } } }}
           />
-          {field.type === 'table' && (field.columns ?? DEFAULT_COLUMNS).some((c) => c.type === 'number' || c.type === 'amount') && (
+          {(field.type === 'table' || field.type === 'dataGrid') && (field.columns ?? DEFAULT_COLUMNS).some((c) => c.type === 'number' || c.type === 'amount') && (
             <Autocomplete
               multiple
               size="small"
@@ -389,7 +420,7 @@ export function FieldEditor({ field, variables, onChange, part, scope = {} }: Fi
         </>
       )}
       {field.type === 'longText' && <TextField size="small" label="Rows" type="number" value={field.rows ?? 3} onChange={(e) => update({ rows: Math.max(1, Number(e.target.value) || 3) })} sx={{ width: 120 }} />}
-      {field.type === 'table' || field.type === 'group' || field.type === 'calculated' ? null : field.type !== 'multiselect' && !(field.type === 'autocomplete' && field.multiple) ? (
+      {field.type === 'table' || field.type === 'dataGrid' || field.type === 'group' || field.type === 'calculated' || field.type === 'decision' ? null : field.type !== 'multiselect' && !((field.type === 'autocomplete' || field.type === 'tree') && field.multiple) ? (
         <TextProp label="Default value" value={field.defaultValue} onCommit={(v) => update({ defaultValue: v || undefined })} helper={field.type === 'boolean' ? 'true or false' : field.type === 'select' ? 'One of the option values' : undefined} />
       ) : (
         <TextProp

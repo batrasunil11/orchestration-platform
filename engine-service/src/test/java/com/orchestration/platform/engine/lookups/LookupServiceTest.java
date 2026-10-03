@@ -39,6 +39,7 @@ class LookupServiceTest {
         List<Entry> children = service.search("books", new Query(null, "DESK-FI", 50, null)).orElseThrow();
         assertThat(children).extracting(Entry::value).contains("FI-GOVT", "FI-CREDIT-IG");
         assertThat(children).allMatch(e -> "DESK-FI".equals(e.parent()));
+        assertThat(service.search("books", new Query(null, null, 500, null, true)).orElseThrow()).hasSizeGreaterThan(roots.size() + children.size());
     }
 
     @Test

@@ -299,6 +299,88 @@ check(typedValues.includes('"tags": [ "urgent-review" ]') && typedValues.include
 await canvasMode('Design');
 if (!lookupsReal) await page.unrouteAll({ behavior: 'ignoreErrors' });
 
+// --- 1c. rich controls: rich text editor, hierarchy tree, data grid, decision buttons
+if (!lookupsReal) {
+  const BOOKS = [
+    { value: 'DESK-EQ', label: 'Equities desk', parent: null, data: {} },
+    { value: 'DESK-FI', label: 'Fixed income desk', parent: null, data: {} },
+    { value: 'EQ-CASH', label: 'Cash equities', parent: 'DESK-EQ', data: {} },
+    { value: 'FI-GOVT', label: 'Government bonds', parent: 'DESK-FI', data: {} }
+  ];
+  await page.route('**/api/lookups', (route) => route.fulfill({ json: [{ name: 'books', label: 'Books', description: '', hierarchical: true }] }));
+  await page.route('**/api/lookups/books**', (route) => route.fulfill({ json: new URL(route.request().url()).searchParams.get('all') ? BOOKS : BOOKS.filter((b) => !b.parent) }));
+}
+await page.getByRole('button', { name: 'New' }).click();
+await dialog().getByLabel('Name', { exact: true }).fill(`Rich ${STAMP}`);
+await page.getByRole('button', { name: 'Create' }).click();
+await page.waitForTimeout(800);
+await page.getByRole('group').filter({ has: page.getByRole('button', { name: 'JSON' }) }).getByRole('button', { name: 'JSON' }).click();
+await page.waitForTimeout(300);
+const richDef = {
+  key: `rich${STAMP}`,
+  title: `Rich ${STAMP}`,
+  context: [],
+  schema: {
+    type: 'object',
+    required: ['decision'],
+    properties: {
+      narrative: { type: 'string', title: 'Narrative' },
+      book: { type: 'string', title: 'Book' },
+      trades: { type: 'array', title: 'Trades', items: { type: 'object', properties: { isin: { type: 'string', title: 'ISIN' }, side: { type: 'string', title: 'Side', enum: ['BUY', 'SELL'] }, notional: { type: 'number', title: 'Notional' }, settled: { type: 'boolean', title: 'Settled' } } } },
+      decision: { type: 'string', title: 'Decision', oneOf: [{ const: 'APPROVE', title: 'Approve' }, { const: 'REJECT', title: 'Reject' }] }
+    }
+  },
+  uiSchema: {
+    narrative: { 'ui:widget': 'richText' },
+    book: { 'ui:field': 'tree', 'ui:options': { source: 'lookup', lookup: 'books' } },
+    trades: { 'ui:field': 'dataGrid', 'ui:options': { columns: { notional: { type: 'amount' } }, totals: ['notional'] } },
+    decision: { 'ui:widget': 'decisionButtons', 'ui:options': { colours: { APPROVE: 'success', REJECT: 'error' } } },
+    'ui:layout': { version: 2, blocks: [{ row: [{ field: 'narrative', span: 8 }, { field: 'book', span: 4 }] }, { row: [{ field: 'trades', span: 12 }] }, { row: [{ field: 'decision', span: 12 }] }] }
+  }
+};
+const richArea = page.getByTestId('form-json').locator('textarea').first();
+await richArea.fill(JSON.stringify(richDef, null, 2));
+await richArea.press('Tab');
+await page.waitForTimeout(400);
+await page.getByRole('group').filter({ has: page.getByRole('button', { name: 'JSON' }) }).getByRole('button', { name: 'Design' }).click();
+await page.waitForTimeout(1500);
+check((await cellNames()).join(',') === 'narrative,book,trades,decision', `rich controls read into the designer (${(await cellNames()).join(',')})`);
+await canvasMode('Test');
+await page.waitForTimeout(1500);
+await canvas().locator('[data-testid="rich-text"]').click();
+await page.keyboard.type('Client asked for a ');
+await page.keyboard.press('Control+b');
+await page.keyboard.type('temporary');
+await page.keyboard.press('Control+b');
+await page.keyboard.type(' increase.');
+await canvas().getByText('Government bonds').click();
+await canvas().getByRole('button', { name: 'Add row' }).click();
+await canvas().getByRole('button', { name: 'Add row' }).click();
+await page.waitForTimeout(600);
+const gridCell = (row, col) => canvas().locator(`.ag-row[row-index="${row}"] .ag-cell[col-id="${col}"]`);
+await gridCell(0, 'isin').click();
+await page.keyboard.type('US0378331005');
+await page.keyboard.press('Enter');
+await gridCell(0, 'notional').click();
+await page.keyboard.type('1500000');
+await page.keyboard.press('Enter');
+await gridCell(1, 'notional').click();
+await page.keyboard.type('250000');
+await page.keyboard.press('Enter');
+await page.waitForTimeout(500);
+check((await canvas().locator('.ag-row[row-index="b-0"] .ag-cell').allTextContents()).includes('1,750,000.00'), `data grid totals its amount column in a pinned row (${(await canvas().locator('.ag-row[row-index="b-0"] .ag-cell').allTextContents()).join('|')})`);
+await canvas().getByText('Trades', { exact: true }).click();
+await page.screenshot({ path: `${OUT}/forms-rich.png` });
+await canvas().getByRole('button', { name: 'Approve' }).click();
+await page.getByTestId('preview-values').waitFor({ timeout: 5000 });
+const richValues = ((await page.getByTestId('preview-values').textContent()) ?? '').replace(/\s+/g, ' ');
+check(richValues.includes('<strong>temporary</strong>'), 'rich text stored as HTML with its formatting');
+check(richValues.includes('"book": "FI-GOVT"'), 'tree selection stored as the node value');
+check(richValues.includes('"isin": "US0378331005"') && richValues.includes('"notional": 1500000'), `data grid rows become case data (${richValues.slice(0, 160)})`);
+check(richValues.includes('"decision": "APPROVE"'), 'a decision button sets the decision and submits in one click');
+await canvasMode('Design');
+if (!lookupsReal) await page.unrouteAll({ behavior: 'ignoreErrors' });
+
 // --- 2. a new form built by clicking and dragging controls onto the canvas
 const formTitle = `Waiver request ${STAMP}`;
 await page.getByRole('button', { name: 'New' }).click();
@@ -401,7 +483,8 @@ await page.waitForTimeout(400);
 check((await canvas().textContent()).includes('Reason for rejection'), 'conditional field appears when Reject is chosen');
 await canvas().getByLabel('Amount (USD)').fill('250000');
 await canvas().getByLabel('Reason for rejection').fill('Outside policy');
-await canvas().getByLabel('Narrative').fill('Client asked for a temporary limit increase.');
+await canvas().locator('[data-testid="rich-text"]').click();
+await page.keyboard.type('Client asked for a temporary limit increase.');
 await canvas().getByRole('button', { name: 'Add row' }).click();
 await canvas().getByLabel('Facility row 1').fill('Revolver');
 await canvas().getByLabel('Limit (USD) row 1').fill('5000000');

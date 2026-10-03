@@ -47,7 +47,25 @@ export function newCell(type: PaletteType, spec: FormSpec): FieldSpec | BlockSpe
   const cell: FieldSpec = { id: nextId('f'), name: data ? fieldNameFrom(label) : nextId('d'), label, type, required: false, span: defaultSpan(type) };
   if (type === 'select' || type === 'multiselect' || type === 'autocomplete') cell.options = [{ value: 'OPTION_A', label: 'Option A' }, { value: 'OPTION_B', label: 'Option B' }];
   if (type === 'autocomplete') cell.source = 'options';
-  if (type === 'table') cell.columns = DEFAULT_COLUMNS;
+  if (type === 'decision') {
+    cell.label = 'Decision';
+    cell.name = 'decision';
+    cell.required = true;
+    cell.options = [
+      { value: 'APPROVE', label: 'Approve', colour: 'success' },
+      { value: 'REQUEST_INFO', label: 'Request more information' },
+      { value: 'REJECT', label: 'Reject', colour: 'error' }
+    ];
+  }
+  if (type === 'tree') {
+    cell.source = 'options';
+    cell.options = [
+      { value: 'DESK', label: 'Desk' },
+      { value: 'BOOK_A', label: 'Book A', parent: 'DESK' },
+      { value: 'BOOK_B', label: 'Book B', parent: 'DESK' }
+    ];
+  }
+  if (type === 'table' || type === 'dataGrid') cell.columns = DEFAULT_COLUMNS;
   if (type === 'group') {
     cell.columns = [
       { name: 'name', label: 'Name', type: 'text' },

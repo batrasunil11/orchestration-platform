@@ -36,6 +36,8 @@ export interface LookupQuery {
   parent?: string;
   values?: string[];
   limit?: number;
+  /** Every entry of a hierarchy at once */
+  all?: boolean;
 }
 
 export function searchLookup(name: string, query: LookupQuery = {}): Promise<LookupEntry[]> {
@@ -44,6 +46,7 @@ export function searchLookup(name: string, query: LookupQuery = {}): Promise<Loo
   if (query.parent) params.set('parent', query.parent);
   query.values?.forEach((v) => params.append('values', v));
   if (query.limit) params.set('limit', String(query.limit));
+  if (query.all) params.set('all', 'true');
   const qs = params.toString();
   return get<LookupEntry[]>(`/api/lookups/${encodeURIComponent(name)}${qs ? `?${qs}` : ''}`).catch(() => []);
 }

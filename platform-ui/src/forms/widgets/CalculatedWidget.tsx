@@ -7,8 +7,8 @@ import type { DisplayFormat } from '../layout';
 import type { PlatformFormContext } from '../formContext';
 import { evaluateFeel } from '../rules';
 
-export function CalculatedWidget({ id, label, value, options, formContext, required }: WidgetProps) {
-  const ctx = formContext as PlatformFormContext | undefined;
+export function CalculatedWidget({ id, label, value, options, registry, required }: WidgetProps) {
+  const ctx = registry.formContext as PlatformFormContext | undefined;
   const expression = typeof options?.expression === 'string' ? options.expression : '';
   const format = (typeof options?.format === 'string' ? options.format : 'text') as DisplayFormat;
   const problem = ctx?.designer && expression ? evaluateFeel(expression, ctx.scope).error : undefined;

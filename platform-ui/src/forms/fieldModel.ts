@@ -37,7 +37,10 @@ export type DataFieldType =
   | 'autocomplete'
   | 'richText'
   | 'table'
+  | 'dataGrid'
   | 'group'
+  | 'tree'
+  | 'decision'
   | 'calculated';
 export type DisplayType = 'display' | 'caseDetails' | 'textBlock' | 'callout' | 'divider' | 'spacer';
 export type FieldType = DataFieldType | DisplayType;
@@ -66,7 +69,10 @@ export const PALETTE: PaletteEntry[] = [
   { value: 'autocomplete', label: 'Autocomplete', description: 'Type to search: a typed list, a case variable or a lookup (countries, counterparties, ...)', group: 'Choices' },
   { value: 'richText', label: 'Rich text', description: 'Formatted text (rich text editor)', group: 'Rich' },
   { value: 'table', label: 'Table', description: 'Rows with typed columns, add, edit and delete, totals', group: 'Rich' },
+  { value: 'dataGrid', label: 'Data grid', description: 'For many rows: sort, filter, resize, edit in place (AG Grid)', group: 'Rich' },
   { value: 'group', label: 'Repeating group', description: 'A small form repeated for each item, for example each beneficial owner', group: 'Rich' },
+  { value: 'tree', label: 'Tree', description: 'Pick from a hierarchy: desks and books, legal entities, accounts', group: 'Choices' },
+  { value: 'decision', label: 'Decision buttons', description: 'Approve / Reject / ... buttons that set the decision and submit the form', group: 'Choices' },
   { value: 'calculated', label: 'Calculated', description: 'A value worked out from other fields with FEEL, for example sum(allocations.amount)', group: 'Rich' },
   { value: 'display', label: 'Read-only value', description: 'A case variable shown formatted, not editable', group: 'Display' },
   { value: 'caseDetails', label: 'Case details', description: 'Several case variables as a read-only table', group: 'Display' },
@@ -83,15 +89,18 @@ export const FIELD_TYPES = PALETTE.filter((p) => p.value !== 'section' && p.valu
 
 export const typeLabel = (type: PaletteType) => PALETTE.find((p) => p.value === type)?.label ?? type;
 
-const DATA_TYPES = new Set<FieldType>(['text', 'longText', 'number', 'amount', 'percent', 'date', 'dateTime', 'time', 'boolean', 'select', 'multiselect', 'autocomplete', 'richText', 'table', 'group', 'calculated']);
+const DATA_TYPES = new Set<FieldType>(['text', 'longText', 'number', 'amount', 'percent', 'date', 'dateTime', 'time', 'boolean', 'select', 'multiselect', 'autocomplete', 'richText', 'table', 'dataGrid', 'group', 'tree', 'decision', 'calculated']);
 export const isDataType = (type: FieldType): type is DataFieldType => DATA_TYPES.has(type);
 
 /** Controls that take the full width of a row by default */
-export const WIDE_TYPES = new Set<FieldType>(['longText', 'richText', 'table', 'group', 'caseDetails', 'textBlock', 'callout', 'divider']);
+export const WIDE_TYPES = new Set<FieldType>(['longText', 'richText', 'table', 'dataGrid', 'group', 'decision', 'caseDetails', 'textBlock', 'callout', 'divider']);
 
 export interface FieldOption {
   value: string;
   label: string;
+  /** Decision buttons: the button colour; trees: the parent option */
+  colour?: string;
+  parent?: string;
 }
 
 export type ColumnType = 'text' | 'number' | 'amount' | 'date' | 'yesNo' | 'choice';
@@ -148,6 +157,8 @@ export interface FieldSpec {
   lookup?: string;
   multiple?: boolean;
   freeSolo?: boolean;
+  /** Trees: start with every branch open (default) */
+  expandAll?: boolean;
   /** Calculated fields: the FEEL expression and what it yields */
   expression?: string;
   resultType?: 'number' | 'text' | 'yesNo';
@@ -359,9 +370,17 @@ function fieldSchema(f: FieldSpec): Schema {
     }
     case 'richText':
       return withDefault({ type: 'string', ...base }, (v) => v);
+    case 'decision':
+      return { type: 'string', ...base, ...optionsSchema(f.options) };
+    case 'tree': {
+      const typed = (f.source ?? 'options') === 'options' ? optionsSchema(f.options) : {};
+      if (f.multiple) return { type: 'array', ...base, uniqueItems: true, items: { type: 'string', ...typed } };
+      return withDefault({ type: 'string', ...base, ...typed }, (v) => v);
+    }
     case 'calculated':
       return { type: f.resultType === 'number' ? 'number' : f.resultType === 'yesNo' ? 'boolean' : 'string', ...base };
     case 'table':
+    case 'dataGrid':
     case 'group': {
       const columns = f.columns?.length ? f.columns : DEFAULT_COLUMNS;
       const s: Schema = { type: 'array', ...base, items: { type: 'object', properties: Object.fromEntries(columns.map((c) => [c.name, columnSchema(c)])) } };
@@ -433,12 +452,30 @@ function fieldUi(f: FieldSpec): Schema | null {
       options.expression = f.expression ?? '';
       if (f.format) options.format = f.format;
       break;
+    case 'decision': {
+      ui['ui:widget'] = 'decisionButtons';
+      const colours = Object.fromEntries((f.options ?? []).filter((o) => o.colour).map((o) => [o.value, o.colour]));
+      if (Object.keys(colours).length) options.colours = colours;
+      break;
+    }
+    case 'tree': {
+      ui['ui:field'] = 'tree';
+      options.source = f.source ?? 'options';
+      if (f.source === 'variable' && f.sourceVariable) options.variable = f.sourceVariable;
+      if (f.source === 'lookup' && f.lookup) options.lookup = f.lookup;
+      if (f.multiple) options.multiple = true;
+      if (f.expandAll === false) options.expandAll = false;
+      const parents = Object.fromEntries((f.options ?? []).filter((o) => o.parent).map((o) => [o.value, o.parent]));
+      if ((f.source ?? 'options') === 'options' && Object.keys(parents).length) options.parents = parents;
+      break;
+    }
     case 'table':
+    case 'dataGrid':
     case 'group': {
-      ui['ui:field'] = f.type === 'table' ? 'grid' : 'repeating';
+      ui['ui:field'] = f.type === 'table' ? 'grid' : f.type === 'dataGrid' ? 'dataGrid' : 'repeating';
       const columns = columnOptions(f.columns?.length ? f.columns : DEFAULT_COLUMNS);
       if (columns) options.columns = columns;
-      if (f.type === 'table' && f.totals?.length) options.totals = f.totals;
+      if (f.type !== 'group' && f.totals?.length) options.totals = f.totals;
       if (f.type === 'group' && f.itemLabel) options.itemLabel = f.itemLabel;
       break;
     }
@@ -581,6 +618,26 @@ function readField(name: string, s: Schema, ui: Schema | undefined, required: bo
   if (Object.keys(s).some((k) => !known.has(k))) return null;
   const num = (v: unknown) => (typeof v === 'number' ? v : undefined);
 
+  if (widget === 'decisionButtons') {
+    const colours = (options.colours ?? {}) as Record<string, string>;
+    return { ...common, type: 'decision', options: (readOptions(s) ?? []).map((o) => (colours[o.value] ? { ...o, colour: colours[o.value] } : o)) };
+  }
+  if (field === 'tree') {
+    const multiple = s.type === 'array';
+    const inner = multiple ? ((s.items as Schema | undefined) ?? {}) : s;
+    const parents = (options.parents ?? {}) as Record<string, string>;
+    return {
+      ...common,
+      type: 'tree',
+      multiple: multiple || undefined,
+      source: (options.source as FieldSpec['source']) ?? 'options',
+      sourceVariable: typeof options.variable === 'string' ? options.variable : undefined,
+      lookup: typeof options.lookup === 'string' ? options.lookup : undefined,
+      expandAll: options.expandAll === false ? false : undefined,
+      options: readOptions(inner)?.map((o) => (parents[o.value] ? { ...o, parent: parents[o.value] } : o)),
+      defaultValue: multiple ? undefined : common.defaultValue
+    };
+  }
   if (widget === 'calculated') {
     return { ...common, type: 'calculated', expression: typeof options.expression === 'string' ? options.expression : '', resultType: s.type === 'number' ? 'number' : s.type === 'boolean' ? 'yesNo' : 'text', format: options.format as FieldSpec['format'] };
   }
@@ -636,7 +693,7 @@ function readField(name: string, s: Schema, ui: Schema | undefined, required: bo
         columns.push(column);
       }
       const totals = Array.isArray(options.totals) ? (options.totals as string[]) : undefined;
-      return { ...common, defaultValue: undefined, type: field === 'repeating' ? 'group' : 'table', columns, totals, itemLabel: typeof options.itemLabel === 'string' ? options.itemLabel : undefined, minRows: num(s.minItems), maxRows: num(s.maxItems) };
+      return { ...common, defaultValue: undefined, type: field === 'repeating' ? 'group' : field === 'dataGrid' ? 'dataGrid' : 'table', columns, totals, itemLabel: typeof options.itemLabel === 'string' ? options.itemLabel : undefined, minRows: num(s.minItems), maxRows: num(s.maxItems) };
     }
   }
   return null;

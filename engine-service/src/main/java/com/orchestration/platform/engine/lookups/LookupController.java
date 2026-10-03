@@ -30,14 +30,16 @@ public class LookupController {
      * @param q      text typed so far (label or value)
      * @param parent for a hierarchy: the entry whose children are wanted; without it (and without text) the roots
      * @param values specific values to resolve to entries (for showing labels of stored values)
+     * @param all    every entry of a hierarchy at once (a tree view builds it client-side)
      */
     @GetMapping("/{name}")
     public ResponseEntity<List<LookupService.Entry>> search(@PathVariable String name,
                                                             @RequestParam(required = false) String q,
                                                             @RequestParam(required = false) String parent,
                                                             @RequestParam(required = false) List<String> values,
-                                                            @RequestParam(defaultValue = "50") int limit) {
-        return lookups.search(name, new LookupService.Query(q, parent, Math.max(1, Math.min(limit, 500)), values))
+                                                            @RequestParam(defaultValue = "50") int limit,
+                                                            @RequestParam(defaultValue = "false") boolean all) {
+        return lookups.search(name, new LookupService.Query(q, parent, Math.max(1, Math.min(limit, 500)), values, all))
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
