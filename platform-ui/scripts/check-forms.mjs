@@ -20,7 +20,8 @@ const STAMP = Date.now().toString(36).toUpperCase().slice(-5);
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1800, height: 1000 } });
 const errors = [];
-page.on('console', (m) => m.type() === 'error' && errors.push(m.text().slice(0, 300)));
+// 404s are handled by the screens (for example an engine without the observed-variables endpoint)
+page.on('console', (m) => m.type() === 'error' && !/Failed to load resource.*404/.test(m.text()) && errors.push(m.text().slice(0, 300)));
 page.on('pageerror', (e) => errors.push('PAGEERROR ' + e.message.slice(0, 300)));
 process.on('uncaughtException', async (e) => {
   console.log('FAIL', e.message.split('\n')[0]);
@@ -163,6 +164,26 @@ await page.screenshot({ path: `${OUT}/forms-registry.png` });
 await openFormInBuilder('KYC analyst review');
 check((await cellNames()).join(',') === 'kycDecision,reviewComments', `demo form read into the designer (${(await cellNames()).join(',')})`);
 check((await statusChip()).includes('Published version'), `demo form is a published version (${await statusChip()})`);
+
+// The variables panel: derived from the process models, seen from the step that shows this form
+await page.getByRole('button', { name: /toggle Variables/ }).click();
+const variables = page.getByTestId('variables-panel');
+await variables.getByTestId('variable-riskRating').waitFor({ timeout: 15000 });
+check((await variables.textContent()).includes('KYC analyst review · KYC Review'), 'variables panel knows which task shows the form');
+check((await variables.getByTestId('variable-riskRating').textContent()).includes('Rules table'), 'rules table outputs listed with their source');
+check((await variables.getByTestId('variable-sanctionsHit').textContent()).includes('Connector'), 'connector outputs listed with their source');
+check((await variables.getByTestId('variable-legalName').textContent()).includes('Passed in by'), 'variables inherited from the calling process listed');
+check((await variables.getByTestId('variable-kycDecision').textContent()).includes('field: Decision'), "the form's own fields are marked");
+check((await variables.getByTestId('variable-seniorDecision').locator('svg[data-testid="ScheduleIcon"]').count()) === 1 && (await variables.getByTestId('variable-riskRating').locator('svg[data-testid="CheckIcon"]').count()) === 1, 'availability follows the flow: risk rating exists here, the senior decision does not yet');
+check((await page.getByTestId('variable-problems').count()) === 0, 'no warnings for the demo form');
+await variables.getByRole('button', { name: 'actions for riskRating' }).click();
+await page.getByRole('menuitem', { name: 'Show as a read-only value' }).click();
+await page.waitForTimeout(500);
+check((await canvas().getByTestId('display-riskRating').count()) === 1, 'a variable can be placed as a read-only value from the panel');
+await page.screenshot({ path: `${OUT}/forms-variables.png` });
+await page.getByRole('button', { name: 'undo' }).click();
+await page.getByRole('button', { name: /toggle Variables/ }).click();
+await page.waitForTimeout(300);
 
 // --- 2. a new form built by clicking and dragging controls onto the canvas
 const formTitle = `Waiver request ${STAMP}`;

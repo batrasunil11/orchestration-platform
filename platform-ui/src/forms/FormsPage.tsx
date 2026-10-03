@@ -14,10 +14,16 @@ import { deleteDraft, listModels, saveDraft, workingCopy } from '../api/models';
 import { publishForm } from '../api/forms';
 import { ALL_FORMS, ALL_PROCESSES, type FormDefinition } from '../usecases/catalog';
 import { loadForms } from './formsStore';
-import { allCells, allFields, fromDefinition, isDataField, sampleContext, toDefinition, type FormSpec } from './fieldModel';
+import { allCells, allFields, defaultSpan, fromDefinition, isDataField, nextId, sampleContext, toDefinition, type FieldSpec, type FormSpec } from './fieldModel';
+import { insertCell } from './blocks';
+import { GRID } from './layout';
 import { referencedVariables } from './rules';
+import { labelOf } from './display';
 import { Designer } from './designer/Designer';
 import type { VariableOption } from './designer/RuleEditor';
+import { useObserved, useVariableCatalog } from './variables/useVariableCatalog';
+import { SOURCE_LABELS, usagesOf, type FormUsage } from './variables/variableCatalog';
+import { fieldTypeFor, TYPE_LABELS, VariablesPanel } from './variables/VariablesPanel';
 
 interface FormsPageProps {
   /** Form to open first (for example from the Models page) */
@@ -72,6 +78,12 @@ export function FormsPage({ initialKey }: FormsPageProps) {
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
   const [designerKey, setDesignerKey] = useState(0);
   const [processes, setProcesses] = useState<{ key: string; name: string }[]>(ALL_PROCESSES.map((p) => ({ key: p.key, name: p.name })));
+  // The variable catalogue: which process step shows this form, what exists there, sample values
+  const [catalogToken, setCatalogToken] = useState(0);
+  const { catalogs, forms: catalogForms, loading: catalogLoading } = useVariableCatalog(catalogToken);
+  const [usage, setUsage] = useState<FormUsage | null>(null);
+  const [sampleOverrides, setSampleOverrides] = useState<Record<string, unknown>>({});
+  const [variablesOpen, setVariablesOpen] = useState(false);
 
   const refreshModels = useCallback(async (selectKey?: string) => {
     const registry = await listModels().catch(() => []);
@@ -166,6 +178,7 @@ export function FormsPage({ initialKey }: FormsPageProps) {
     const published = await publishForm(definition);
     setDirty(false);
     await Promise.all([refreshModels(published.key), loadForms(true)]);
+    setCatalogToken((t) => t + 1);
     return `Published version ${published.version}. The inbox, the Start tab and the case monitor use it from now on.`;
   };
 
@@ -210,16 +223,53 @@ export function FormsPage({ initialKey }: FormsPageProps) {
       return model.version ? `Draft discarded; showing published version ${model.version}.` : 'Draft discarded.';
     });
 
-  // Sample case data for the canvas: every variable the form refers to gets a plausible value
-  const sample = useMemo(() => (spec ? sampleContext(referenced(spec).filter((n) => !allFields(spec.blocks).some((f) => f.name === n))) : {}), [spec]);
+  // Where this form is shown (start of a process, or a task), hence which variables exist there
+  const usages = useMemo(() => (spec ? usagesOf(spec.key, catalogs, [...catalogForms.filter((f) => f.key !== spec.key), definition]) : []), [spec, catalogs, catalogForms, definition]);
+  const currentUsage = usage && usages.some((u) => u.processKey === usage.processKey && u.elementId === usage.elementId) ? usage : (usages[0] ?? null);
+  const catalog = currentUsage ? catalogs.get(currentUsage.processKey) : undefined;
+  const availableHere = useMemo(() => (currentUsage?.elementId && catalog ? new Set(catalog.availableAt[currentUsage.elementId] ?? []) : null), [currentUsage, catalog]);
+  const observed = useObserved(currentUsage?.processKey ?? null);
+
+  // Sample case data for the canvas: what real cases carried, else a plausible value, else what the author typed
+  const sample = useMemo(() => {
+    if (!spec) return {};
+    const own = new Set(allFields(spec.blocks).map((f) => f.name));
+    const names = new Set<string>(referenced(spec));
+    (availableHere ? [...availableHere] : (catalog?.variables.map((v) => v.name) ?? [])).forEach((n) => names.add(n));
+    const generated = sampleContext([...names].filter((n) => !own.has(n)));
+    observed.forEach((o) => {
+      if (!own.has(o.name) && o.sample !== undefined && o.sample !== null) generated[o.name] = o.sample;
+    });
+    Object.entries(sampleOverrides).forEach(([k, v]) => {
+      if (v === undefined) delete generated[k];
+      else generated[k] = v;
+    });
+    return generated;
+  }, [spec, availableHere, catalog, observed, sampleOverrides]);
+
   const variables: VariableOption[] = useMemo(() => {
     if (!spec) return [];
-    const out: VariableOption[] = allFields(spec.blocks).map((f) => ({ name: f.name, hint: `field of this form · ${f.label}` }));
+    const describe = (name: string) => {
+      const known = catalog?.variables.find((v) => v.name === name);
+      const others = (known?.sources ?? []).filter((s) => !(currentUsage?.elementId && s.elementId === currentUsage.elementId) && !(currentUsage && !currentUsage.elementId && s.kind === 'startForm' && s.elementId === ''));
+      return others.length ? `${TYPE_LABELS[known!.type]} · ${SOURCE_LABELS[others[0].kind].toLowerCase()} "${others[0].step}"${others.length > 1 ? ` and ${others.length - 1} more` : ''}` : undefined;
+    };
+    const out: VariableOption[] = allFields(spec.blocks).map((f) => ({ name: f.name, hint: `field of this form · ${f.label}`, existing: true, available: true, elsewhere: describe(f.name) }));
+    (catalog?.variables ?? []).forEach((v) => {
+      if (out.some((o) => o.name === v.name)) return;
+      const from = v.sources[0] ? `${SOURCE_LABELS[v.sources[0].kind].toLowerCase()} "${v.sources[0].step}"` : 'seen in cases';
+      const here = availableHere ? availableHere.has(v.name) : undefined;
+      out.push({ name: v.name, hint: `${TYPE_LABELS[v.type]} · ${from}${here === false ? ' · set later' : ''}`, existing: true, available: here });
+    });
+    observed.filter((o) => !out.some((x) => x.name === o.name)).forEach((o) => out.push({ name: o.name, hint: `seen in ${o.seenIn} of ${o.cases} cases`, existing: true }));
     referenced(spec)
       .filter((n) => !out.some((o) => o.name === n))
-      .forEach((n) => out.push({ name: n, hint: 'case variable' }));
+      .forEach((n) => out.push({ name: n, hint: 'not set by any step', existing: false }));
     return out;
-  }, [spec]);
+  }, [spec, catalog, availableHere, observed]);
+
+  /** Puts a new cell at the end of the form */
+  const appendCell = (cell: FieldSpec) => spec && change({ ...spec, blocks: insertCell(spec.blocks, cell, { kind: 'between', containerId: null, index: spec.blocks.length }) });
 
   const formSettings = spec && (
     <Stack spacing={1.5}>
@@ -352,7 +402,38 @@ export function FormsPage({ initialKey }: FormsPageProps) {
           </Stack>
         </Box>
       ) : (
-        <Designer key={`${model.key}-${designerKey}`} spec={spec} definition={definition} onChange={change} sampleContext={sample} variables={variables} formSettings={formSettings} />
+        <Designer
+          key={`${model.key}-${designerKey}`}
+          spec={spec}
+          definition={definition}
+          onChange={change}
+          sampleContext={sample}
+          variables={variables}
+          formSettings={formSettings}
+          bottomPanelLabel={`Variables${catalog ? ` (${catalog.variables.length})` : ''}`}
+          bottomPanelOpen={variablesOpen}
+          onToggleBottomPanel={() => setVariablesOpen((o) => !o)}
+          bottomPanel={
+            <VariablesPanel
+              spec={spec}
+              definition={definition}
+              catalogs={catalogs}
+              forms={catalogForms}
+              loading={catalogLoading}
+              usage={currentUsage}
+              onUsage={setUsage}
+              observed={observed}
+              samples={sample}
+              onSample={(name, value) => setSampleOverrides((o) => ({ ...o, [name]: value }))}
+              onAddDisplay={(name) => appendCell({ id: nextId('d'), name: nextId('d'), label: '', type: 'display', required: false, span: GRID / 2, variable: name })}
+              onAddCaseDetail={(name) => !spec.context.includes(name) && change({ ...spec, context: [...spec.context, name] })}
+              onAddField={(name, type) => {
+                const fieldType = fieldTypeFor(type);
+                appendCell({ id: nextId('f'), name, label: labelOf(name), type: fieldType, required: false, span: defaultSpan(fieldType), ...(fieldType === 'multiselect' ? { options: [] } : {}) });
+              }}
+            />
+          }
+        />
       )}
       <NewModelDialog open={newOpen} kind="form" existingKeys={models.map((m) => m.key)} onClose={() => setNewOpen(false)} onCreate={create} />
     </EditorFrame>

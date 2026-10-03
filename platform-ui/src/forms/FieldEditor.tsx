@@ -196,7 +196,18 @@ export function FieldEditor({ field, variables, onChange, part }: FieldEditorPro
         }}
         helper="What people see."
       />
-      <VariableProp label="Field name" value={field.name} variables={variables.filter((v) => isValidFieldName(v.name))} onChange={(name) => isValidFieldName(name) && update({ name })} helper="Becomes the case variable; pick an existing one to show and edit its value, or type a new name." />
+      <VariableProp
+        label="Field name"
+        value={field.name}
+        variables={variables.filter((v) => isValidFieldName(v.name) && !v.hint?.startsWith('field of this form'))}
+        onChange={(name) => isValidFieldName(name) && update({ name })}
+        helper={(() => {
+          const own = variables.find((v) => v.name === field.name && v.hint?.startsWith('field of this form'));
+          const known = own?.elsewhere ?? variables.find((v) => v.name === field.name && !v.hint?.startsWith('field of this form') && v.existing)?.hint;
+          if (known) return `Existing case variable (${known}): the field starts with its value and writes it back.`;
+          return 'New case variable, created when this form is submitted. Pick an existing one to show and edit its value.';
+        })()}
+      />
       <SelectProp
         label="Type"
         value={field.type}

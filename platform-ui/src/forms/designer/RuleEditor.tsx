@@ -10,6 +10,12 @@ export interface VariableOption {
   name: string;
   /** Where it comes from, shown as a hint */
   hint?: string;
+  /** Set before the step that shows this form (undefined when unknown) */
+  available?: boolean;
+  /** Written by a step of the process or a form (as opposed to typed in) */
+  existing?: boolean;
+  /** For this form's own fields: where else the variable is set, when it is */
+  elsewhere?: string;
 }
 
 interface ConditionEditorProps {

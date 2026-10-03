@@ -30,6 +30,11 @@ interface DesignerProps {
   formSettings: ReactNode;
   /** Below the form settings when nothing is selected */
   sidePanel?: ReactNode;
+  /** A panel under the canvas (the variables), toggled from the toolbar */
+  bottomPanel?: ReactNode;
+  bottomPanelLabel?: string;
+  bottomPanelOpen?: boolean;
+  onToggleBottomPanel?: () => void;
 }
 
 /** A new control of a type with sensible defaults; the name follows the label until edited */
@@ -59,7 +64,7 @@ const uniqueName = (taken: Set<string>) => (name: string) => {
   return candidate;
 };
 
-export function Designer({ spec, definition, onChange, sampleContext, variables, formSettings, sidePanel }: DesignerProps) {
+export function Designer({ spec, definition, onChange, sampleContext, variables, formSettings, sidePanel, bottomPanel, bottomPanelLabel, bottomPanelOpen, onToggleBottomPanel }: DesignerProps) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
   const [mode, setMode] = useState<'design' | 'test'>('design');
@@ -74,6 +79,20 @@ export function Designer({ spec, definition, onChange, sampleContext, variables,
   const future = useRef<FormSpec[]>([]);
   const transientBase = useRef<FormSpec | null>(null);
   const [, bump] = useState(0);
+  // Changes made elsewhere (the variables panel, the form settings) join the history too
+  const lastSpec = useRef(spec);
+  const ownChange = useRef(false);
+  useEffect(() => {
+    if (spec === lastSpec.current) return;
+    if (!ownChange.current && !transientBase.current) {
+      past.current.push(lastSpec.current);
+      future.current = [];
+      if (past.current.length > 100) past.current.shift();
+      bump((n) => n + 1);
+    }
+    ownChange.current = false;
+    lastSpec.current = spec;
+  }, [spec]);
 
   useEffect(() => {
     const el = canvasRef.current;
@@ -93,6 +112,7 @@ export function Designer({ spec, definition, onChange, sampleContext, variables,
         future.current = [];
         if (past.current.length > 100) past.current.shift();
       }
+      ownChange.current = true;
       onChange(next);
       bump((n) => n + 1);
     },
@@ -103,6 +123,7 @@ export function Designer({ spec, definition, onChange, sampleContext, variables,
     const prev = past.current.pop();
     if (!prev) return;
     future.current.push(spec);
+    ownChange.current = true;
     onChange(prev);
     bump((n) => n + 1);
   }, [onChange, spec]);
@@ -111,6 +132,7 @@ export function Designer({ spec, definition, onChange, sampleContext, variables,
     const next = future.current.pop();
     if (!next) return;
     past.current.push(spec);
+    ownChange.current = true;
     onChange(next);
     bump((n) => n + 1);
   }, [onChange, spec]);
@@ -263,6 +285,11 @@ export function Designer({ spec, definition, onChange, sampleContext, variables,
               </IconButton>
             </span>
           </Tooltip>
+          {bottomPanel && (
+            <ToggleButton size="small" value="panel" selected={Boolean(bottomPanelOpen)} onChange={onToggleBottomPanel} sx={{ textTransform: 'none', px: 1.5 }} aria-label={`toggle ${bottomPanelLabel ?? 'panel'}`}>
+              {bottomPanelLabel ?? 'Panel'}
+            </ToggleButton>
+          )}
           <Box sx={{ flexGrow: 1 }} />
           <ToggleButtonGroup size="small" exclusive value={width} onChange={(_, v) => v && setWidth(v)} aria-label="preview width">
             {(Object.keys(CANVAS_WIDTHS) as CanvasWidth[]).map((w) => (
@@ -306,6 +333,11 @@ export function Designer({ spec, definition, onChange, sampleContext, variables,
             )}
           </Box>
         </Box>
+        {bottomPanel && bottomPanelOpen && (
+          <Paper square variant="outlined" sx={{ height: 300, flexShrink: 0, borderWidth: '1px 0 0 0', p: 1.5, overflow: 'hidden' }} data-testid="bottom-panel">
+            {bottomPanel}
+          </Paper>
+        )}
       </Box>
 
       <Paper square variant="outlined" sx={{ width: showProps ? 360 : 36, flexShrink: 0, borderWidth: '0 0 0 1px', overflow: 'auto', p: showProps ? 2 : 0.5, transition: 'width 0.15s' }}>
