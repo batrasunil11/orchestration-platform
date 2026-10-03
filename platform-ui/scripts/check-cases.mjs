@@ -5,6 +5,9 @@ import { mkdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { chromium } from 'playwright';
 
+// The UI under test; UI_URL points at another dev server (one proxying to a second engine, for example)
+const BASE = process.env.UI_URL ?? 'http://localhost:5173';
+
 const OUT = process.env.SHOTS ?? 'shots';
 mkdirSync(OUT, { recursive: true });
 const failures = [];
@@ -33,7 +36,7 @@ const variables = Object.entries({ clientName: subject, ...tests[0].inputs }).ma
   value,
   type: typeof value === 'number' ? (Number.isInteger(value) ? 'integer' : 'double') : typeof value === 'boolean' ? 'boolean' : 'string'
 }));
-const started = await page.request.post('http://localhost:5173/process-api/runtime/process-instances', {
+const started = await page.request.post(`${BASE}/process-api/runtime/process-instances`, {
   data: { processDefinitionKey: 'creditApproval', variables }
 });
 check(started.ok(), `started a credit approval case (${started.status()})`);
@@ -62,7 +65,7 @@ const openCase = async () => {
   return text;
 };
 
-await page.goto('http://localhost:5173/', { waitUntil: 'networkidle' });
+await page.goto(`${BASE}/`, { waitUntil: 'networkidle' });
 await page.getByRole('tab', { name: 'Dashboard', exact: true }).click();
 await page.getByTestId('cases-table').waitFor({ timeout: 15000 });
 await page.waitForTimeout(1500);

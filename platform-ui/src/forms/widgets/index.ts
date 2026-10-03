@@ -5,6 +5,7 @@
 // screens changes.
 import type { RegistryFieldsType, RegistryWidgetsType } from '@rjsf/utils';
 import { AutocompleteField } from './AutocompleteField';
+import { ChoiceField } from './ChoiceField';
 import { CalculatedWidget } from './CalculatedWidget';
 import { SwitchWidget, ToggleButtonsWidget } from './choices';
 import { DateTimeWidget, DateWidget, TimeWidget } from './dates';
@@ -34,6 +35,7 @@ export const PLATFORM_FIELDS: RegistryFieldsType = {
   grid: GridField,
   repeating: RepeatingField,
   autocomplete: AutocompleteField,
+  choice: ChoiceField,
   dataGrid: DataGridField,
   tree: TreeField
 };

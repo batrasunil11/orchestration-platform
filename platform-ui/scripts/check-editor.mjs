@@ -4,6 +4,9 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 
+// The UI under test; UI_URL points at another dev server (one proxying to a second engine, for example)
+const BASE = process.env.UI_URL ?? 'http://localhost:5173';
+
 const OUT = process.env.SHOTS ?? 'shots';
 mkdirSync(OUT, { recursive: true });
 
@@ -45,7 +48,7 @@ const pickProcess = async (name) => {
   await page.waitForTimeout(1500);
 };
 
-await page.goto('http://localhost:5173/', { waitUntil: 'networkidle' });
+await page.goto(`${BASE}/`, { waitUntil: 'networkidle' });
 await page.getByRole('tab', { name: 'Process', exact: true }).click();
 await el('determineAuthority').waitFor({ timeout: 15000 });
 await page.waitForTimeout(800);
@@ -95,7 +98,7 @@ const setDue = async (minutes) => {
     console.log(`the XML sent is in ${OUT}/deploy-failed.xml`);
   }
   await page.getByText(/Deployed version/).waitFor({ timeout: 5000 });
-  const res = await page.request.get('http://localhost:5173/api/models/BPMN/creditApproval/latest-source');
+  const res = await page.request.get(`${BASE}/api/models/BPMN/creditApproval/latest-source`);
   return res.text();
 };
 await select('approve', 'Human task');

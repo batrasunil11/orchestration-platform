@@ -61,7 +61,7 @@ export function DataGridField({ schema, uiSchema, formData, onChange, required, 
 
   const onReady = (e: GridReadyEvent<Row>) => {
     api.current = e.api;
-    columns.filter((c) => c.type === 'choice' && c.lookup).forEach((c) => searchLookup(c.lookup!, { limit: 500 }).then((entries) => setLookups((l) => ({ ...l, [c.lookup!]: entries }))));
+    columns.filter((c) => c.type === 'choice' && c.lookup).forEach((c) => searchLookup(c.lookup!, { limit: 500, all: true }).then((entries) => setLookups((l) => ({ ...l, [c.lookup!]: entries }))));
   };
   const colDefs = useMemo(() => columns.map((c) => colDef(c, lookups, !locked)), [columns, lookups, locked]);
   const pinned = totals.length && rows.length ? [Object.fromEntries(columns.map((c, i) => [c.name, totals.includes(c.name) ? rows.reduce((s, r) => s + (typeof r[c.name] === 'number' ? (r[c.name] as number) : 0), 0) : i === 0 ? 'Total' : undefined]))] : undefined;

@@ -46,7 +46,7 @@ with the models carried over.
 | Design a process | BPMN editor in the browser (bpmn.io) with a **properties panel** in business language: click any step to see and change its form, queue, due date, rules table, connector or AI agent; palette entries for *Human task*, *Rules task*, *Connector*, *AI agent*, *Call process*; a **Check** that lists problems before deploy (section 3.6). **New** processes and rules tables from templates, **drafts** saved in the registry, **import and export** of BPMN and DMN files made in any tool (section 3.8) |
 | Design decision logic | DMN decision-table editor in the browser, with **saved test cases** you run before deploying |
 | Work tasks | Inbox per role, each task with a form and the case's details; wide forms open as a full page |
-| Design forms | **Form designer** in the browser: the live form is the canvas; drag controls onto it, rows on a 12-unit grid, sections and tabs; every MUI control plus autocomplete with lookups, trees, amounts, date-times, rich text, tables, an AG Grid data grid, repeating groups, calculated fields and decision buttons; visible / required / read-only / disabled **rules** in FEEL; a **variable catalogue** derived from the process models says which case variables exist at the step that shows the form; Test mode, drafts, versioned publishing (section 3.9) |
+| Design forms | **Form designer** in the browser: the live form is the canvas; drag controls onto it, rows on a 12-unit grid, sections and tabs; every MUI control plus autocomplete with lookups, trees, amounts, date-times, rich text, tables, an AG Grid data grid, repeating groups, calculated fields and decision buttons; visible / required / read-only / disabled **rules** in FEEL; a **variable catalogue** derived from the process models says which case variables exist at the step that shows the form; Test mode, drafts, versioned publishing (section 3.9). **Data sources** for drop-downs: master data from any REST API or a static list, defined and tried in the browser, with dependent drop-downs (section 3.10) |
 | Start work | Start forms for each process; a trade-feed replay for the settlement case |
 | Integrate systems | Connectors: small Java classes that call a REST API and copy the reply into the case |
 | Use AI | Agents in Python that pick up work from the engine and return an opinion the rules or a person act on |
@@ -480,6 +480,14 @@ on the right. Nothing is a mock-up: the canvas renders the same components the i
   "Analyst"`). *Display*: read-only value (any case variable, formatted as an amount, percentage, date,
   yes/no or structure), case details (several variables as a table), text block (Markdown with
   `{{variable}}`), note (information, warning or error, with a visibility rule), divider, spacer.
+- **Where options come from**: every choice control (drop-down, radio buttons, tick boxes, autocomplete,
+  tree, choice columns of a table) takes its options from one of three places: a list **typed in the
+  designer**; a **case variable** holding the options (a list a connector or an earlier step put in the
+  case, so the choices are per case); or a **data source** (section 3.10): master data from an API or a
+  list defined once, shared by every form. A data source whose URL has a parameter (the accounts *of a
+  client*) becomes a **dependent drop-down**: the field settings say which variable or field fills the
+  parameter, and the list reloads when it changes. An autocomplete can **store the whole record** the
+  API returned, so later steps and read-only values use `counterparty.country` or `counterparty.lei`.
 - **Field settings**: label, the technical **field name** (the case variable the field reads and writes:
   the properties say whether that variable already exists and where it is set, or whether this form
   creates it), type, width, options (`VALUE | Label`), default, help, placeholder; **Validation**:
@@ -524,6 +532,39 @@ on the right. Nothing is a mock-up: the canvas renders the same components the i
   forms open in JSON mode automatically. *File → Import / Export* exchange `.form.json` files, and the
   Models page upload accepts them too.
 
+### 3.10 Data sources
+
+The **Data** tab is where master data for form controls is set up: the lookups a drop-down,
+autocomplete, tree or table column picks from by name. Built-in lists (countries, currencies, entity
+types, counterparties, instruments, books and desks, legal entities, KYC document types) and sources
+configured in `application.yml` are shown read-only; sources defined here are saved in the platform and
+usable at once. A source is either a **static list** (`VALUE | Label | PARENT`, the third part nesting
+an entry under another for hierarchies) or a **REST API**:
+
+- **URL template**: `{q}` is the text typed so far (the API searches; without `{q}` the engine filters
+  the reply), `{parent}` the parent entry of a hierarchy, `{self}` this engine service, and any other
+  `{name}` a **parameter** the control fills from the case or another field, for example
+  `https://crm/clients/{clientId}/accounts`. GET by default; POST with a JSON body template.
+- **Headers**: `Authorization: Bearer {env:CRM_TOKEN}`; `{env:NAME}` is read from the engine's
+  environment at call time, so secrets are never stored with the definition. The engine makes the
+  call, server to server; the browser never sees the URL or the credentials.
+- **How to read the reply**: press **Try it** and the reply is shown as it came, the fields of its
+  first item are listed, and the **value field** (stored in the case), **label field** (what people
+  see) and **parent field** are picked from them. The **items path** (`data.items`) says where the list
+  is when the API wraps it; the engine otherwise takes the root array or the first array inside the
+  reply. Every field of an item travels with the entry, so "store the whole record" on an autocomplete
+  puts the whole item into the case variable. Replies are cached for the configured seconds.
+- The demo configures four sources against the mock systems of the engine (`platform.lookups` in
+  `application.yml`): **CRM clients** (a plain array, searched), **accounts of a client** (a dependent
+  list with a `{clientId}` parameter), **issuers** (a reply wrapped in `data.items` with an API-key
+  header) and **relationship managers** (an HR directory filtered by role). The gallery trade ticket
+  uses the first two (counterparty from the CRM with the whole record kept; a settlement account
+  drop-down depending on it), the onboarding intake the HR directory, the credit memo the issuers.
+
+Underneath: `GET /api/lookups` lists the sources with their parameters, `GET /api/lookups/{name}?q=&p.<param>=`
+searches one, `GET /api/lookups/{name}/definition`, `PUT /api/lookups/{name}`, `DELETE` and
+`POST /api/lookups/preview` serve the Data tab; saved definitions live in the `platform_lookup` table.
+
 Underneath: forms are `FORM` rows in the same registry as processes and rules tables (`/api/forms`
 lists the newest published version of each, `POST /api/forms` publishes; drafts go through
 `/api/models/drafts`). The designer's tree of rows, sections and tabs is converted to JSON Schema and
@@ -532,7 +573,9 @@ back; the layout is `"ui:layout"` (version 2: blocks of rows, sections and tabs,
 each a FEEL expression evaluated in the browser by `feelin`, calculated fields are `"ui:widget":
 "calculated"` with an expression. Controls are named in the uiSchema (`amount`, `percent`, `dateTime`,
 `toggleButtons`, `switch`, `range`, `richText`, `decisionButtons`, `calculated`; fields `autocomplete`,
-`tree`, `grid`, `dataGrid`, `repeating`) and mapped to components in
+`choice` (drop-down, radio or tick boxes from a variable or a data source), `tree`, `grid`, `dataGrid`,
+`repeating`; `ui:options.source` / `lookup` / `variable` / `params` / `storeRecord` say where options
+come from) and mapped to components in
 `platform-ui/src/forms/widgets/index.ts`: rich text is mui-tiptap by default and CKEditor 5 with
 `VITE_RICH_TEXT_EDITOR=ckeditor` (licence key in `VITE_CKEDITOR_LICENSE_KEY`), the data grid is AG Grid
 Community, the tree is MUI X Tree View, the pickers MUI X Date Pickers; a different component for any

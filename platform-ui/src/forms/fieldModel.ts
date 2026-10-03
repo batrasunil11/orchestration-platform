@@ -151,10 +151,14 @@ export interface FieldSpec {
   currency?: string;
   /** Amount and percentage fields */
   decimals?: number;
-  /** Autocomplete: where the options come from */
+  /** Choice, autocomplete and tree: where the options come from */
   source?: 'options' | 'variable' | 'lookup';
   sourceVariable?: string;
   lookup?: string;
+  /** Lookup parameter -> variable or field (dotted path) that fills it, for dependent lists */
+  params?: Record<string, string>;
+  /** Autocomplete: keep the whole record ({ value, label, ...fields }) instead of the value alone */
+  storeRecord?: boolean;
   multiple?: boolean;
   freeSolo?: boolean;
   /** Trees: start with every branch open (default) */
@@ -352,21 +356,25 @@ function fieldSchema(f: FieldSpec): Schema {
       return withDefault({ type: 'string', format: 'time', ...base }, (v) => v);
     case 'boolean':
       return withDefault({ type: 'boolean', ...base }, (v) => v === 'true' || v === 'yes');
-    case 'select':
-      return withDefault({ type: 'string', ...base, ...optionsSchema(f.options) }, (v) => v);
+    case 'select': {
+      const typed = (f.source ?? 'options') === 'options' ? optionsSchema(f.options) : {};
+      return withDefault({ type: 'string', ...base, ...typed }, (v) => v);
+    }
     case 'multiselect': {
-      const s: Schema = { type: 'array', ...base, uniqueItems: true, items: { type: 'string', ...optionsSchema(f.options) } };
+      const typed = (f.source ?? 'options') === 'options' ? optionsSchema(f.options) : {};
+      const s: Schema = { type: 'array', ...base, uniqueItems: true, items: { type: 'string', ...typed } };
       if (f.defaultValues?.length) s.default = f.defaultValues;
       return s;
     }
     case 'autocomplete': {
       const typed = (f.source ?? 'options') === 'options' && !f.freeSolo ? optionsSchema(f.options) : {};
+      const item: Schema = f.storeRecord ? { type: 'object' } : { type: 'string', ...typed };
       if (f.multiple) {
-        const s: Schema = { type: 'array', ...base, uniqueItems: true, items: { type: 'string', ...typed } };
-        if (f.defaultValues?.length) s.default = f.defaultValues;
+        const s: Schema = { type: 'array', ...base, uniqueItems: true, items: item };
+        if (f.defaultValues?.length && !f.storeRecord) s.default = f.defaultValues;
         return s;
       }
-      return withDefault({ type: 'string', ...base, ...typed }, (v) => v);
+      return f.storeRecord ? { ...item, ...base } : withDefault({ ...item, ...base }, (v) => v);
     }
     case 'richText':
       return withDefault({ type: 'string', ...base }, (v) => v);
@@ -391,6 +399,25 @@ function fieldSchema(f: FieldSpec): Schema {
     default:
       return base; // display cells are never stored in the schema
   }
+}
+
+/** Display hints that say where a choice control's options come from */
+function sourceOptions(f: FieldSpec, options: Record<string, unknown>) {
+  options.source = f.source ?? 'options';
+  if (f.source === 'variable' && f.sourceVariable) options.variable = f.sourceVariable;
+  if (f.source === 'lookup' && f.lookup) options.lookup = f.lookup;
+  const params = Object.fromEntries(Object.entries(f.params ?? {}).filter(([, v]) => v && v.trim()));
+  if (f.source === 'lookup' && Object.keys(params).length) options.params = params;
+}
+
+/** The source settings of a field read back from its display hints */
+function readSource(options: Record<string, unknown>): Pick<FieldSpec, 'source' | 'sourceVariable' | 'lookup' | 'params'> {
+  return {
+    source: (options.source as FieldSpec['source']) ?? 'options',
+    sourceVariable: typeof options.variable === 'string' ? options.variable : undefined,
+    lookup: typeof options.lookup === 'string' ? options.lookup : undefined,
+    params: options.params && typeof options.params === 'object' ? (options.params as Record<string, string>) : undefined
+  };
 }
 
 function fieldUi(f: FieldSpec): Schema | null {
@@ -432,19 +459,26 @@ function fieldUi(f: FieldSpec): Schema | null {
       if (f.switch) ui['ui:widget'] = 'switch';
       break;
     case 'select':
-      if (f.buttons) ui['ui:widget'] = 'toggleButtons';
+      if ((f.source ?? 'options') !== 'options') {
+        ui['ui:field'] = 'choice';
+        sourceOptions(f, options);
+        options.variant = f.radio ? 'radio' : 'dropdown';
+      } else if (f.buttons) ui['ui:widget'] = 'toggleButtons';
       else if (f.radio) ui['ui:widget'] = 'radio';
       break;
     case 'multiselect':
-      ui['ui:widget'] = 'checkboxes';
+      if ((f.source ?? 'options') !== 'options') {
+        ui['ui:field'] = 'choice';
+        sourceOptions(f, options);
+        options.variant = 'checkboxes';
+      } else ui['ui:widget'] = 'checkboxes';
       break;
     case 'autocomplete':
       ui['ui:field'] = 'autocomplete';
-      options.source = f.source ?? 'options';
-      if (f.source === 'variable' && f.sourceVariable) options.variable = f.sourceVariable;
-      if (f.source === 'lookup' && f.lookup) options.lookup = f.lookup;
+      sourceOptions(f, options);
       if (f.multiple) options.multiple = true;
       if (f.freeSolo) options.freeSolo = true;
+      if (f.storeRecord) options.storeRecord = true;
       break;
     case 'calculated':
       ui['ui:widget'] = 'calculated';
@@ -460,9 +494,7 @@ function fieldUi(f: FieldSpec): Schema | null {
     }
     case 'tree': {
       ui['ui:field'] = 'tree';
-      options.source = f.source ?? 'options';
-      if (f.source === 'variable' && f.sourceVariable) options.variable = f.sourceVariable;
-      if (f.source === 'lookup' && f.lookup) options.lookup = f.lookup;
+      sourceOptions(f, options);
       if (f.multiple) options.multiple = true;
       if (f.expandAll === false) options.expandAll = false;
       const parents = Object.fromEntries((f.options ?? []).filter((o) => o.parent).map((o) => [o.value, o.parent]));
@@ -630,9 +662,7 @@ function readField(name: string, s: Schema, ui: Schema | undefined, required: bo
       ...common,
       type: 'tree',
       multiple: multiple || undefined,
-      source: (options.source as FieldSpec['source']) ?? 'options',
-      sourceVariable: typeof options.variable === 'string' ? options.variable : undefined,
-      lookup: typeof options.lookup === 'string' ? options.lookup : undefined,
+      ...readSource(options),
       expandAll: options.expandAll === false ? false : undefined,
       options: readOptions(inner)?.map((o) => (parents[o.value] ? { ...o, parent: parents[o.value] } : o)),
       defaultValue: multiple ? undefined : common.defaultValue
@@ -641,20 +671,34 @@ function readField(name: string, s: Schema, ui: Schema | undefined, required: bo
   if (widget === 'calculated') {
     return { ...common, type: 'calculated', expression: typeof options.expression === 'string' ? options.expression : '', resultType: s.type === 'number' ? 'number' : s.type === 'boolean' ? 'yesNo' : 'text', format: options.format as FieldSpec['format'] };
   }
+  if (field === 'choice') {
+    const multiple = s.type === 'array';
+    const inner = multiple ? ((s.items as Schema | undefined) ?? {}) : s;
+    if (inner.type !== 'string') return null;
+    return {
+      ...common,
+      type: multiple ? 'multiselect' : 'select',
+      ...readSource(options),
+      radio: !multiple && options.variant === 'radio' ? true : undefined,
+      options: readOptions(inner),
+      defaultValue: multiple ? undefined : common.defaultValue,
+      defaultValues: multiple && Array.isArray(s.default) ? (s.default as unknown[]).map(String) : undefined
+    };
+  }
   if (field === 'autocomplete') {
     const multiple = s.type === 'array';
     const inner = multiple ? ((s.items as Schema | undefined) ?? {}) : s;
+    const storeRecord = inner.type === 'object' || options.storeRecord === true;
     return {
       ...common,
       type: 'autocomplete',
       multiple: multiple || undefined,
-      source: (options.source as FieldSpec['source']) ?? 'options',
-      sourceVariable: typeof options.variable === 'string' ? options.variable : undefined,
-      lookup: typeof options.lookup === 'string' ? options.lookup : undefined,
+      ...readSource(options),
       freeSolo: options.freeSolo === true || undefined,
-      options: readOptions(inner),
-      defaultValue: multiple ? undefined : common.defaultValue,
-      defaultValues: multiple && Array.isArray(s.default) ? (s.default as unknown[]).map(String) : undefined
+      storeRecord: storeRecord || undefined,
+      options: storeRecord ? undefined : readOptions(inner),
+      defaultValue: multiple || storeRecord ? undefined : common.defaultValue,
+      defaultValues: multiple && !storeRecord && Array.isArray(s.default) ? (s.default as unknown[]).map(String) : undefined
     };
   }
   if (s.type === 'boolean') return { ...common, type: 'boolean', switch: widget === 'switch' || undefined };

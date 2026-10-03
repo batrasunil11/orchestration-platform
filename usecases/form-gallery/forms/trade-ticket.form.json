@@ -21,7 +21,7 @@
         "title": "Instrument"
       },
       "counterparty": {
-        "type": "string",
+        "type": "object",
         "title": "Counterparty"
       },
       "side": {
@@ -162,6 +162,10 @@
         "type": "string",
         "title": "Settlement instruction (SSI)"
       },
+      "settlementAccount": {
+        "type": "string",
+        "title": "Settlement account"
+      },
       "partialAllowed": {
         "type": "boolean",
         "title": "Partial settlement allowed"
@@ -213,8 +217,10 @@
       "ui:field": "autocomplete",
       "ui:options": {
         "source": "lookup",
-        "lookup": "counterparties"
-      }
+        "lookup": "crmClients",
+        "storeRecord": true
+      },
+      "ui:help": "From the CRM (an API): the whole client record is kept, so later steps read counterparty.country or counterparty.relationshipManager."
     },
     "side": {
       "ui:widget": "toggleButtons"
@@ -303,6 +309,18 @@
         "required": "settlementMethod = \"DVP\""
       },
       "ui:help": "Required for delivery versus payment."
+    },
+    "settlementAccount": {
+      "ui:field": "choice",
+      "ui:options": {
+        "source": "lookup",
+        "lookup": "clientAccounts",
+        "params": {
+          "clientId": "counterparty.value"
+        },
+        "variant": "dropdown"
+      },
+      "ui:help": "A dependent drop-down: the accounts of the chosen counterparty, from the CRM API."
     },
     "partialAllowed": {
       "ui:widget": "switch"
@@ -510,7 +528,11 @@
                     },
                     {
                       "field": "ssi",
-                      "span": 8
+                      "span": 4
+                    },
+                    {
+                      "field": "settlementAccount",
+                      "span": 4
                     }
                   ]
                 },
@@ -547,6 +569,25 @@
             {
               "label": "Review",
               "blocks": [
+                {
+                  "row": [
+                    {
+                      "display": "counterparty.label",
+                      "label": "Counterparty",
+                      "span": 4
+                    },
+                    {
+                      "display": "counterparty.country",
+                      "label": "Counterparty country",
+                      "span": 4
+                    },
+                    {
+                      "display": "counterparty.relationshipManager",
+                      "label": "Relationship manager",
+                      "span": 4
+                    }
+                  ]
+                },
                 {
                   "row": [
                     {

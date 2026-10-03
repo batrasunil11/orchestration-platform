@@ -15,6 +15,10 @@
       "recommendation"
     ],
     "properties": {
+      "issuer": {
+        "type": "string",
+        "title": "Issuer / parent group"
+      },
       "totalLimit": {
         "type": "number",
         "title": "Total limit requested"
@@ -114,6 +118,14 @@
     }
   },
   "uiSchema": {
+    "issuer": {
+      "ui:field": "autocomplete",
+      "ui:options": {
+        "source": "lookup",
+        "lookup": "issuers"
+      },
+      "ui:help": "Reference data API whose reply is wrapped in data.items; type to search."
+    },
     "facilities": {
       "ui:field": "grid",
       "ui:options": {
@@ -194,6 +206,14 @@
         {
           "section": "Exposure",
           "blocks": [
+            {
+              "row": [
+                {
+                  "field": "issuer",
+                  "span": 6
+                }
+              ]
+            },
             {
               "row": [
                 {

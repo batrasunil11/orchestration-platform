@@ -39,6 +39,47 @@ platform:
       description: Proposes how to repair a settlement break from the match details.
       reads: [tradeId, matchStatus, matchDetails, counterparty, notional, currency]
       writes: [repairSuggestion, repairConfidence]
+  # Data sources (lookups) form controls can pick from, besides the built-in lists and those saved from
+  # the UI (Data sources screen). A REST one is a URL template: {q} is the text typed so far, {parent} a
+  # hierarchy's parent, any other {name} a parameter the control fills from the case; {self} is this
+  # service. Header values may say {env:NAME} to read a secret from the environment. These three call the mock systems of this
+  # service and show the three common API shapes: a plain array, a dependent list, an enveloped reply.
+  lookups:
+    - name: crmClients
+      label: CRM clients
+      description: Clients of the CRM, searched by name or id (mock). The record carries segment, relationshipManager and country.
+      kind: rest
+      url: "{self}/mock/crm/clients?q={q}"
+      valueField: clientId
+      labelField: name
+      cacheSeconds: 60
+    - name: clientAccounts
+      label: Accounts of a client
+      description: The accounts of one client (mock CRM); needs the clientId, so the control takes it from a case variable or another field.
+      kind: rest
+      url: "{self}/mock/crm/clients/{clientId}/accounts"
+      valueField: accountId
+      labelField: accountName
+      cacheSeconds: 60
+    - name: issuers
+      label: Issuers
+      description: Reference data whose reply is wrapped in data.items (mock).
+      kind: rest
+      url: "{self}/mock/refdata/issuers?q={q}"
+      itemsPath: data.items
+      valueField: issuerId
+      labelField: legalName
+      headers:
+        X-Api-Key: "{env:REFDATA_API_KEY}"
+      cacheSeconds: 300
+    - name: relationshipManagers
+      label: Relationship managers
+      description: People with the relationship manager role (mock HR directory).
+      kind: rest
+      url: "{self}/mock/hr/people?role=RELATIONSHIP_MANAGER&q={q}"
+      valueField: userId
+      labelField: displayName
+      cacheSeconds: 300
 
 ---
 spring:

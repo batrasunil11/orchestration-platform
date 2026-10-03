@@ -137,12 +137,13 @@ export function Callout({ text, title, severity = 'info', scope }: { text: strin
 }
 
 export function DisplayValue({ variable, label, format, scope }: { variable: string; label?: string; format?: DisplayFormat; scope: Record<string, unknown> }) {
-  const value = scope[variable];
+  // "counterparty.country" reads into a stored record
+  const value = variable.split('.').reduce<unknown>((v, k) => (v && typeof v === 'object' ? (v as Record<string, unknown>)[k] : undefined), scope);
   const long = format === 'json' || (typeof value === 'object' && value !== null && !Array.isArray(value));
   return (
     <Box data-testid={`display-${variable}`}>
       <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
-        {label || labelOf(variable)}
+        {label || labelOf(variable.split('.').pop() ?? variable)}
       </Typography>
       <Typography variant="body1" component={long ? 'pre' : 'div'} sx={{ m: 0, fontFamily: long ? 'monospace' : undefined, fontSize: long ? 12.5 : undefined, whiteSpace: long ? 'pre-wrap' : undefined, wordBreak: 'break-word', minHeight: 24 }}>
         {formatValue(value, format)}

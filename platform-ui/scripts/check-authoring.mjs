@@ -7,6 +7,9 @@ import { resolve, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { chromium } from 'playwright';
 
+// The UI under test; UI_URL points at another dev server (one proxying to a second engine, for example)
+const BASE = process.env.UI_URL ?? 'http://localhost:5173';
+
 const OUT = process.env.SHOTS ?? 'shots';
 mkdirSync(OUT, { recursive: true });
 const failures = [];
@@ -57,7 +60,7 @@ const fileMenu = async (item) => {
 };
 const statusChip = async () => (await page.locator('.MuiChip-root', { hasText: /Draft|Deployed|Not saved|Demo file/ }).first().textContent()) ?? '';
 
-await page.goto('http://localhost:5173/', { waitUntil: 'networkidle' });
+await page.goto(`${BASE}/`, { waitUntil: 'networkidle' });
 await tab('Process');
 await el('determineAuthority').waitFor({ timeout: 15000 });
 
@@ -141,7 +144,7 @@ const variables = Object.entries({ clientName: subject, ...director.inputs }).ma
   value,
   type: typeof value === 'number' ? (Number.isInteger(value) ? 'integer' : 'double') : 'string'
 }));
-const started = await page.request.post('http://localhost:5173/process-api/runtime/process-instances', { data: { processDefinitionKey: processKey, variables } });
+const started = await page.request.post(`${BASE}/process-api/runtime/process-instances`, { data: { processDefinitionKey: processKey, variables } });
 check(started.ok(), `started a case of the new process (${started.status()})`);
 await tab('Dashboard');
 await page.getByTestId('cases-table').waitFor({ timeout: 15000 });

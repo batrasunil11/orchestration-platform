@@ -8,6 +8,9 @@
 import { mkdirSync } from 'node:fs';
 import { chromium } from 'playwright';
 
+// The UI under test; UI_URL points at another dev server (one proxying to a second engine, for example)
+const BASE = process.env.UI_URL ?? 'http://localhost:5173';
+
 const OUT = process.env.SHOTS ?? 'shots';
 mkdirSync(OUT, { recursive: true });
 const failures = [];
@@ -120,7 +123,7 @@ const setTaskForm = async (formName) => {
   await page.waitForTimeout(800);
 };
 const startCredit = async (subject, extra = {}) => {
-  const res = await page.request.post('http://localhost:5173/process-api/runtime/process-instances', {
+  const res = await page.request.post(`${BASE}/process-api/runtime/process-instances`, {
     data: {
       processDefinitionKey: 'creditApproval',
       variables: Object.entries({ clientName: subject, exposureAmount: 1000000, internalRating: 'A', ...extra }).map(([name, value]) => ({
@@ -137,7 +140,7 @@ const openInboxTask = async (caseId) => {
   await page.waitForTimeout(600);
   await page.getByRole('button', { name: 'refresh' }).click();
   await page.waitForTimeout(800);
-  const tasks = await (await page.request.get(`http://localhost:5173/process-api/runtime/tasks?processInstanceId=${caseId}`)).json();
+  const tasks = await (await page.request.get(`${BASE}/process-api/runtime/tasks?processInstanceId=${caseId}`)).json();
   const taskId = tasks.data[0]?.id;
   const item = page.locator('.MuiListItemButton-root', { hasText: 'Review and approve credit request' }).first();
   await item.click();
@@ -146,7 +149,7 @@ const openInboxTask = async (caseId) => {
   return taskId;
 };
 
-await page.goto('http://localhost:5173/', { waitUntil: 'networkidle' });
+await page.goto(`${BASE}/`, { waitUntil: 'networkidle' });
 await persona('All queues');
 
 // --- 0. the demo forms are published to the registry, so the existing use cases run on the same form system
@@ -190,7 +193,7 @@ await page.getByRole('button', { name: /toggle Variables/ }).click();
 await page.waitForTimeout(300);
 
 // --- 1b. every control type renders and submits typed data (lookups mocked when the engine has none)
-const lookupsReal = (await page.request.get('http://localhost:5173/api/lookups')).ok();
+const lookupsReal = (await page.request.get(`${BASE}/api/lookups`)).ok();
 if (!lookupsReal) {
   console.log('note: engine without /api/lookups, mocking it for this check');
   const COUNTRIES = [{ value: 'US', label: 'United States', parent: null, data: {} }, { value: 'GB', label: 'United Kingdom', parent: null, data: {} }, { value: 'DE', label: 'Germany', parent: null, data: {} }];
@@ -384,6 +387,63 @@ check(richValues.includes('"isin": "US0378331005"') && richValues.includes('"not
 check(richValues.includes('"decision": "APPROVE"'), 'a decision button sets the decision and submits in one click');
 await canvasMode('Design');
 if (!lookupsReal) await page.unrouteAll({ behavior: 'ignoreErrors' });
+
+// --- 1d. data sources: define a REST source from the API's own reply, use API-backed and dependent drop-downs
+if (lookupsReal) {
+  await tab('Data');
+  await page.getByTestId('lookups-page').waitFor({ timeout: 10000 });
+  await page.waitForTimeout(600);
+  check((await page.getByTestId('lookup-crmClients').count()) === 1 && (await page.getByTestId('lookup-countries').count()) === 1, 'Data tab lists configured and built-in sources');
+  await page.getByTestId('lookup-clientAccounts').click();
+  await page.waitForTimeout(600);
+  check((await page.getByTestId('lookups-page').textContent()).includes('this URL needs: clientId'), 'a source with a placeholder says which parameter it needs');
+  await page.getByTestId('new-lookup').click();
+  await page.waitForTimeout(400);
+  const sourceName = `analysts${STAMP}`;
+  await page.getByLabel('Name', { exact: true }).fill(sourceName);
+  await page.getByLabel('Label', { exact: true }).fill(`KYC analysts ${STAMP}`);
+  await page.getByLabel('URL', { exact: true }).fill('{self}/mock/hr/people?role=KYC_ANALYST&q={q}');
+  await page.getByTestId('try-lookup').click();
+  await page.locator('[data-testid="lookup-try"] .MuiAlert-root').waitFor({ timeout: 10000 });
+  check((await page.getByTestId('lookup-try').textContent()).includes('Fields in each item') && (await page.getByTestId('lookup-try').textContent()).includes('displayName'), 'Try it shows the fields of the reply before any mapping');
+  await page.getByLabel('Value field').click();
+  await page.getByRole('option', { name: 'userId' }).click();
+  await page.getByLabel('Label field').click();
+  await page.getByRole('option', { name: 'displayName' }).click();
+  await page.getByTestId('try-lookup').click();
+  await page.waitForTimeout(1200);
+  check((await page.getByTestId('preview-entries').locator('tbody').textContent()).includes('Marco Bellini'), 'mapped entries show value and label from the real reply');
+  await page.getByTestId('save-lookup').click();
+  await page.waitForTimeout(1000);
+  check((await page.getByTestId(`lookup-${sourceName}`).count()) === 1, 'a saved source appears under "Defined here"');
+  await page.screenshot({ path: `${OUT}/forms-data-sources.png` });
+
+  await openFormInBuilder('Trade ticket (gallery)');
+  await page.getByTestId('form-tabs').getByRole('tab', { name: 'Settlement' }).click();
+  await page.waitForTimeout(400);
+  await cell('settlementAccount').click();
+  await page.waitForTimeout(400);
+  check((await editor().textContent()).includes('clientId comes from'), 'a dependent drop-down shows which field fills the parameter');
+  await canvasMode('Test');
+  await page.waitForTimeout(1200);
+  await canvas().getByRole('tab', { name: 'Trade' }).click();
+  await canvas().getByLabel('Counterparty').fill('alpen');
+  await page.waitForTimeout(900);
+  await page.getByRole('option', { name: /Alpenbank/ }).click();
+  await page.waitForTimeout(400);
+  await canvas().getByRole('tab', { name: 'Settlement' }).click();
+  await page.waitForTimeout(800);
+  await canvas().getByLabel('Settlement account').click();
+  await page.waitForTimeout(600);
+  const offered = (await page.getByRole('option').allTextContents()).join('|');
+  check(offered.includes('Alpenbank CHF nostro') && !offered.includes('Northwind'), `dependent drop-down offers the chosen client's accounts from the API (${offered})`);
+  await page.getByRole('option', { name: /CHF nostro/ }).click();
+  await canvas().getByRole('tab', { name: 'Review' }).click();
+  await page.waitForTimeout(400);
+  check((await canvas().getByTestId('display-counterparty.country').textContent()).includes('CH'), 'the whole CRM record is kept: counterparty.country is shown');
+  await canvasMode('Design');
+  await page.waitForTimeout(300);
+}
 
 // --- 2. a new form built by clicking and dragging controls onto the canvas
 const formTitle = `Waiver request ${STAMP}`;

@@ -168,7 +168,8 @@ validated nor submitted. Do not use `allOf/if/then` for conditions any more (sti
 | Switch | `boolean` | `"ui:widget": "switch"` |
 | Choice as radio / buttons | `string` with `enum` or `oneOf` consts | `"ui:widget": "radio"` / `"toggleButtons"` |
 | Several choices | `array` of `string` with `enum`/`oneOf`, `uniqueItems` | `"ui:widget": "checkboxes"` |
-| Autocomplete | `string`, or `array` of `string` for several | `"ui:field": "autocomplete"`, options `source` (`options` = the schema's enum/oneOf, `variable` + `variable`, `lookup` + `lookup`), `multiple`, `freeSolo` |
+| Drop-down / radio / tick boxes from a variable or a data source | `string`, or `array` of `string` | `"ui:field": "choice"`, options `source` (`variable` + `variable`, or `lookup` + `lookup`), `variant` (`dropdown`, `radio`, `checkboxes`), `params` (`{ "clientId": "counterparty.value" }` fills a URL placeholder: a dependent list) |
+| Autocomplete | `string`, or `array` of `string` for several; `object` with `storeRecord` | `"ui:field": "autocomplete"`, options `source` (`options` = the schema's enum/oneOf, `variable` + `variable`, `lookup` + `lookup`), `params`, `multiple`, `freeSolo`, `storeRecord` (keep `{ value, label, ...fields }`) |
 | Tree | `string` or `array` of `string` | `"ui:field": "tree"`, options `source`, `lookup`/`variable`, `multiple`, `parents` (`{ "VALUE": "PARENT" }` for typed options) |
 | Decision buttons | `string` with `oneOf` consts | `"ui:widget": "decisionButtons"`, options `colours` |
 | Rich text (HTML) | `string` | `"ui:widget": "richText"`, options `rows` |
@@ -176,9 +177,13 @@ validated nor submitted. Do not use `allOf/if/then` for conditions any more (sti
 | Repeating group | as table | `"ui:field": "repeating"`, options `itemLabel`, `columns` |
 | Calculated | `number` / `string` / `boolean` | `"ui:widget": "calculated"`, `"ui:readonly": true`, options `expression` (FEEL, e.g. `sum(allocations.amount)`), `format` |
 
-Lookups (`GET /api/lookups`): `countries`, `currencies`, `entityTypes`, `counterparties`, `instruments`,
-`books` and `legalEntities` (hierarchies), `documentTypes`; add more under `platform.lookups` in
-`application.yml` (static `values`, or `url` with `{q}`/`{parent}` and `valueField`/`labelField`/`parentField`).
+Lookups / data sources (`GET /api/lookups`): built in: `countries`, `currencies`, `entityTypes`,
+`counterparties`, `instruments`, `books` and `legalEntities` (hierarchies), `documentTypes`; configured
+against the mock systems: `crmClients`, `clientAccounts` (needs `{clientId}`), `issuers`, `relationshipManagers`.
+Add more in the UI (Data tab, saved in `platform_lookup`) or under `platform.lookups` in `application.yml`:
+`kind` static (`values`) or rest (`url` template with `{q}`, `{parent}`, `{self}`, other `{name}` parameters;
+`method`, `headers` with `{env:NAME}`, `body`, `itemsPath`, `valueField`, `labelField`, `parentField`,
+`cacheSeconds`). A control fills a parameter from the case or another field through `ui:options.params`.
 The components behind the control names live in `platform-ui/src/forms/widgets/index.ts`.
 
 Publish with `POST /api/forms` (body = the definition) so screens use it at once, or save a draft with

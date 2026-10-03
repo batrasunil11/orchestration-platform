@@ -69,7 +69,8 @@ break ageing are visible live, and the desk's routing is a table the desk can ch
 2. **Process** > **New** > *Limit breach escalation* > *Rules then route*. Configure each step from the
    panel; the list under the diagram says what is still missing until **Check** says "No problems found".
    **Save draft**: nothing runs on it. **Deploy**: it appears on the **Start** tab at once.
-3. **Forms** > open *Trade ticket (gallery)*: tabs, lookups, a calculated notional, an allocations grid
+3. **Forms** > open *Trade ticket (gallery)*: tabs, a counterparty searched in the CRM API, a settlement account
+   drop-down that depends on it, a calculated notional, an allocations grid
    with totals and an error note when the quantities do not add up, decision buttons; switch to **Test**
    and fill it in. Then **New** > *Waiver request*: drag an amount and a decision next to each other,
    add a reason with the rule *visible when decision = REJECT*, open **Variables** to see which case

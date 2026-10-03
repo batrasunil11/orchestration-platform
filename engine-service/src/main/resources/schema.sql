@@ -16,3 +16,10 @@ CREATE TABLE IF NOT EXISTS platform_model_version (
 );
 
 CREATE INDEX IF NOT EXISTS ix_platform_model_key ON platform_model_version (model_type, model_key, version);
+
+-- Data sources (lookups) defined from the UI; built-in and application.yml ones are not stored here.
+CREATE TABLE IF NOT EXISTS platform_lookup (
+    name        VARCHAR(128) PRIMARY KEY,
+    definition  TEXT         NOT NULL,   -- JSON, see LookupDefinition
+    updated_at  TIMESTAMP    NOT NULL
+);

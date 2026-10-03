@@ -1,12 +1,11 @@
 // Settings of one form cell, in business language: general settings, validation, and for display
 // cells their content. Rules live in the designer's Rules tab (see designer/PropertiesPane.tsx).
-import { useEffect, useState } from 'react';
 import { Autocomplete, Chip, Stack, TextField, Typography } from '@mui/material';
 import { SelectProp, SwitchProp, TextProp } from '../modeler/properties/fields';
-import { listLookups, type LookupInfo } from '../api/lookups';
 import { COLUMN_TYPES, DEFAULT_COLUMNS, FIELD_TYPES, fieldNameFrom, isDataField, isDataType, isValidFieldName, type ColumnSpec, type ColumnType, type FieldSpec, type FieldType } from './fieldModel';
 import { GRID } from './layout';
 import type { VariableOption } from './designer/RuleEditor';
+import { SourceSettings } from './designer/SourceSettings';
 import { evaluateFeel } from './rules';
 
 interface FieldEditorProps {
@@ -80,19 +79,6 @@ export const parseColumns = (text: string): ColumnSpec[] =>
       return column;
     });
 
-/** The lookups the engine offers, loaded once */
-function useLookups(): LookupInfo[] {
-  const [lookups, setLookups] = useState<LookupInfo[]>([]);
-  useEffect(() => {
-    let cancelled = false;
-    listLookups().then((l) => !cancelled && setLookups(l));
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-  return lookups;
-}
-
 const FORMATS = [
   { value: 'text', label: 'As is' },
   { value: 'amount', label: 'Amount (2 decimals, thousands)' },
@@ -133,7 +119,7 @@ function VariablesProp({ label, value, variables, onChange, helper }: { label: s
   );
 }
 
-function VariableProp({ label, value, variables, onChange, helper }: { label: string; value: string; variables: VariableOption[]; onChange: (name: string) => void; helper?: string }) {
+export function VariableProp({ label, value, variables, onChange, helper }: { label: string; value: string; variables: VariableOption[]; onChange: (name: string) => void; helper?: string }) {
   return (
     <Autocomplete
       freeSolo
@@ -160,8 +146,7 @@ function VariableProp({ label, value, variables, onChange, helper }: { label: st
 
 export function FieldEditor({ field, variables, onChange, part, scope = {} }: FieldEditorProps) {
   const update = (changes: Partial<FieldSpec>) => onChange({ ...field, ...changes });
-  const hasOptions = field.type === 'select' || field.type === 'multiselect' || field.type === 'decision' || ((field.type === 'autocomplete' || field.type === 'tree') && (field.source ?? 'options') === 'options');
-  const lookups = useLookups();
+  const hasOptions = field.type === 'decision' || (['select', 'multiselect', 'autocomplete', 'tree'].includes(field.type) && (field.source ?? 'options') === 'options');
 
   if (!isDataField(field)) {
     if (part === 'validation') {
@@ -273,44 +258,27 @@ export function FieldEditor({ field, variables, onChange, part, scope = {} }: Fi
         onChange={(type) => update({ type: type as FieldType, options: hasOptions || ['select', 'multiselect', 'autocomplete', 'tree', 'decision'].includes(type) ? (field.options ?? [{ value: 'OPTION_A', label: 'Option A' }, { value: 'OPTION_B', label: 'Option B' }]) : field.options })}
       />
       <WidthProp span={field.span} onChange={(span) => update({ span })} />
+      {(field.type === 'select' || field.type === 'multiselect') && <SourceSettings field={field} variables={variables} onChange={update} />}
       {field.type === 'tree' && (
         <>
-          <SelectProp
-            label="Hierarchy comes from"
-            value={field.source ?? 'options'}
-            options={[
-              { value: 'options', label: 'Options typed here', hint: 'VALUE | Label | PARENT nests one under another' },
-              { value: 'variable', label: 'A case variable', hint: 'Items with value, label and parent, or nested children' },
-              { value: 'lookup', label: 'A lookup', hint: 'A hierarchical lookup such as books or legal entities' }
-            ]}
-            onChange={(source) => update({ source: source as FieldSpec['source'] })}
-          />
-          {field.source === 'variable' && <VariableProp label="Variable holding the hierarchy" value={field.sourceVariable ?? ''} variables={variables} onChange={(sourceVariable) => update({ sourceVariable })} />}
-          {field.source === 'lookup' && (
-            <SelectProp label="Lookup" value={field.lookup ?? ''} options={lookups.filter((l) => l.hierarchical).map((l) => ({ value: l.name, label: l.label, hint: l.description }))} onChange={(lookup) => update({ lookup })} emptyLabel="Choose a lookup" helper={lookups.length ? 'Only hierarchical lookups are listed.' : 'No lookups available (is the engine running?)'} />
-          )}
+          <SourceSettings field={field} variables={variables} onChange={update} hierarchical labels={{ source: 'Hierarchy comes from', variable: 'Variable holding the hierarchy' }} />
           <SwitchProp label="Several values (tick boxes)" checked={Boolean(field.multiple)} onChange={(multiple) => update({ multiple: multiple || undefined, defaultValue: undefined })} />
           <SwitchProp label="Start with every branch open" checked={field.expandAll !== false} onChange={(open) => update({ expandAll: open ? undefined : false })} />
         </>
       )}
       {field.type === 'autocomplete' && (
         <>
-          <SelectProp
-            label="Options come from"
-            value={field.source ?? 'options'}
-            options={[
-              { value: 'options', label: 'A list typed here' },
-              { value: 'variable', label: 'A case variable', hint: 'A list of texts, or of items with value and label' },
-              { value: 'lookup', label: 'A lookup', hint: 'Reference data served by the platform, searched as you type' }
-            ]}
-            onChange={(source) => update({ source: source as FieldSpec['source'] })}
-          />
-          {field.source === 'variable' && <VariableProp label="Variable holding the options" value={field.sourceVariable ?? ''} variables={variables} onChange={(sourceVariable) => update({ sourceVariable })} />}
-          {field.source === 'lookup' && (
-            <SelectProp label="Lookup" value={field.lookup ?? ''} options={lookups.map((l) => ({ value: l.name, label: l.label, hint: l.description }))} onChange={(lookup) => update({ lookup })} emptyLabel="Choose a lookup" helper={lookups.length ? undefined : 'No lookups available (is the engine running?)'} />
-          )}
+          <SourceSettings field={field} variables={variables} onChange={update} />
           <SwitchProp label="Several values" checked={Boolean(field.multiple)} onChange={(multiple) => update({ multiple: multiple || undefined, defaultValue: undefined, defaultValues: undefined })} />
           <SwitchProp label="Free text allowed" checked={Boolean(field.freeSolo)} onChange={(freeSolo) => update({ freeSolo: freeSolo || undefined })} helper="Anything typed is accepted, not only the options." />
+          {(field.source === 'lookup' || field.source === 'variable') && (
+            <SwitchProp
+              label="Store the whole record"
+              checked={Boolean(field.storeRecord)}
+              onChange={(storeRecord) => update({ storeRecord: storeRecord || undefined, defaultValue: undefined, defaultValues: undefined })}
+              helper={`The case variable becomes { value, label, ...every field the source returned }; rules and later steps read ${field.name}.value, ${field.name}.country, …`}
+            />
+          )}
         </>
       )}
       {hasOptions && (
@@ -328,11 +296,11 @@ export function FieldEditor({ field, variables, onChange, part, scope = {} }: Fi
       {field.type === 'select' && (
         <SelectProp
           label="Shown as"
-          value={field.buttons ? 'buttons' : field.radio ? 'radio' : 'dropdown'}
+          value={field.buttons && (field.source ?? 'options') === 'options' ? 'buttons' : field.radio ? 'radio' : 'dropdown'}
           options={[
             { value: 'dropdown', label: 'Drop-down' },
             { value: 'radio', label: 'Radio buttons' },
-            { value: 'buttons', label: 'A row of buttons' }
+            ...((field.source ?? 'options') === 'options' ? [{ value: 'buttons', label: 'A row of buttons' }] : [])
           ]}
           onChange={(v) => update({ radio: v === 'radio' || undefined, buttons: v === 'buttons' || undefined })}
         />

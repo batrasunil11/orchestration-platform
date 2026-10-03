@@ -1,25 +1,51 @@
 package com.orchestration.platform.engine.lookups;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.orchestration.platform.engine.lookups.LookupService.Entry;
 import com.orchestration.platform.engine.lookups.LookupService.Query;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.support.DefaultListableBeanFactory;
+import org.springframework.boot.web.server.context.WebServerApplicationContext;
 import org.springframework.web.client.RestClient;
+import tools.jackson.databind.ObjectMapper;
 
 class LookupServiceTest {
 
+    private static final ObjectMapper MAPPER = new ObjectMapper();
+
+    /** A store with nothing in it; the integration test covers saving */
+    private static LookupStore emptyStore() {
+        return new LookupStore(null, MAPPER) {
+            @Override
+            public List<LookupDefinition> all() {
+                return List.of();
+            }
+
+            @Override
+            public Optional<LookupDefinition> find(String name) {
+                return Optional.empty();
+            }
+        };
+    }
+
     private final LookupService service = new LookupService(new LookupProperties(List.of(
-            new LookupProperties.LookupConfig("ratings", "Internal ratings", "AAA to D", null, null, null, null,
-                    List.of(new LookupProperties.Value("AAA", "AAA – prime", null), new LookupProperties.Value("BB", "BB – speculative", null))))),
-            RestClient.create());
+            new LookupDefinition("ratings", "Internal ratings", "AAA to D", "static", false,
+                    List.of(new LookupDefinition.Value("AAA", "AAA – prime", null), new LookupDefinition.Value("BB", "BB – speculative", null)),
+                    null, null, null, null, null, null, null, null, null, null))),
+            emptyStore(), RestClient.create(), MAPPER, new DefaultListableBeanFactory().getBeanProvider(WebServerApplicationContext.class));
 
     @Test
     void listsBuiltInAndConfiguredLookups() {
-        assertThat(service.list()).extracting(LookupService.LookupInfo::name)
+        assertThat(service.list()).extracting(LookupDefinition.LookupInfo::name)
                 .contains("countries", "currencies", "counterparties", "books", "legalEntities", "ratings");
         assertThat(service.list().stream().filter(l -> l.name().equals("books")).findFirst().orElseThrow().hierarchical()).isTrue();
+        assertThat(service.list().stream().filter(l -> l.name().equals("countries")).findFirst().orElseThrow().editable()).isFalse();
+        assertThat(service.list().stream().filter(l -> l.name().equals("ratings")).findFirst().orElseThrow().source()).isEqualTo("config");
     }
 
     @Test
@@ -48,5 +74,30 @@ class LookupServiceTest {
         assertThat(some).extracting(Entry::label).containsExactly("Alpenbank AG", "Lion City Securities Pte");
         assertThat(some.get(0).data()).containsEntry("country", "CH");
         assertThat(service.search("ratings", new Query("prime", null, 50, null)).orElseThrow()).extracting(Entry::value).containsExactly("AAA");
+    }
+
+    @Test
+    void fillsUrlTemplatesAndFindsTheArrayInAReply() {
+        Query q = new Query("north wind", "DESK-FI", 50, null, false, Map.of("clientId", "CL-1/2"));
+        assertThat(LookupService.fill("http://crm/clients/{clientId}/accounts?q={q}&parent={parent}&x={unknown}", q))
+                .isEqualTo("http://crm/clients/CL-1%2F2/accounts?q=north+wind&parent=DESK-FI&x=");
+        assertThat(LookupService.itemsOf(MAPPER.readTree("[1,2]"), null).size()).isEqualTo(2);
+        assertThat(LookupService.itemsOf(MAPPER.readTree("{\"data\":{\"items\":[{\"a\":1}],\"total\":1}}"), "data.items").size()).isEqualTo(1);
+        assertThat(LookupService.itemsOf(MAPPER.readTree("{\"status\":\"OK\",\"results\":[{\"a\":1}]}"), null).size()).isEqualTo(1);
+        assertThat(LookupService.itemsOf(MAPPER.readTree("{\"status\":\"OK\"}"), null)).isNull();
+        assertThat(LookupService.env("Bearer {env:NO_SUCH_VARIABLE_XYZ}")).isEqualTo("Bearer ");
+        LookupDefinition def = new LookupDefinition("x", null, null, "rest", false, null, "http://h/{clientId}?q={q}&c={currency}", null, null, null, null, null, null, null, null, null);
+        assertThat(def.parameters()).containsExactly("clientId", "currency");
+        assertThat(def.searchesRemotely()).isTrue();
+    }
+
+    @Test
+    void refusesBadDefinitions() {
+        assertThatThrownBy(() -> service.save(new LookupDefinition("countries", "x", null, "static", false, List.of(), null, null, null, null, null, null, null, null, null, null)))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("built-in");
+        assertThatThrownBy(() -> service.save(new LookupDefinition("1bad", "x", null, "static", false, List.of(), null, null, null, null, null, null, null, null, null, null)))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("name");
+        assertThatThrownBy(() -> service.save(new LookupDefinition("noUrl", "x", null, "rest", false, List.of(), null, null, null, null, null, null, null, null, null, null)))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("URL");
     }
 }

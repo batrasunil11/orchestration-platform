@@ -40,7 +40,7 @@ To have an LLM write the agents' summaries, set `ANTHROPIC_API_KEY` (and `pip in
 
 | Folder | Contents |
 |---|---|
-| `engine-service` | Spring Boot 4 + Flowable 8 (BPMN, DMN, CMMN); platform API `/api/models` with FEEL→JUEL translation, sandbox testing and a model registry; `/api/lookups` reference data for form controls; `/api/processes/{key}/variables` observed case variables; REST connectors; mock external systems |
+| `engine-service` | Spring Boot 4 + Flowable 8 (BPMN, DMN, CMMN); platform API `/api/models` with FEEL→JUEL translation, sandbox testing and a model registry; `/api/lookups` data sources for form controls (built-in lists, `application.yml`, and sources saved from the Data tab: REST APIs with parameters, headers and a try-it preview); `/api/processes/{key}/variables` observed case variables; REST connectors; mock external systems |
 | `platform-ui` | React + MUI: inbox with JSON Schema forms, start-a-case, process editor (bpmn-js) with a properties panel, platform palette and validation, rules editor (dmn-js) with test runner, form designer (drag-and-drop canvas, FEEL rules, variable catalogue, every MUI control plus AG Grid, mui-tiptap / CKEditor 5, MUI X pickers and tree view), dashboard with case monitor, model registry; theme isolated in `src/theme/theme.ts`, form renderer behind `src/forms/index.ts`, form controls behind `src/forms/widgets/index.ts` |
 | `agents` | Python external workers: document review, settlement repair; pluggable LLM |
 | `usecases/*` | per use case: `bpmn/`, `dmn/`, `forms/` (JSON Schema), `tests/` (rules test cases) |
@@ -51,7 +51,7 @@ To have an LLM write the agents' summaries, set `ANTHROPIC_API_KEY` (and `pip in
 ## Tests
 
 ```bash
-cd engine-service && ./mvnw test      # 49 tests: translator, registry, lookups, three end-to-end use case runs
+cd engine-service && ./mvnw test      # 53 tests: translator, registry, lookups and data sources, three end-to-end use case runs
 cd platform-ui && npm test            # editor extension, conditions, durations, element model, validation, form model, rules, variable catalogue
 cd agents && python -m unittest       # agent logic
 cd platform-ui && npm run check:editor   # drives the process editor in a headless browser (engine + UI running)
@@ -74,8 +74,10 @@ control plus autocomplete with lookups, trees, amounts, date-times, rich text (m
 tables, an AG Grid data grid, repeating groups, calculated fields and decision buttons, FEEL rules for
 visible / required / read-only / disabled, a variable catalogue derived from the process models (what
 exists at the step that shows the form, what sets it, what real cases carried) with sample values, Test
-mode, drafts and versioned publishing, three gallery forms (guide section 3.9); command-line validator;
-connector and agent catalogue API; lookups API; AI authoring skill.
+mode, drafts and versioned publishing, three gallery forms (guide section 3.9); a Data tab where master
+data sources for drop-downs are defined from any REST API or a static list and tried against the real
+reply, with dependent drop-downs and whole-record storage (guide section 3.10); command-line validator;
+connector and agent catalogue API; AI authoring skill.
 
 Next: login (Keycloak/OIDC) replacing the personas; review/approve steps for drafts; Kafka intake for
 the trade feed; PostgreSQL via Docker Compose; MCP server so assistants can operate the platform.

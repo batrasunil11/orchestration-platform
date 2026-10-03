@@ -41,7 +41,7 @@ function LookupSelect({ column, value, locked, onChange, ariaLabel }: { column: 
   const [entries, setEntries] = useState<LookupEntry[]>([]);
   useEffect(() => {
     let cancelled = false;
-    searchLookup(column.lookup!, { limit: 200 }).then((list) => !cancelled && setEntries(list));
+    searchLookup(column.lookup!, { limit: 500, all: true }).then((list) => !cancelled && setEntries(list));
     return () => {
       cancelled = true;
     };

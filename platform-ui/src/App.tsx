@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { AppBar, Box, MenuItem, Tab, Tabs, TextField, Toolbar, Typography } from '@mui/material';
+import { AppBar, Box, MenuItem, Paper, Tab, Tabs, TextField, Toolbar, Typography } from '@mui/material';
 import { Inbox } from './tasks/Inbox';
 import { StartCase } from './tasks/StartCase';
 import { ProcessEditor } from './modeler/ProcessEditor';
@@ -7,10 +7,11 @@ import { RulesEditor } from './modeler/RulesEditor';
 import { FormsPage } from './forms/FormsPage';
 import { Dashboard } from './dashboard/Dashboard';
 import { ModelsPage } from './models/ModelsPage';
+import { LookupsPage } from './data/LookupsPage';
 import { PERSONAS } from './personas';
 
-const TABS = ['Inbox', 'Start', 'Process', 'Rules', 'Forms', 'Dashboard', 'Models'];
-const EDITOR_TABS = new Set([2, 3, 4]);
+const TABS = ['Inbox', 'Start', 'Process', 'Rules', 'Forms', 'Data', 'Dashboard', 'Models'];
+const EDITOR_TABS = new Set([2, 3, 4, 5]);
 
 export function App() {
   const [tab, setTab] = useState(0);
@@ -72,8 +73,13 @@ export function App() {
         )}
         {tab === 3 && <RulesEditor initialKey={rulesKey} />}
         {tab === 4 && <FormsPage initialKey={formKey} />}
-        {tab === 5 && <Dashboard persona={persona} />}
-        {tab === 6 && (
+        {tab === 5 && (
+          <Paper variant="outlined" sx={{ height: '100%', overflow: 'hidden' }}>
+            <LookupsPage />
+          </Paper>
+        )}
+        {tab === 6 && <Dashboard persona={persona} />}
+        {tab === 7 && (
           <ModelsPage
             onOpen={(type, key) => {
               if (type === 'DMN') {
