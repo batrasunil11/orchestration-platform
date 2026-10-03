@@ -185,6 +185,120 @@ await page.getByRole('button', { name: 'undo' }).click();
 await page.getByRole('button', { name: /toggle Variables/ }).click();
 await page.waitForTimeout(300);
 
+// --- 1b. every control type renders and submits typed data (lookups mocked when the engine has none)
+const lookupsReal = (await page.request.get('http://localhost:5173/api/lookups')).ok();
+if (!lookupsReal) {
+  console.log('note: engine without /api/lookups, mocking it for this check');
+  const COUNTRIES = [{ value: 'US', label: 'United States', parent: null, data: {} }, { value: 'GB', label: 'United Kingdom', parent: null, data: {} }, { value: 'DE', label: 'Germany', parent: null, data: {} }];
+  await page.route('**/api/lookups', (route) => route.fulfill({ json: [{ name: 'countries', label: 'Countries', description: 'ISO', hierarchical: false }, { name: 'books', label: 'Books', description: '', hierarchical: true }] }));
+  await page.route('**/api/lookups/countries**', (route) => {
+    const url = new URL(route.request().url());
+    const q = (url.searchParams.get('q') ?? '').toLowerCase();
+    const values = url.searchParams.getAll('values');
+    route.fulfill({ json: COUNTRIES.filter((c) => (values.length ? values.includes(c.value) : c.label.toLowerCase().includes(q) || c.value.toLowerCase().includes(q))) });
+  });
+  await page.route('**/api/lookups/books**', (route) => route.fulfill({ json: [{ value: 'EQ-CASH', label: 'Cash equities', parent: 'DESK-EQ', data: {} }, { value: 'FI-GOVT', label: 'Government bonds', parent: 'DESK-FI', data: {} }] }));
+}
+await page.getByRole('button', { name: 'New' }).click();
+await dialog().getByLabel('Name', { exact: true }).fill(`Controls ${STAMP}`);
+await page.getByRole('button', { name: 'Create' }).click();
+await page.waitForTimeout(800);
+await page.getByRole('group').filter({ has: page.getByRole('button', { name: 'JSON' }) }).getByRole('button', { name: 'JSON' }).click();
+await page.waitForTimeout(300);
+const controlsDef = {
+  key: `controls${STAMP}`,
+  title: `Controls ${STAMP}`,
+  context: [],
+  schema: {
+    type: 'object',
+    properties: {
+      notional: { type: 'number', title: 'Notional' },
+      haircut: { type: 'number', title: 'Haircut' },
+      valueDate: { type: 'string', format: 'date-time', title: 'Value date' },
+      side: { type: 'string', title: 'Side', oneOf: [{ const: 'BUY', title: 'Buy' }, { const: 'SELL', title: 'Sell' }] },
+      urgent: { type: 'boolean', title: 'Urgent' },
+      score: { type: 'number', title: 'Score', minimum: 0, maximum: 100 },
+      country: { type: 'string', title: 'Country' },
+      tags: { type: 'array', title: 'Tags', uniqueItems: true, items: { type: 'string' } },
+      allocations: { type: 'array', title: 'Allocations', items: { type: 'object', properties: { book: { type: 'string', title: 'Book' }, amount: { type: 'number', title: 'Amount' }, confirmed: { type: 'boolean', title: 'Confirmed' } } } },
+      total: { type: 'number', title: 'Total allocated' },
+      owners: { type: 'array', title: 'Beneficial owners', items: { type: 'object', properties: { name: { type: 'string', title: 'Name' }, share: { type: 'number', title: 'Share (%)' } } } }
+    }
+  },
+  uiSchema: {
+    notional: { 'ui:widget': 'amount', 'ui:options': { currency: 'USD' } },
+    haircut: { 'ui:widget': 'percent' },
+    valueDate: { 'ui:widget': 'dateTime' },
+    side: { 'ui:widget': 'toggleButtons' },
+    urgent: { 'ui:widget': 'switch' },
+    score: { 'ui:widget': 'range', 'ui:options': { step: 5 } },
+    country: { 'ui:field': 'autocomplete', 'ui:options': { source: 'lookup', lookup: 'countries' } },
+    tags: { 'ui:field': 'autocomplete', 'ui:options': { source: 'options', multiple: true, freeSolo: true } },
+    allocations: { 'ui:field': 'grid', 'ui:options': { columns: { book: { lookup: 'books' }, amount: { type: 'amount' } }, totals: ['amount'] } },
+    total: { 'ui:widget': 'calculated', 'ui:readonly': true, 'ui:options': { expression: 'sum(allocations.amount)', format: 'amount' } },
+    owners: { 'ui:field': 'repeating', 'ui:options': { itemLabel: 'Beneficial owner' } },
+    'ui:layout': {
+      version: 2,
+      blocks: [
+        { row: [{ field: 'notional', span: 4 }, { field: 'haircut', span: 4 }, { field: 'valueDate', span: 4 }] },
+        { row: [{ field: 'side', span: 4 }, { field: 'urgent', span: 4 }, { field: 'score', span: 4 }] },
+        { row: [{ field: 'country', span: 6 }, { field: 'tags', span: 6 }] },
+        { row: [{ field: 'allocations', span: 12 }] },
+        { row: [{ field: 'total', span: 6 }] },
+        { row: [{ field: 'owners', span: 12 }] }
+      ]
+    }
+  }
+};
+const jsonArea = page.getByTestId('form-json').locator('textarea').first();
+await jsonArea.fill(JSON.stringify(controlsDef, null, 2));
+await jsonArea.press('Tab');
+await page.waitForTimeout(400);
+await page.getByRole('group').filter({ has: page.getByRole('button', { name: 'JSON' }) }).getByRole('button', { name: 'Design' }).click();
+await page.waitForTimeout(600);
+check((await cellNames()).length === 11, `the designer reads all eleven control types (${(await cellNames()).length})`);
+await cell('allocations').click();
+check((await editor().getByLabel('Columns, one per line').inputValue()).includes('book | Book | lookup:books') && (await editor().getByLabel('Columns, one per line').inputValue()).includes('amount | Amount | amount'), 'typed table columns shown as text in the properties');
+await canvasMode('Test');
+await page.waitForTimeout(600);
+await canvas().getByLabel('Notional').fill('1250000.5');
+await canvas().getByLabel('Notional').press('Tab');
+await page.waitForTimeout(300);
+check((await canvas().getByLabel('Notional').inputValue()) === '1,250,000.50', `amount formatted with thousands and two decimals (${await canvas().getByLabel('Notional').inputValue()})`);
+await canvas().getByRole('button', { name: 'Sell' }).click();
+await canvas().getByLabel('Urgent').check();
+await canvas().getByLabel('Country').fill('ger');
+await page.waitForTimeout(700);
+await page.getByRole('option', { name: /Germany/ }).click();
+await page.waitForTimeout(300);
+check((await canvas().getByLabel('Country').inputValue()) === 'Germany', 'autocomplete searches a lookup and shows the label');
+await canvas().getByLabel('Tags').fill('urgent-review');
+await canvas().getByLabel('Tags').press('Enter');
+await canvas().getByRole('button', { name: 'Add row' }).click();
+await canvas().getByRole('button', { name: 'Add row' }).click();
+await page.waitForTimeout(400);
+await canvas().getByLabel('Amount row 1').fill('1000');
+await canvas().getByLabel('Amount row 1').press('Tab');
+await canvas().getByLabel('Amount row 2').fill('250.5');
+await canvas().getByLabel('Amount row 2').press('Tab');
+await page.waitForTimeout(400);
+check((await canvas().getByTestId('total-amount').textContent()) === '1,250.50', `table totals its amount column (${await canvas().getByTestId('total-amount').textContent()})`);
+check((await canvas().locator('[data-testid^="calculated-"]').textContent()).includes('1,250.50'), 'calculated field sums the table rows as they are typed');
+await canvas().getByLabel('Book row 1').click();
+await page.getByRole('option', { name: 'Government bonds' }).click();
+await canvas().getByLabel('Confirmed row 1').check();
+await canvas().getByRole('button', { name: 'Add beneficial owner' }).click();
+await canvas().getByLabel('Name beneficial owner 1').fill('Jane Doe');
+await canvas().getByLabel('Share (%) beneficial owner 1').fill('51');
+await page.screenshot({ path: `${OUT}/forms-controls.png` });
+await canvas().getByRole('button', { name: 'Submit (test)' }).click();
+await page.waitForTimeout(500);
+const typedValues = ((await page.getByTestId('preview-values').textContent()) ?? '').replace(/\s+/g, ' ');
+check(typedValues.includes('"notional": 1250000.5') && typedValues.includes('"side": "SELL"') && typedValues.includes('"urgent": true') && typedValues.includes('"country": "DE"'), 'amount, buttons, switch and lookup submit typed values');
+check(typedValues.includes('"tags": [ "urgent-review" ]') && typedValues.includes('"book": "FI-GOVT"') && typedValues.includes('"confirmed": true') && typedValues.includes('"total": 1250.5') && typedValues.includes('"name": "Jane Doe"'), `free-text tags, lookup column, tick column, calculation and repeating group submit (${typedValues.slice(0, 200)})`);
+await canvasMode('Design');
+if (!lookupsReal) await page.unrouteAll({ behavior: 'ignoreErrors' });
+
 // --- 2. a new form built by clicking and dragging controls onto the canvas
 const formTitle = `Waiver request ${STAMP}`;
 await page.getByRole('button', { name: 'New' }).click();
@@ -207,7 +321,7 @@ await addField('Choice');
 await fillAndTab(editor().getByLabel('Label'), 'Decision');
 await editor().getByLabel('Options, one per line').fill('APPROVE | Approve\nREJECT | Reject');
 await editor().getByLabel('Options, one per line').press('Tab');
-await editor().getByLabel('Radio buttons instead of a drop-down').check();
+await chooseOption(editor().getByRole('combobox', { name: /^Shown as/ }), 'Radio buttons');
 await editorTab('Rules');
 await chooseOption(page.getByTestId('rule-required').getByRole('combobox'), 'Yes');
 await page.waitForTimeout(300);

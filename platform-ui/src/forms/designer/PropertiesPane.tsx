@@ -42,7 +42,7 @@ function FieldProperties({ field, spec, onChange, variables, scope }: { field: F
         <Tab value="rules" label="Rules" />
         {data && <Tab value="validation" label="Validation" />}
       </Tabs>
-      {tab === 'general' && <FieldEditor field={field} variables={variables} onChange={update} part="general" />}
+      {tab === 'general' && <FieldEditor field={field} variables={variables} onChange={update} part="general" scope={scope} />}
       {tab === 'validation' && <FieldEditor field={field} variables={variables} onChange={update} part="validation" />}
       {tab === 'rules' && (
         <Stack spacing={2} data-testid="rules-editor">

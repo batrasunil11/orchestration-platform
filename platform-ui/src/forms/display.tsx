@@ -13,7 +13,7 @@ export function formatValue(value: unknown, format: DisplayFormat = 'text'): str
     case 'amount':
       return typeof value === 'number' ? value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : String(value);
     case 'percent':
-      return typeof value === 'number' ? `${(value * 100).toLocaleString(undefined, { maximumFractionDigits: 2 })} %` : String(value);
+      return typeof value === 'number' ? `${value.toLocaleString(undefined, { maximumFractionDigits: 2 })} %` : String(value);
     case 'date': {
       const d = new Date(String(value));
       return Number.isNaN(d.getTime()) ? String(value) : d.toLocaleDateString();

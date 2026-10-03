@@ -45,8 +45,21 @@ export function newCell(type: PaletteType, spec: FormSpec): FieldSpec | BlockSpe
   const data = isDataType(type);
   const label = data ? `${typeLabel(type)} ${n}` : type === 'callout' ? 'Note' : '';
   const cell: FieldSpec = { id: nextId('f'), name: data ? fieldNameFrom(label) : nextId('d'), label, type, required: false, span: defaultSpan(type) };
-  if (type === 'select' || type === 'multiselect') cell.options = [{ value: 'OPTION_A', label: 'Option A' }, { value: 'OPTION_B', label: 'Option B' }];
+  if (type === 'select' || type === 'multiselect' || type === 'autocomplete') cell.options = [{ value: 'OPTION_A', label: 'Option A' }, { value: 'OPTION_B', label: 'Option B' }];
+  if (type === 'autocomplete') cell.source = 'options';
   if (type === 'table') cell.columns = DEFAULT_COLUMNS;
+  if (type === 'group') {
+    cell.columns = [
+      { name: 'name', label: 'Name', type: 'text' },
+      { name: 'share', label: 'Share (%)', type: 'number' }
+    ];
+    cell.itemLabel = 'Item';
+  }
+  if (type === 'amount') cell.currency = 'USD';
+  if (type === 'calculated') {
+    cell.resultType = 'number';
+    cell.format = 'amount';
+  }
   if (type === 'textBlock') cell.text = 'Explain what this part of the form is for. **Bold**, *italic* and {{variable}} work here.';
   if (type === 'callout') cell.text = 'Something the person filling this in should know.';
   if (type === 'callout') cell.severity = 'info';

@@ -22,7 +22,23 @@ import {
 } from './layout';
 import { cleanRules, feelLiteral, hasRules, type Rules } from './rules';
 
-export type DataFieldType = 'text' | 'longText' | 'number' | 'date' | 'boolean' | 'select' | 'multiselect' | 'richText' | 'table';
+export type DataFieldType =
+  | 'text'
+  | 'longText'
+  | 'number'
+  | 'amount'
+  | 'percent'
+  | 'date'
+  | 'dateTime'
+  | 'time'
+  | 'boolean'
+  | 'select'
+  | 'multiselect'
+  | 'autocomplete'
+  | 'richText'
+  | 'table'
+  | 'group'
+  | 'calculated';
 export type DisplayType = 'display' | 'caseDetails' | 'textBlock' | 'callout' | 'divider' | 'spacer';
 export type FieldType = DataFieldType | DisplayType;
 export type ContainerType = 'section' | 'tabs';
@@ -38,13 +54,20 @@ export interface PaletteEntry {
 export const PALETTE: PaletteEntry[] = [
   { value: 'text', label: 'Text', description: 'One line of text', group: 'Inputs' },
   { value: 'longText', label: 'Long text', description: 'Several lines, for comments and reasons', group: 'Inputs' },
-  { value: 'number', label: 'Number', description: 'Amounts, counts, percentages', group: 'Inputs' },
+  { value: 'number', label: 'Number', description: 'Counts, scores, quantities; can be shown as a slider', group: 'Inputs' },
+  { value: 'amount', label: 'Amount', description: 'Money: thousands separators, two decimals, a currency', group: 'Inputs' },
+  { value: 'percent', label: 'Percentage', description: 'A percentage, stored as the number shown (12.5 for 12.5 %)', group: 'Inputs' },
   { value: 'date', label: 'Date', description: 'A calendar date', group: 'Inputs' },
-  { value: 'boolean', label: 'Yes / no', description: 'A tick box', group: 'Inputs' },
-  { value: 'select', label: 'Choice', description: 'One option from a list (drop-down or radio buttons)', group: 'Choices' },
-  { value: 'multiselect', label: 'Several choices', description: 'Any number of options from a list', group: 'Choices' },
+  { value: 'dateTime', label: 'Date & time', description: 'A date with a time of day', group: 'Inputs' },
+  { value: 'time', label: 'Time', description: 'A time of day, for example a cut-off', group: 'Inputs' },
+  { value: 'boolean', label: 'Yes / no', description: 'A tick box or a switch', group: 'Inputs' },
+  { value: 'select', label: 'Choice', description: 'One option from a list: drop-down, radio buttons or buttons', group: 'Choices' },
+  { value: 'multiselect', label: 'Several choices', description: 'Any number of options from a list (tick boxes)', group: 'Choices' },
+  { value: 'autocomplete', label: 'Autocomplete', description: 'Type to search: a typed list, a case variable or a lookup (countries, counterparties, ...)', group: 'Choices' },
   { value: 'richText', label: 'Rich text', description: 'Formatted text (rich text editor)', group: 'Rich' },
-  { value: 'table', label: 'Table', description: 'Rows with columns, add, edit and delete', group: 'Rich' },
+  { value: 'table', label: 'Table', description: 'Rows with typed columns, add, edit and delete, totals', group: 'Rich' },
+  { value: 'group', label: 'Repeating group', description: 'A small form repeated for each item, for example each beneficial owner', group: 'Rich' },
+  { value: 'calculated', label: 'Calculated', description: 'A value worked out from other fields with FEEL, for example sum(allocations.amount)', group: 'Rich' },
   { value: 'display', label: 'Read-only value', description: 'A case variable shown formatted, not editable', group: 'Display' },
   { value: 'caseDetails', label: 'Case details', description: 'Several case variables as a read-only table', group: 'Display' },
   { value: 'textBlock', label: 'Text block', description: 'Explanatory text (Markdown); {{variable}} shows a case value', group: 'Display' },
@@ -60,22 +83,29 @@ export const FIELD_TYPES = PALETTE.filter((p) => p.value !== 'section' && p.valu
 
 export const typeLabel = (type: PaletteType) => PALETTE.find((p) => p.value === type)?.label ?? type;
 
-const DATA_TYPES = new Set<FieldType>(['text', 'longText', 'number', 'date', 'boolean', 'select', 'multiselect', 'richText', 'table']);
+const DATA_TYPES = new Set<FieldType>(['text', 'longText', 'number', 'amount', 'percent', 'date', 'dateTime', 'time', 'boolean', 'select', 'multiselect', 'autocomplete', 'richText', 'table', 'group', 'calculated']);
 export const isDataType = (type: FieldType): type is DataFieldType => DATA_TYPES.has(type);
 
 /** Controls that take the full width of a row by default */
-export const WIDE_TYPES = new Set<FieldType>(['longText', 'richText', 'table', 'caseDetails', 'textBlock', 'callout', 'divider']);
+export const WIDE_TYPES = new Set<FieldType>(['longText', 'richText', 'table', 'group', 'caseDetails', 'textBlock', 'callout', 'divider']);
 
 export interface FieldOption {
   value: string;
   label: string;
 }
 
+export type ColumnType = 'text' | 'number' | 'amount' | 'date' | 'yesNo' | 'choice';
+
 export interface ColumnSpec {
   name: string;
   label: string;
-  type: 'text' | 'number';
+  type: ColumnType;
+  /** Choice columns: the options, or a lookup to search */
+  options?: FieldOption[];
+  lookup?: string;
 }
+
+export const COLUMN_TYPES: ColumnType[] = ['text', 'number', 'amount', 'date', 'yesNo', 'choice'];
 
 export const DEFAULT_COLUMNS: ColumnSpec[] = [
   { name: 'item', label: 'Item', type: 'text' },
@@ -101,6 +131,32 @@ export interface FieldSpec {
   options?: FieldOption[];
   /** Choice fields: radio buttons instead of a drop-down */
   radio?: boolean;
+  /** Choice fields: a row of buttons instead of a drop-down */
+  buttons?: boolean;
+  /** Yes/no fields: a switch instead of a tick box */
+  switch?: boolean;
+  /** Number fields: a slider (needs minimum and maximum) */
+  slider?: boolean;
+  step?: number;
+  /** Amount fields: ISO code, or {{variable}} for the case's currency */
+  currency?: string;
+  /** Amount and percentage fields */
+  decimals?: number;
+  /** Autocomplete: where the options come from */
+  source?: 'options' | 'variable' | 'lookup';
+  sourceVariable?: string;
+  lookup?: string;
+  multiple?: boolean;
+  freeSolo?: boolean;
+  /** Calculated fields: the FEEL expression and what it yields */
+  expression?: string;
+  resultType?: 'number' | 'text' | 'yesNo';
+  /** Tables: columns whose values are totalled under the table; row limits */
+  totals?: string[];
+  /** Repeating groups: what one item is called ("Beneficial owner") */
+  itemLabel?: string;
+  minRows?: number;
+  maxRows?: number;
   min?: number;
   max?: number;
   /** Text fields: length limits and an optional pattern (regular expression) */
@@ -110,7 +166,7 @@ export interface FieldSpec {
   rows?: number;
   /** Several-choices fields: values ticked by default */
   defaultValues?: string[];
-  /** Table fields: the columns of each row */
+  /** Table and repeating group fields: the columns (sub-fields) of each row */
   columns?: ColumnSpec[];
   /** Width in grid units (1 to 12) */
   span: number;
@@ -226,6 +282,34 @@ const optionsSchema = (options: FieldOption[] | undefined): Schema => {
   return list.every((o) => o.value === o.label) ? { enum: list.map((o) => o.value) } : { oneOf: list.map((o) => ({ const: o.value, title: o.label })) };
 };
 
+/** JSON Schema of one column (sub-field) of a table or repeating group */
+function columnSchema(c: ColumnSpec): Schema {
+  const base: Schema = { title: c.label };
+  switch (c.type) {
+    case 'number':
+    case 'amount':
+      return { type: 'number', ...base };
+    case 'date':
+      return { type: 'string', format: 'date', ...base };
+    case 'yesNo':
+      return { type: 'boolean', ...base };
+    case 'choice':
+      return c.lookup || !c.options?.length ? { type: 'string', ...base } : { type: 'string', ...base, ...optionsSchema(c.options) };
+    default:
+      return { type: 'string', ...base };
+  }
+}
+
+/** Display hints of the columns that the schema alone cannot say (amount formatting, lookups) */
+function columnOptions(columns: ColumnSpec[]): Record<string, unknown> | undefined {
+  const out: Record<string, { type?: string; lookup?: string }> = {};
+  columns.forEach((c) => {
+    if (c.type === 'amount') out[c.name] = { ...out[c.name], type: 'amount' };
+    if (c.type === 'choice' && c.lookup) out[c.name] = { ...out[c.name], lookup: c.lookup };
+  });
+  return Object.keys(out).length ? out : undefined;
+}
+
 function fieldSchema(f: FieldSpec): Schema {
   const base: Schema = { title: f.label };
   const withDefault = (schema: Schema, convert: (v: string) => unknown) => {
@@ -241,7 +325,9 @@ function fieldSchema(f: FieldSpec): Schema {
       if (f.pattern) s.pattern = f.pattern;
       return withDefault(s, (v) => v);
     }
-    case 'number': {
+    case 'number':
+    case 'amount':
+    case 'percent': {
       const s: Schema = { type: 'number', ...base };
       if (f.min !== undefined) s.minimum = f.min;
       if (f.max !== undefined) s.maximum = f.max;
@@ -249,6 +335,10 @@ function fieldSchema(f: FieldSpec): Schema {
     }
     case 'date':
       return withDefault({ type: 'string', format: 'date', ...base }, (v) => v);
+    case 'dateTime':
+      return withDefault({ type: 'string', format: 'date-time', ...base }, (v) => v);
+    case 'time':
+      return withDefault({ type: 'string', format: 'time', ...base }, (v) => v);
     case 'boolean':
       return withDefault({ type: 'boolean', ...base }, (v) => v === 'true' || v === 'yes');
     case 'select':
@@ -258,15 +348,26 @@ function fieldSchema(f: FieldSpec): Schema {
       if (f.defaultValues?.length) s.default = f.defaultValues;
       return s;
     }
+    case 'autocomplete': {
+      const typed = (f.source ?? 'options') === 'options' && !f.freeSolo ? optionsSchema(f.options) : {};
+      if (f.multiple) {
+        const s: Schema = { type: 'array', ...base, uniqueItems: true, items: { type: 'string', ...typed } };
+        if (f.defaultValues?.length) s.default = f.defaultValues;
+        return s;
+      }
+      return withDefault({ type: 'string', ...base, ...typed }, (v) => v);
+    }
     case 'richText':
       return withDefault({ type: 'string', ...base }, (v) => v);
-    case 'table': {
+    case 'calculated':
+      return { type: f.resultType === 'number' ? 'number' : f.resultType === 'yesNo' ? 'boolean' : 'string', ...base };
+    case 'table':
+    case 'group': {
       const columns = f.columns?.length ? f.columns : DEFAULT_COLUMNS;
-      return {
-        type: 'array',
-        ...base,
-        items: { type: 'object', properties: Object.fromEntries(columns.map((c) => [c.name, { type: c.type === 'number' ? 'number' : 'string', title: c.label }])) }
-      };
+      const s: Schema = { type: 'array', ...base, items: { type: 'object', properties: Object.fromEntries(columns.map((c) => [c.name, columnSchema(c)])) } };
+      if (f.minRows !== undefined) s.minItems = f.minRows;
+      if (f.maxRows !== undefined) s.maxItems = f.maxRows;
+      return s;
     }
     default:
       return base; // display cells are never stored in the schema
@@ -275,18 +376,78 @@ function fieldSchema(f: FieldSpec): Schema {
 
 function fieldUi(f: FieldSpec): Schema | null {
   const ui: Schema = {};
-  if (f.type === 'longText') {
-    ui['ui:widget'] = 'textarea';
-    ui['ui:options'] = { rows: f.rows ?? 3 };
+  const options: Record<string, unknown> = {};
+  switch (f.type) {
+    case 'longText':
+      ui['ui:widget'] = 'textarea';
+      options.rows = f.rows ?? 3;
+      break;
+    case 'richText':
+      ui['ui:widget'] = 'richText';
+      break;
+    case 'number':
+      if (f.slider) {
+        ui['ui:widget'] = 'range';
+        if (f.step !== undefined) options.step = f.step;
+      }
+      break;
+    case 'amount':
+      ui['ui:widget'] = 'amount';
+      if (f.currency) options.currency = f.currency;
+      if (f.decimals !== undefined) options.decimals = f.decimals;
+      break;
+    case 'percent':
+      ui['ui:widget'] = 'percent';
+      if (f.decimals !== undefined) options.decimals = f.decimals;
+      break;
+    case 'date':
+      ui['ui:widget'] = 'date';
+      break;
+    case 'dateTime':
+      ui['ui:widget'] = 'dateTime';
+      break;
+    case 'time':
+      ui['ui:widget'] = 'time';
+      break;
+    case 'boolean':
+      if (f.switch) ui['ui:widget'] = 'switch';
+      break;
+    case 'select':
+      if (f.buttons) ui['ui:widget'] = 'toggleButtons';
+      else if (f.radio) ui['ui:widget'] = 'radio';
+      break;
+    case 'multiselect':
+      ui['ui:widget'] = 'checkboxes';
+      break;
+    case 'autocomplete':
+      ui['ui:field'] = 'autocomplete';
+      options.source = f.source ?? 'options';
+      if (f.source === 'variable' && f.sourceVariable) options.variable = f.sourceVariable;
+      if (f.source === 'lookup' && f.lookup) options.lookup = f.lookup;
+      if (f.multiple) options.multiple = true;
+      if (f.freeSolo) options.freeSolo = true;
+      break;
+    case 'calculated':
+      ui['ui:widget'] = 'calculated';
+      ui['ui:readonly'] = true;
+      options.expression = f.expression ?? '';
+      if (f.format) options.format = f.format;
+      break;
+    case 'table':
+    case 'group': {
+      ui['ui:field'] = f.type === 'table' ? 'grid' : 'repeating';
+      const columns = columnOptions(f.columns?.length ? f.columns : DEFAULT_COLUMNS);
+      if (columns) options.columns = columns;
+      if (f.type === 'table' && f.totals?.length) options.totals = f.totals;
+      if (f.type === 'group' && f.itemLabel) options.itemLabel = f.itemLabel;
+      break;
+    }
   }
-  if (f.type === 'richText') ui['ui:widget'] = 'richText';
-  if (f.type === 'table') ui['ui:field'] = 'grid';
-  if (f.type === 'select' && f.radio) ui['ui:widget'] = 'radio';
-  if (f.type === 'multiselect') ui['ui:widget'] = 'checkboxes';
   if (f.help) ui['ui:help'] = f.help;
   if (f.placeholder) ui['ui:placeholder'] = f.placeholder;
-  if (f.readOnly) ui['ui:readonly'] = true;
+  if (f.readOnly && f.type !== 'calculated') ui['ui:readonly'] = true;
   if (f.disabled) ui['ui:disabled'] = true;
+  if (Object.keys(options).length) ui['ui:options'] = options;
   const rules = cleanRules(f.rules);
   if (rules) ui['ui:rules'] = rules;
   return Object.keys(ui).length ? ui : null;
@@ -381,8 +542,26 @@ const readRules = (ui: Schema | undefined): Rules | undefined => {
   return hasRules(rules) ? rules : undefined;
 };
 
+/** A column of a table or repeating group from its item schema and the table's display hints */
+function readColumn(name: string, c: Schema, hints: Record<string, { type?: string; lookup?: string }> | undefined): ColumnSpec | null {
+  const label = typeof c.title === 'string' ? c.title : name;
+  const hint = hints?.[name];
+  if (c.type === 'boolean') return { name, label, type: 'yesNo' };
+  if (c.type === 'number' || c.type === 'integer') return { name, label, type: hint?.type === 'amount' ? 'amount' : 'number' };
+  if (c.type === 'string') {
+    if (c.format === 'date') return { name, label, type: 'date' };
+    const options = readOptions(c);
+    if (options) return { name, label, type: 'choice', options };
+    if (hint?.lookup) return { name, label, type: 'choice', lookup: hint.lookup };
+    return { name, label, type: 'text' };
+  }
+  return null;
+}
+
 function readField(name: string, s: Schema, ui: Schema | undefined, required: boolean): FieldSpec | null {
   const widget = ui?.['ui:widget'];
+  const field = ui?.['ui:field'];
+  const options = (ui?.['ui:options'] as Record<string, unknown> | undefined) ?? {};
   const common: Omit<FieldSpec, 'type'> = {
     id: nextId('f'),
     name,
@@ -392,48 +571,72 @@ function readField(name: string, s: Schema, ui: Schema | undefined, required: bo
     help: typeof ui?.['ui:help'] === 'string' ? (ui['ui:help'] as string) : undefined,
     placeholder: typeof ui?.['ui:placeholder'] === 'string' ? (ui['ui:placeholder'] as string) : undefined,
     defaultValue: s.default === undefined ? undefined : String(s.default),
-    readOnly: ui?.['ui:readonly'] === true ? true : undefined,
+    readOnly: ui?.['ui:readonly'] === true && widget !== 'calculated' ? true : undefined,
     disabled: ui?.['ui:disabled'] === true ? true : undefined,
     rules: readRules(ui)
   };
   const knownUi = new Set(['ui:widget', 'ui:field', 'ui:options', 'ui:help', 'ui:placeholder', 'ui:readonly', 'ui:disabled', 'ui:rules']);
   if (ui && Object.keys(ui).some((k) => !knownUi.has(k))) return null;
-  const known = new Set(['type', 'title', 'default', 'enum', 'oneOf', 'format', 'minimum', 'maximum', 'minLength', 'maxLength', 'pattern', 'items', 'uniqueItems', 'description']);
+  const known = new Set(['type', 'title', 'default', 'enum', 'oneOf', 'format', 'minimum', 'maximum', 'minLength', 'maxLength', 'pattern', 'items', 'uniqueItems', 'description', 'minItems', 'maxItems']);
   if (Object.keys(s).some((k) => !known.has(k))) return null;
-  if (s.type === 'boolean') return { ...common, type: 'boolean' };
+  const num = (v: unknown) => (typeof v === 'number' ? v : undefined);
+
+  if (widget === 'calculated') {
+    return { ...common, type: 'calculated', expression: typeof options.expression === 'string' ? options.expression : '', resultType: s.type === 'number' ? 'number' : s.type === 'boolean' ? 'yesNo' : 'text', format: options.format as FieldSpec['format'] };
+  }
+  if (field === 'autocomplete') {
+    const multiple = s.type === 'array';
+    const inner = multiple ? ((s.items as Schema | undefined) ?? {}) : s;
+    return {
+      ...common,
+      type: 'autocomplete',
+      multiple: multiple || undefined,
+      source: (options.source as FieldSpec['source']) ?? 'options',
+      sourceVariable: typeof options.variable === 'string' ? options.variable : undefined,
+      lookup: typeof options.lookup === 'string' ? options.lookup : undefined,
+      freeSolo: options.freeSolo === true || undefined,
+      options: readOptions(inner),
+      defaultValue: multiple ? undefined : common.defaultValue,
+      defaultValues: multiple && Array.isArray(s.default) ? (s.default as unknown[]).map(String) : undefined
+    };
+  }
+  if (s.type === 'boolean') return { ...common, type: 'boolean', switch: widget === 'switch' || undefined };
   if (s.type === 'number' || s.type === 'integer') {
-    return { ...common, type: 'number', min: typeof s.minimum === 'number' ? s.minimum : undefined, max: typeof s.maximum === 'number' ? s.maximum : undefined };
+    const bounds = { min: num(s.minimum), max: num(s.maximum) };
+    if (widget === 'amount') return { ...common, ...bounds, type: 'amount', currency: typeof options.currency === 'string' ? options.currency : undefined, decimals: num(options.decimals) };
+    if (widget === 'percent') return { ...common, ...bounds, type: 'percent', decimals: num(options.decimals) };
+    if (widget === 'range') return { ...common, ...bounds, type: 'number', slider: true, step: num(options.step) };
+    if (widget && widget !== 'updown' && widget !== 'text') return null;
+    return { ...common, ...bounds, type: 'number' };
   }
   if (s.type === 'string') {
-    const options = readOptions(s);
-    if (options) return { ...common, type: 'select', options, radio: widget === 'radio' };
+    const choices = readOptions(s);
+    if (choices) return { ...common, type: 'select', options: choices, radio: widget === 'radio' || undefined, buttons: widget === 'toggleButtons' || undefined };
     if (s.format === 'date') return { ...common, type: 'date' };
-    const lengths = {
-      minLength: typeof s.minLength === 'number' ? s.minLength : undefined,
-      maxLength: typeof s.maxLength === 'number' ? s.maxLength : undefined,
-      pattern: typeof s.pattern === 'string' ? s.pattern : undefined
-    };
-    if (widget === 'textarea') {
-      const rows = (ui?.['ui:options'] as Schema | undefined)?.rows;
-      return { ...common, ...lengths, type: 'longText', rows: typeof rows === 'number' ? rows : undefined };
-    }
+    if (s.format === 'date-time') return { ...common, type: 'dateTime' };
+    if (s.format === 'time') return { ...common, type: 'time' };
+    const lengths = { minLength: num(s.minLength), maxLength: num(s.maxLength), pattern: typeof s.pattern === 'string' ? s.pattern : undefined };
+    if (widget === 'textarea') return { ...common, ...lengths, type: 'longText', rows: num(options.rows) };
     if (widget === 'richText') return { ...common, type: 'richText' };
     if (widget && widget !== 'text') return null;
     return { ...common, ...lengths, type: 'text' };
   }
   if (s.type === 'array' && s.items && typeof s.items === 'object') {
     const items = s.items as Schema;
-    const options = readOptions(items);
-    if (options && items.type === 'string') {
-      return { ...common, defaultValue: undefined, type: 'multiselect', options, defaultValues: Array.isArray(s.default) ? (s.default as unknown[]).map(String) : undefined };
+    const choices = readOptions(items);
+    if (choices && items.type === 'string') {
+      return { ...common, defaultValue: undefined, type: 'multiselect', options: choices, defaultValues: Array.isArray(s.default) ? (s.default as unknown[]).map(String) : undefined };
     }
     if (items.type === 'object' && items.properties && typeof items.properties === 'object') {
+      const hints = options.columns as Record<string, { type?: string; lookup?: string }> | undefined;
       const columns: ColumnSpec[] = [];
-      for (const [name, c] of Object.entries(items.properties as Record<string, Schema>)) {
-        if (c.type !== 'string' && c.type !== 'number' && c.type !== 'integer') return null;
-        columns.push({ name, label: typeof c.title === 'string' ? c.title : name, type: c.type === 'string' ? 'text' : 'number' });
+      for (const [colName, c] of Object.entries(items.properties as Record<string, Schema>)) {
+        const column = readColumn(colName, c, hints);
+        if (!column) return null;
+        columns.push(column);
       }
-      return { ...common, defaultValue: undefined, type: 'table', columns };
+      const totals = Array.isArray(options.totals) ? (options.totals as string[]) : undefined;
+      return { ...common, defaultValue: undefined, type: field === 'repeating' ? 'group' : 'table', columns, totals, itemLabel: typeof options.itemLabel === 'string' ? options.itemLabel : undefined, minRows: num(s.minItems), maxRows: num(s.maxItems) };
     }
   }
   return null;

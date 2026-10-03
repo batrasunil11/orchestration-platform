@@ -186,3 +186,91 @@ describe('form builder model', () => {
     expect(fieldNameFrom('2nd approver')).toBe('f2ndApprover');
   });
 });
+
+
+describe('form builder model: richer controls', () => {
+  const field = (f: Omit<FieldSpec, 'id' | 'span' | 'required'> & Partial<Pick<FieldSpec, 'span' | 'required'>>): FieldSpec => ({ id: nextId('f'), span: 12, required: false, ...f });
+  const row = (...cells: FieldSpec[]) => ({ kind: 'row' as const, id: nextId('r'), cells });
+
+  it('round-trips amounts, percentages, dates with times, choice variants, autocompletes, calculations, typed tables and groups', () => {
+    const spec: FormSpec = {
+      key: 'rich',
+      title: 'Rich',
+      context: [],
+      blocks: [
+        row(field({ name: 'notional', label: 'Notional', type: 'amount', currency: '{{currency}}', decimals: 2, min: 0, span: 6 }), field({ name: 'haircut', label: 'Haircut', type: 'percent', decimals: 1, span: 6 })),
+        row(field({ name: 'valueDate', label: 'Value date', type: 'dateTime', span: 6 }), field({ name: 'cutoff', label: 'Cut-off', type: 'time', span: 6 })),
+        row(field({ name: 'side', label: 'Side', type: 'select', options: [{ value: 'BUY', label: 'Buy' }, { value: 'SELL', label: 'Sell' }], buttons: true, span: 4 }), field({ name: 'urgent', label: 'Urgent', type: 'boolean', switch: true, span: 4 }), field({ name: 'score', label: 'Score', type: 'number', slider: true, min: 0, max: 100, step: 5, span: 4 })),
+        row(field({ name: 'country', label: 'Country', type: 'autocomplete', source: 'lookup', lookup: 'countries', span: 6 }), field({ name: 'tags', label: 'Tags', type: 'autocomplete', source: 'options', options: [{ value: 'A', label: 'A' }, { value: 'B', label: 'B' }], multiple: true, freeSolo: true, span: 6 })),
+        row(field({ name: 'owner', label: 'Owner', type: 'autocomplete', source: 'variable', sourceVariable: 'owners', span: 6 }), field({ name: 'total', label: 'Total', type: 'calculated', expression: 'sum(allocations.amount)', resultType: 'number', format: 'amount', span: 6 })),
+        row(
+          field({
+            name: 'allocations',
+            label: 'Allocations',
+            type: 'table',
+            columns: [
+              { name: 'book', label: 'Book', type: 'choice', lookup: 'books' },
+              { name: 'side', label: 'Side', type: 'choice', options: [{ value: 'BUY', label: 'Buy' }, { value: 'SELL', label: 'Sell' }] },
+              { name: 'amount', label: 'Amount', type: 'amount' },
+              { name: 'settle', label: 'Settle', type: 'date' },
+              { name: 'confirmed', label: 'Confirmed', type: 'yesNo' }
+            ],
+            totals: ['amount'],
+            minRows: 1,
+            maxRows: 10
+          })
+        ),
+        row(field({ name: 'owners', label: 'Beneficial owners', type: 'group', columns: [{ name: 'name', label: 'Name', type: 'text' }, { name: 'share', label: 'Share', type: 'number' }], itemLabel: 'Beneficial owner' }))
+      ]
+    };
+    const def = toDefinition(spec);
+    const props = (def.schema as { properties: Record<string, Record<string, unknown>> }).properties;
+    const ui = def.uiSchema as Record<string, Record<string, unknown>>;
+    expect(props.notional).toEqual({ type: 'number', title: 'Notional', minimum: 0 });
+    expect(ui.notional).toEqual({ 'ui:widget': 'amount', 'ui:options': { currency: '{{currency}}', decimals: 2 } });
+    expect(ui.haircut['ui:widget']).toBe('percent');
+    expect(props.valueDate.format).toBe('date-time');
+    expect(props.cutoff.format).toBe('time');
+    expect(ui.side['ui:widget']).toBe('toggleButtons');
+    expect(ui.urgent['ui:widget']).toBe('switch');
+    expect(ui.score).toEqual({ 'ui:widget': 'range', 'ui:options': { step: 5 } });
+    expect(ui.country).toEqual({ 'ui:field': 'autocomplete', 'ui:options': { source: 'lookup', lookup: 'countries' } });
+    expect(props.tags).toMatchObject({ type: 'array', items: { type: 'string' } });
+    expect((props.tags.items as Record<string, unknown>).enum).toBeUndefined(); // free text: no enum
+    expect(ui.tags['ui:options']).toEqual({ source: 'options', multiple: true, freeSolo: true });
+    expect(ui.total).toEqual({ 'ui:widget': 'calculated', 'ui:readonly': true, 'ui:options': { expression: 'sum(allocations.amount)', format: 'amount' } });
+    expect(props.allocations).toMatchObject({ type: 'array', minItems: 1, maxItems: 10 });
+    const cols = (props.allocations.items as { properties: Record<string, Record<string, unknown>> }).properties;
+    expect(cols.book).toEqual({ type: 'string', title: 'Book' });
+    expect(cols.side.oneOf).toHaveLength(2);
+    expect(cols.amount.type).toBe('number');
+    expect(cols.settle.format).toBe('date');
+    expect(cols.confirmed.type).toBe('boolean');
+    expect(ui.allocations).toEqual({ 'ui:field': 'grid', 'ui:options': { columns: { book: { lookup: 'books' }, amount: { type: 'amount' } }, totals: ['amount'] } });
+    expect(ui.owners).toEqual({ 'ui:field': 'repeating', 'ui:options': { itemLabel: 'Beneficial owner' } });
+
+    const back = fromDefinition(def)!;
+    const fields = new Map(allFields(back.blocks).map((f) => [f.name, f]));
+    expect(fields.get('notional')).toMatchObject({ type: 'amount', currency: '{{currency}}', decimals: 2, min: 0 });
+    expect(fields.get('haircut')).toMatchObject({ type: 'percent', decimals: 1 });
+    expect(fields.get('valueDate')?.type).toBe('dateTime');
+    expect(fields.get('cutoff')?.type).toBe('time');
+    expect(fields.get('side')).toMatchObject({ type: 'select', buttons: true });
+    expect(fields.get('urgent')).toMatchObject({ type: 'boolean', switch: true });
+    expect(fields.get('score')).toMatchObject({ type: 'number', slider: true, step: 5, min: 0, max: 100 });
+    expect(fields.get('country')).toMatchObject({ type: 'autocomplete', source: 'lookup', lookup: 'countries' });
+    expect(fields.get('tags')).toMatchObject({ type: 'autocomplete', multiple: true, freeSolo: true });
+    expect(fields.get('owner')).toMatchObject({ type: 'autocomplete', source: 'variable', sourceVariable: 'owners' });
+    expect(fields.get('total')).toMatchObject({ type: 'calculated', expression: 'sum(allocations.amount)', resultType: 'number', format: 'amount' });
+    expect(fields.get('allocations')).toMatchObject({ type: 'table', totals: ['amount'], minRows: 1, maxRows: 10 });
+    expect(fields.get('allocations')?.columns).toEqual([
+      { name: 'book', label: 'Book', type: 'choice', lookup: 'books' },
+      { name: 'side', label: 'Side', type: 'choice', options: [{ value: 'BUY', label: 'Buy' }, { value: 'SELL', label: 'Sell' }] },
+      { name: 'amount', label: 'Amount', type: 'amount' },
+      { name: 'settle', label: 'Settle', type: 'date' },
+      { name: 'confirmed', label: 'Confirmed', type: 'yesNo' }
+    ]);
+    expect(fields.get('owners')).toMatchObject({ type: 'group', itemLabel: 'Beneficial owner' });
+    expect(toDefinition(back)).toEqual(def);
+  });
+});
