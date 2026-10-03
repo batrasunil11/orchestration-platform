@@ -1,0 +1,642 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Playbook: Credit limit request</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Serif:wght@500&family=IBM+Plex+Mono:wght@400&display=swap">
+<style>
+:root {
+  --ground: #f4f6f9; --surface: #ffffff; --paper: #ffffff;
+  --ink: #16202b; --body: #2c3847; --muted: #5f6c7b;
+  --accent: #005daa; --accent-ink: #004a88; --accent-soft: #e7f0fa;
+  --rule: #d9e0e8; --code-bg: #eef2f7; --code-ink: #1f2a37;
+  --toc-w: 264px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ground: #0f141a; --surface: #151b23; --paper: #f7f8fa;
+    --ink: #e9eef4; --body: #c9d1db; --muted: #8d99a8;
+    --accent: #6fb1ee; --accent-ink: #9cc8f3; --accent-soft: #1a2a3c;
+    --rule: #28323e; --code-bg: #1b232d; --code-ink: #dbe3ec;
+  }
+}
+:root[data-theme="dark"] {
+  --ground: #0f141a; --surface: #151b23; --paper: #f7f8fa;
+  --ink: #e9eef4; --body: #c9d1db; --muted: #8d99a8;
+  --accent: #6fb1ee; --accent-ink: #9cc8f3; --accent-soft: #1a2a3c;
+  --rule: #28323e; --code-bg: #1b232d; --code-ink: #dbe3ec;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--ground); color: var(--body); font: 16px/1.6 "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; }
+a { color: var(--accent-ink); text-decoration-color: color-mix(in srgb, var(--accent) 40%, transparent); }
+a:hover { text-decoration-color: var(--accent); }
+.masthead { background: var(--surface); border-bottom: 1px solid var(--rule); }
+.masthead-inner { max-width: 1240px; margin: 0 auto; padding: 40px 24px 28px; }
+.eyebrow { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent-ink); font-weight: 600; margin: 0 0 10px; }
+.masthead h1 { font: 500 2.1rem/1.15 "IBM Plex Serif", Georgia, serif; color: var(--ink); margin: 0 0 8px; text-wrap: balance; letter-spacing: -0.01em; }
+.subtitle { margin: 0; color: var(--muted); font-size: 1.05rem; max-width: 70ch; }
+.meta { margin: 14px 0 0; font-size: 13px; color: var(--muted); display: flex; gap: 18px; flex-wrap: wrap; }
+.layout { max-width: 1240px; margin: 0 auto; padding: 32px 24px 80px; display: grid; grid-template-columns: var(--toc-w) minmax(0, 1fr); gap: 40px; align-items: start; }
+.toc { position: sticky; top: calc(16px + env(safe-area-inset-top, 0px)); max-height: calc(100vh - 32px); overflow: auto; font-size: 13.5px; padding-right: 8px; }
+.toc-title { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; font-weight: 600; }
+.toc ol { list-style: none; margin: 0; padding: 0; }
+.toc li { margin: 0; }
+.toc a { display: block; padding: 4px 0 4px 10px; border-left: 2px solid var(--rule); color: var(--body); text-decoration: none; line-height: 1.35; }
+.toc a:hover { border-left-color: var(--accent); color: var(--accent-ink); }
+.toc li.h3 a { padding-left: 22px; color: var(--muted); font-size: 12.5px; }
+article { background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 8px 40px 40px; min-width: 0; }
+article > h1 { display: none; }
+article h2 { font: 500 1.55rem/1.25 "IBM Plex Serif", Georgia, serif; color: var(--ink); margin: 48px 0 14px; padding-top: 28px; border-top: 1px solid var(--rule); text-wrap: balance; }
+article h2:first-of-type { border-top: 0; padding-top: 0; margin-top: 24px; }
+article h3 { font: 600 1.1rem/1.3 "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; color: var(--ink); margin: 32px 0 8px; text-wrap: balance; }
+article p, article li { max-width: 74ch; }
+article p { margin: 0 0 14px; }
+article ul, article ol { padding-left: 24px; margin: 0 0 14px; }
+article li { margin: 4px 0; }
+article li > p { margin: 0 0 6px; }
+article hr { border: 0; height: 0; margin: 0; }
+article strong { color: var(--ink); font-weight: 600; }
+article code { font: 0.88em/1.5 "IBM Plex Mono", Consolas, monospace; background: var(--code-bg); color: var(--code-ink); padding: 1px 5px; border-radius: 4px; }
+article pre { background: var(--code-bg); color: var(--code-ink); border: 1px solid var(--rule); border-radius: 6px; padding: 14px 16px; overflow-x: auto; font: 13px/1.55 "IBM Plex Mono", Consolas, monospace; margin: 0 0 16px; }
+article pre code { background: none; padding: 0; font: inherit; }
+.table-scroll { overflow-x: auto; margin: 0 0 18px; border: 1px solid var(--rule); border-radius: 6px; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; vertical-align: top; padding: 8px 12px; border-bottom: 1px solid var(--rule); }
+th { background: var(--accent-soft); color: var(--ink); font-weight: 600; font-size: 12.5px; letter-spacing: .02em; }
+tr:last-child td { border-bottom: 0; }
+td code { white-space: nowrap; }
+td { font-variant-numeric: tabular-nums; }
+figure { margin: 8px 0 22px; }
+figure.diagram { background: var(--paper); border: 1px solid var(--rule); border-radius: 6px; padding: 12px; }
+.diagram-scroll { overflow-x: auto; }
+.diagram-scroll svg { display: block; width: 100%; min-width: 640px; height: auto; max-width: 100%; }
+figcaption { font-size: 12.5px; color: var(--muted); margin-top: 8px; text-align: center; }
+blockquote { margin: 0 0 14px; padding: 6px 16px; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 0 6px 6px 0; }
+.footer { max-width: 1240px; margin: 0 auto; padding: 0 24px 40px; font-size: 13px; color: var(--muted); }
+@media (max-width: 1000px) {
+  .layout { grid-template-columns: 1fr; gap: 24px; padding: 20px 16px 60px; }
+  .toc { position: static; max-height: none; background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 14px 16px; }
+  .toc li.h3 { display: none; }
+  article { padding: 4px 18px 24px; }
+  .masthead-inner { padding: 28px 16px 20px; }
+  .masthead h1 { font-size: 1.6rem; }
+}
+@media print {
+  body { background: #fff; }
+  .toc, .masthead .meta { display: none; }
+  .layout { display: block; padding: 0; }
+  article { border: 0; padding: 0; }
+  article h2 { break-before: page; }
+  article h2:first-of-type { break-before: auto; }
+  figure.diagram, .table-scroll, pre { break-inside: avoid; }
+}
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+</style>
+</head>
+<body>
+<header class="masthead"><div class="masthead-inner">
+  <p class="eyebrow">Orchestration Platform</p>
+  <h1>Playbook: Credit limit request</h1>
+  
+  <p class="meta"><span>Built 2026-10-03</span><span>Flowable 8 · bpmn.io · React MUI</span><span>All data synthetic</span></p>
+</div></header>
+<div class="layout">
+  <nav class="toc" aria-label="Contents"><p class="toc-title">Contents</p><ol><li class="h2"><a href="#s-title-playbook---credit-limit-request-with-raf-based-delegated-authority-subtitle-build-a-complete-credit-workflow-in-the-browser-phase-by-phase-and-run-it-end-to-end">title: Playbook - Credit limit request with RAF-based delegated authority
+subtitle: Build a complete credit workflow in the browser, phase by phase, and run it end to end</a></li>
+<li class="h2"><a href="#s-0-the-use-case-card">0. The use case card</a></li>
+<li class="h3"><a href="#s-variable-dictionary-what-the-case-carries">Variable dictionary (what the case carries)</a></li>
+<li class="h3"><a href="#s-naming-conventions">Naming conventions</a></li>
+<li class="h3"><a href="#s-before-you-start">Before you start</a></li>
+<li class="h2"><a href="#s-phase-1-request-approve-the-smallest-running-process">Phase 1 — Request → approve (the smallest running process)</a></li>
+<li class="h3"><a href="#s-11-the-start-form">1.1 The start form</a></li>
+<li class="h3"><a href="#s-12-the-approval-form">1.2 The approval form</a></li>
+<li class="h3"><a href="#s-13-the-process">1.3 The process</a></li>
+<li class="h3"><a href="#s-14-run-it">1.4 Run it</a></li>
+<li class="h2"><a href="#s-phase-2-rules-decide-the-route">Phase 2 — Rules decide the route</a></li>
+<li class="h3"><a href="#s-21-add-the-sector-to-the-start-form">2.1 Add the sector to the start form</a></li>
+<li class="h3"><a href="#s-22-rules-table-credit-risk-grade">2.2 Rules table: Credit risk grade</a></li>
+<li class="h3"><a href="#s-23-rules-table-risk-appetite-raf">2.3 Rules table: Risk appetite (RAF)</a></li>
+<li class="h3"><a href="#s-24-rules-table-credit-authority">2.4 Rules table: Credit authority</a></li>
+<li class="h3"><a href="#s-25-the-process-routes-by-the-rules">2.5 The process routes by the rules</a></li>
+<li class="h3"><a href="#s-26-run-the-routes">2.6 Run the routes</a></li>
+<li class="h2"><a href="#s-phase-3-enrich-from-systems">Phase 3 — Enrich from systems</a></li>
+<li class="h3"><a href="#s-31-derive-from-the-record-instead-of-typing">3.1 Derive from the record instead of typing</a></li>
+<li class="h3"><a href="#s-32-a-dependent-drop-down-settlement-account">3.2 A dependent drop-down (settlement account)</a></li>
+<li class="h3"><a href="#s-33-screen-the-counterparty-in-parallel">3.3 Screen the counterparty in parallel</a></li>
+<li class="h3"><a href="#s-34-show-the-results">3.4 Show the results</a></li>
+<li class="h2"><a href="#s-phase-4-analyst-assessment-and-four-eyes">Phase 4 — Analyst assessment and four-eyes</a></li>
+<li class="h3"><a href="#s-41-the-assessment-form">4.1 The assessment form</a></li>
+<li class="h3"><a href="#s-42-three-more-small-forms">4.2 Three more small forms</a></li>
+<li class="h3"><a href="#s-43-the-process-grows">4.3 The process grows</a></li>
+<li class="h3"><a href="#s-44-run-the-loop-and-the-four-eyes">4.4 Run the loop and the four-eyes</a></li>
+<li class="h2"><a href="#s-phase-5-ai-summary-and-booking">Phase 5 — AI summary and booking</a></li>
+<li class="h3"><a href="#s-51-the-agent-developer-step-20-minutes">5.1 The agent (developer step, 20 minutes)</a></li>
+<li class="h3"><a href="#s-52-process-summary-before-assessment-booking-after-approval">5.2 Process: summary before assessment, booking after approval</a></li>
+<li class="h3"><a href="#s-53-run-the-whole-flow-and-present-it">5.3 Run the whole flow and present it</a></li>
+<li class="h2"><a href="#s-phase-6-optional-reuse-periodic-review">Phase 6 (optional) — Reuse: periodic review</a></li>
+<li class="h2"><a href="#s-keeping-the-files-make-it-part-of-the-repository">Keeping the files (make it part of the repository)</a></li>
+<li class="h2"><a href="#s-how-to-reuse-this-playbook-as-a-template">How to reuse this playbook as a template</a></li></ol></nav>
+  <article><hr>
+<h2 id="s-title-playbook---credit-limit-request-with-raf-based-delegated-authority-subtitle-build-a-complete-credit-workflow-in-the-browser-phase-by-phase-and-run-it-end-to-end">title: Playbook - Credit limit request with RAF-based delegated authority
+subtitle: Build a complete credit workflow in the browser, phase by phase, and run it end to end</h2>
+<h1 id="s-playbook-credit-limit-request">Playbook: Credit limit request</h1>
+<p>This is a step-by-step build of one real credit-group workflow using only the browser: the <strong>Forms</strong>,
+<strong>Rules</strong>, <strong>Process</strong>, <strong>Data</strong> and <strong>Models</strong> tabs. Each phase ends with a process you can start, work
+from the inbox and watch in the case monitor. Later phases add concepts; nothing from an earlier phase is
+thrown away. When you have done it once, copy the structure of this file for the next use case (see
+<em>How to reuse this playbook</em> at the end, and <code>use-case-template.md</code> next to it).</p>
+<p>Conventions used below: <strong>Tab</strong> names are the tabs of the application; <em>Button</em> and <em>field labels</em> are
+in italics; values to type are in <code>code</code>. &quot;✔ You should see&quot; says what success looks like; &quot;If not&quot;
+says what to check. Technical names (process keys, form keys, variables) are fixed so the phases fit
+together: keep them exactly.</p>
+<hr>
+<h2 id="s-0-the-use-case-card">0. The use case card</h2>
+<div class="table-scroll"><table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td><strong>Goal</strong></td><td>A relationship manager requests a new or increased credit limit for a counterparty; the platform grades the risk, checks the request against the Risk Appetite Framework (RAF), routes it to the right approval level, enriches it from systems, lets a credit analyst assess it, applies four-eyes where needed, books the limit and informs the requester.</td></tr>
+<tr><td><strong>Trigger</strong></td><td>The relationship manager fills in the <em>Credit limit request</em> start form.</td></tr>
+<tr><td><strong>Actors and queues</strong></td><td>Relationship manager Dana (<code>RELATIONSHIP_MANAGER</code>), credit analyst Omar (<code>CREDIT_ANALYST</code>), credit director Chen (<code>DIRECTOR</code>), credit committee (<code>CREDIT_COMMITTEE</code>). Switch persona with the drop-down at the top right.</td></tr>
+<tr><td><strong>Outcomes</strong></td><td>Approved (limit booked), approved with conditions, declined, or sent back for more information.</td></tr>
+<tr><td><strong>Systems</strong></td><td>CRM (clients and accounts), compliance screening (sanctions, adverse media), limits system. All are mocks shipped with the engine; the data sources and connectors that call them exist already.</td></tr>
+<tr><td><strong>Rules</strong></td><td><em>Credit risk grade</em> (rating × sector), <em>Risk appetite</em> (RAF caps per sector and grade), <em>Credit authority</em> (amount × grade → approval level).</td></tr>
+<tr><td><strong>SLAs</strong></td><td>Analyst assessment due in 2 days (demo: 3 minutes), escalation to the director when overdue.</td></tr>
+<tr><td><strong>Process key</strong></td><td><code>creditLimitRequest</code></td></tr></tbody></table></div>
+<h3 id="s-variable-dictionary-what-the-case-carries">Variable dictionary (what the case carries)</h3>
+<p>Keep this table up to date as you build; the <strong>Variables</strong> panel in the form designer shows the same
+information computed from the models, so you can check your work against it.</p>
+<div class="table-scroll"><table><thead><tr><th>Variable</th><th>Type</th><th>Set by</th><th>Read by</th><th>Phase</th></tr></thead><tbody><tr><td><code>counterparty</code></td><td>record (value, label, segment, relationshipManager, country, sector, internalRating, currentExposure)</td><td>start form (CRM data source, whole record)</td><td>forms, rules</td><td>1</td></tr>
+<tr><td><code>facilityType</code></td><td>text: REVOLVER, TERM, GUARANTEE, TRADE_FINANCE</td><td>start form</td><td>forms</td><td>1</td></tr>
+<tr><td><code>requestedAmount</code></td><td>number</td><td>start form</td><td>rules, forms</td><td>1</td></tr>
+<tr><td><code>currency</code></td><td>text</td><td>start form</td><td>forms</td><td>1</td></tr>
+<tr><td><code>tenorMonths</code></td><td>number</td><td>start form</td><td>forms</td><td>1</td></tr>
+<tr><td><code>purpose</code></td><td>text</td><td>start form</td><td>forms</td><td>1</td></tr>
+<tr><td><code>internalRating</code></td><td>text: AAA … CCC</td><td>start form (Phase 1: chosen; Phase 3: from the CRM record)</td><td>rules</td><td>1</td></tr>
+<tr><td><code>sector</code></td><td>text</td><td>start form (Phase 2: chosen; Phase 3: from the CRM record)</td><td>rules</td><td>2</td></tr>
+<tr><td><code>creditDecision</code></td><td>text: APPROVE, APPROVE_WITH_CONDITIONS, REQUEST_INFO, DECLINE</td><td>approval task</td><td>process</td><td>1</td></tr>
+<tr><td><code>decisionComments</code></td><td>text</td><td>approval task</td><td>forms</td><td>1</td></tr>
+<tr><td><code>riskGrade</code></td><td>text: LOW, MEDIUM, HIGH, VERY_HIGH</td><td>rules table <em>Credit risk grade</em></td><td>rules, forms, routing</td><td>2</td></tr>
+<tr><td><code>withinAppetite</code>, <code>appetiteLimit</code></td><td>yes/no, number</td><td>rules table <em>Risk appetite</em></td><td>routing, forms</td><td>2</td></tr>
+<tr><td><code>approverLevel</code></td><td>text: CREDIT_ANALYST, DIRECTOR, CREDIT_COMMITTEE</td><td>rules table <em>Credit authority</em></td><td>task queue</td><td>2</td></tr>
+<tr><td><code>legalName</code>, <code>countryOfIncorporation</code>, <code>principalOwner</code></td><td>text</td><td>start form (calculated from the record)</td><td>connectors</td><td>3</td></tr>
+<tr><td><code>sanctionsHit</code>, <code>sanctionsMatches</code>, <code>adverseMediaScore</code>, <code>adverseMediaHeadlines</code></td><td>yes/no, list, number, list</td><td>connectors</td><td>forms, rules</td><td>3</td></tr>
+<tr><td><code>currentExposure</code>, <code>totalExposure</code></td><td>number</td><td>start form (calculated from the record)</td><td>rules, forms</td><td>3</td></tr>
+<tr><td><code>clientId</code></td><td>text</td><td>start form (calculated)</td><td>limits connector</td><td>3</td></tr>
+<tr><td><code>facilities</code>, <code>covenants</code>, <code>narrative</code>, <code>conditions</code></td><td>table, table, rich text, list</td><td>assessment form</td><td>senior form</td><td>4</td></tr>
+<tr><td><code>seniorDecision</code>, <code>seniorComments</code></td><td>text</td><td>four-eyes task</td><td>process</td><td>4</td></tr>
+<tr><td><code>aiSummary</code>, <code>aiConfidence</code></td><td>text, number</td><td>AI agent</td><td>forms</td><td>5</td></tr>
+<tr><td><code>expectedAnnualVolume</code>, <code>riskRating</code>, <code>limitId</code>, <code>approvedLimit</code></td><td>number, text, text, number</td><td>set case data step; limits connector</td><td>end form</td><td>5</td></tr></tbody></table></div>
+<h3 id="s-naming-conventions">Naming conventions</h3>
+<ul>
+<li>Process keys and variables: <code>camelCase</code> (<code>creditLimitRequest</code>, <code>requestedAmount</code>).</li>
+<li>Form keys: <code>kebab-case</code> with the process as prefix (<code>credit-limit-request</code>, <code>credit-limit-approval</code>).</li>
+<li>Rules table keys: <code>camelCase</code> (<code>creditRiskGrade</code>); their outputs are the variable names.</li>
+<li>Codes stored in the case: <code>UPPER_SNAKE</code> (<code>APPROVE_WITH_CONDITIONS</code>); labels are for people.</li>
+<li>Queues are the group names the personas carry (<code>CREDIT_ANALYST</code>, <code>DIRECTOR</code>, <code>CREDIT_COMMITTEE</code>).</li>
+</ul>
+<h3 id="s-before-you-start">Before you start</h3>
+<ol>
+<li>Start everything (<code>scripts/start-dev.ps1</code>), open <a href="http://localhost:5173">http://localhost:5173</a>.</li>
+<li><strong>Models</strong> → <em>Deploy all demo models</em> once, so the demo forms, tables and processes exist (the gallery
+forms are handy to peek at while you build).</li>
+<li><strong>Data</strong> → check that <em>CRM clients</em>, <em>Accounts of a client</em>, <em>Issuers</em> and <em>Relationship managers</em> are
+listed. Pick <em>CRM clients</em> → <em>Try it</em>: ten clients, each record carrying <code>sector</code>, <code>internalRating</code>
+and <code>currentExposure</code>. This is the master data the use case leans on.</li>
+</ol>
+<hr>
+<h2 id="s-phase-1-request-approve-the-smallest-running-process">Phase 1 — Request → approve (the smallest running process)</h2>
+<p><strong>You build</strong>: a start form, a task form with decision buttons, a process with one human task.
+<strong>Concepts</strong>: start form vs task form, how variables flow, queues, deploy, Start tab, inbox, case monitor.</p>
+<h3 id="s-11-the-start-form">1.1 The start form</h3>
+<ol>
+<li><strong>Forms</strong> → <em>New</em>. <em>Name</em> <code>Credit limit request</code>, <em>Key</em> <code>credit-limit-request</code> → <em>Create</em>.</li>
+<li>With nothing selected, the right pane shows the form&#39;s settings: <em>Starts a process</em> — leave it for
+now (the process does not exist yet; you come back in 1.3). <em>Opens as</em>: <em>Side panel</em>.</li>
+<li>Add the fields below. Click a control in the palette to add it at the end, or drag it next to another
+field to share a row (a vertical bar shows where it lands). Select a field to set its properties in
+the right pane; the <em>Field name</em> follows the label until you change it, so set the label first and
+then correct the name if needed.</li>
+</ol>
+<div class="table-scroll"><table><thead><tr><th>Control (palette)</th><th>Label</th><th>Field name</th><th>Settings (General / Rules / Validation)</th><th>Width</th></tr></thead><tbody><tr><td>Autocomplete</td><td><code>Counterparty</code></td><td><code>counterparty</code></td><td><em>Options come from</em>: <strong>A data source</strong> → <em>Data source</em>: <strong>CRM clients</strong>. Turn on <strong>Store the whole record</strong>. Rules: <em>Required</em> = Yes</td><td>half</td></tr>
+<tr><td>Choice</td><td><code>Facility type</code></td><td><code>facilityType</code></td><td><em>Options, one per line</em>: <code>REVOLVER | Revolving credit</code>, <code>TERM | Term loan</code>, <code>GUARANTEE | Guarantee</code>, <code>TRADE_FINANCE | Trade finance</code>. Rules: Required = Yes</td><td>half</td></tr>
+<tr><td>Amount</td><td><code>Requested amount</code></td><td><code>requestedAmount</code></td><td><em>Currency</em> <code>{{currency}}</code> (shows the currency chosen below). Validation: <em>Minimum</em> <code>1</code>. Rules: Required = Yes</td><td>one third</td></tr>
+<tr><td>Autocomplete</td><td><code>Currency</code></td><td><code>currency</code></td><td><em>Options come from</em>: A data source → <strong>Currencies</strong>. <em>Default value</em> <code>USD</code>. Rules: Required = Yes</td><td>one third</td></tr>
+<tr><td>Number</td><td><code>Tenor (months)</code></td><td><code>tenorMonths</code></td><td>Validation: Minimum <code>1</code>, Maximum <code>360</code></td><td>one third</td></tr>
+<tr><td>Choice</td><td><code>Internal rating</code></td><td><code>internalRating</code></td><td>Options: <code>AAA</code>, <code>AA</code>, <code>A</code>, <code>BBB</code>, <code>BB</code>, <code>B</code>, <code>CCC</code> (one per line, value = label). Rules: Required = Yes</td><td>half</td></tr>
+<tr><td>Long text</td><td><code>Purpose</code></td><td><code>purpose</code></td><td><em>Rows</em> 3. Help text: <code>What the facility is for and why now.</code></td><td>full</td></tr></tbody></table></div>
+<p>   Put <em>Requested amount</em>, <em>Currency</em> and <em>Tenor</em> on one row (drag the second and third onto the right
+   half of the first), <em>Counterparty</em> and <em>Facility type</em> on one row, <em>Internal rating</em> and <em>Purpose</em> on
+   their own rows.</p>
+<ol start="4">
+<li><em>Design</em> → <em>Test</em>. Type <code>alpen</code> in <em>Counterparty</em>: the CRM is searched and <em>Alpenbank AG</em> offered.
+Fill the rest and press <em>Submit (test)</em>: the box under the form shows the case data a submission would
+produce, with <code>counterparty</code> as a record (<code>value</code>, <code>label</code>, <code>country</code>, <code>sector</code>, <code>internalRating</code>, …).
+Back to <em>Design</em>.</li>
+<li><em>Save draft</em>, then <em>Publish</em>. ✔ <em>Published version 1</em>; the status chip says so.</li>
+</ol>
+<p><em>(screenshot: the start form in Test mode with the counterparty picked)</em></p>
+<blockquote>
+<p><strong>Why a start form?</strong> Its fields become the case&#39;s first variables. Every later form and rule reads
+them by name; the <em>Variables</em> panel of any later form will list them as &quot;Start form&quot;.</p>
+</blockquote>
+<h3 id="s-12-the-approval-form">1.2 The approval form</h3>
+<ol>
+<li><strong>Forms</strong> → <em>New</em>. <em>Name</em> <code>Credit limit approval</code>, <em>Key</em> <code>credit-limit-approval</code> → <em>Create</em>.</li>
+<li>Add:</li>
+</ol>
+<div class="table-scroll"><table><thead><tr><th>Control</th><th>Label</th><th>Field name</th><th>Settings</th><th>Width</th></tr></thead><tbody><tr><td>Case details</td><td><em>(title)</em> <code>Request</code></td><td>—</td><td><em>Variables shown</em>: <code>requestedAmount</code>, <code>currency</code>, <code>facilityType</code>, <code>tenorMonths</code>, <code>internalRating</code>, <code>purpose</code> (type each and press Enter)</td><td>full</td></tr>
+<tr><td>Read-only value</td><td><code>Counterparty</code></td><td>—</td><td><em>Variable</em> <code>counterparty.label</code></td><td>one third</td></tr>
+<tr><td>Read-only value</td><td><code>Country</code></td><td>—</td><td><em>Variable</em> <code>counterparty.country</code></td><td>one third</td></tr>
+<tr><td>Read-only value</td><td><code>Current exposure</code></td><td>—</td><td><em>Variable</em> <code>counterparty.currentExposure</code>, <em>Format</em> Amount</td><td>one third</td></tr>
+<tr><td>Long text</td><td><code>Comments</code></td><td><code>decisionComments</code></td><td>Rows 3. Rules: <em>Required</em> → <em>When a condition holds…</em> → <code>creditDecision</code> <em>is one of</em> <code>REQUEST_INFO, DECLINE</code></td><td>full</td></tr>
+<tr><td>Decision buttons</td><td><code>Decision</code></td><td><code>creditDecision</code></td><td>Options: <code>APPROVE | Approve | success</code>, <code>APPROVE_WITH_CONDITIONS | Approve with conditions</code>, <code>REQUEST_INFO | Request more information | warning</code>, <code>DECLINE | Decline | error</code></td><td>full</td></tr></tbody></table></div>
+<ol start="3">
+<li>Press <strong>Variables</strong> in the canvas toolbar; the panel opens under the canvas. It says <em>No process uses this form yet</em>
+and lets you browse a process; after 1.3 it will say <em>Approve request · Credit limit request</em> and
+mark every start-form variable as existing at this step. Close it.</li>
+<li><em>Test</em>: the sample values stand in for the case; press <em>Decline</em> without a comment → the comment is
+required and the form does not submit; add a comment → the values appear. <em>Design</em>, <em>Publish</em>.</li>
+</ol>
+<h3 id="s-13-the-process">1.3 The process</h3>
+<ol>
+<li><strong>Process</strong> → <em>New</em>. <em>Name</em> <code>Credit limit request</code>, <em>Key</em> <code>creditLimitRequest</code>, template <strong>One human
+task</strong> → <em>Create</em>. ✔ Start → <em>Review the request</em> → end.</li>
+<li>Click the <strong>start event</strong> (the circle). In the right pane: <em>Start form</em> → <strong>Credit limit request</strong>.
+(Its &quot;Who may start it&quot; can stay empty.)</li>
+<li>Click the <strong>human task</strong>. <em>Name</em> → <code>Approve request</code> (double-click the box or use the panel).
+<em>Form</em> → <strong>Credit limit approval</strong>. <em>Queue (group)</em> → <code>DIRECTOR</code>. <em>Due in</em> → <code>2</code> days. <em>Priority</em> <code>50</code>.</li>
+<li>Press <em>Check</em>. ✔ <em>No problems found. Ready to deploy.</em> (If it lists &quot;choose the form&quot; or &quot;choose the
+queue&quot;, you missed a setting; click the problem to jump to the step.)</li>
+<li><em>Deploy</em>. ✔ <em>Deployed version 1</em>.</li>
+<li>Go back to <strong>Forms</strong>, pick <em>Credit limit request</em>, set <em>Starts a process</em> → <strong>Credit limit request</strong>,
+<em>Publish</em> (version 2). This tells the designer and the Start tab which process the form belongs to.</li>
+</ol>
+<p><em>(screenshot: the process with the start event selected and the start form chosen)</em></p>
+<h3 id="s-14-run-it">1.4 Run it</h3>
+<ol>
+<li><strong>Start</strong> → tab <em>Credit limit request</em>. Pick <em>Alpenbank AG</em>, <code>REVOLVER</code>, <code>5,000,000</code>, <code>USD</code>, <code>24</code>,
+rating <code>A</code>, a purpose → <em>Submit</em>. ✔ &quot;Started credit limit request (case …). Check the inbox or the dashboard.&quot;</li>
+<li>Persona drop-down (top right) → <strong>Chen · Credit director</strong>. <strong>Inbox</strong> → <em>Approve request</em> is there,
+due in 2 days. Open it: the request details and counterparty are read-only, the decision buttons at
+the bottom. Press <em>Approve</em>. ✔ The task disappears; the case is complete.</li>
+<li><strong>Dashboard</strong> → the cases table: filter <em>Completed</em>, open the case → <em>Overview</em> shows the diagram with
+the path taken and the timeline; <em>Data</em> lists every variable, including the whole <code>counterparty</code>
+record and <code>creditDecision = APPROVE</code>.</li>
+</ol>
+<p>✔ <strong>Phase 1 exit</strong>: a request can be started, approved from the inbox and found in the case monitor with
+its data. Export what you built (optional, see <em>Keeping the files</em>): <strong>Process</strong> → <em>File</em> → <em>Export as
+file</em>; <strong>Forms</strong> → <em>File</em> → <em>Export as file</em> for both forms.</p>
+<p><strong>If not</strong></p>
+<ul>
+<li>The Start tab says &quot;No process can be started yet&quot;: the deployed process has no start form, or the
+form is not published — redo 1.3 step 2 and 1.1 step 5.</li>
+<li>The task is not in Chen&#39;s inbox: the queue on the task is not <code>DIRECTOR</code>; redeploy; already-running
+cases keep their old version, start a new one.</li>
+<li>The decision buttons do nothing: a required field is empty (the comment rule) — the message appears
+under the field.</li>
+</ul>
+<hr>
+<h2 id="s-phase-2-rules-decide-the-route">Phase 2 — Rules decide the route</h2>
+<p><strong>You build</strong>: three rules tables; the process runs them and routes by their outputs; the queue comes
+from a variable.
+<strong>Concepts</strong>: FEEL in cells, rules tasks, path conditions, <code>${variable}</code> queues, the variable catalogue.</p>
+<h3 id="s-21-add-the-sector-to-the-start-form">2.1 Add the sector to the start form</h3>
+<p><strong>Forms</strong> → <em>Credit limit request</em> → add a <em>Choice</em> <code>Sector</code> (<code>sector</code>) next to <em>Internal rating</em>, options
+one per line: <code>FINANCIALS | Financials</code>, <code>ENERGY | Energy</code>, <code>SHIPPING | Shipping</code>,
+<code>INFRASTRUCTURE | Infrastructure</code>, <code>RETAIL | Retail</code>, <code>REAL_ESTATE | Real estate</code>; Rules → Required = Yes.
+<em>Publish</em>.</p>
+<h3 id="s-22-rules-table-credit-risk-grade">2.2 Rules table: Credit risk grade</h3>
+<ol>
+<li><strong>Rules</strong> → <em>New</em>. <em>Name</em> <code>Credit risk grade</code>, <em>Key</em> <code>creditRiskGrade</code> → <em>Create</em>. A table with one
+input and one output opens; the hit policy in the top-left corner is <strong>F</strong> (first matching row wins).</li>
+<li>Click the <em>Input 1</em> header: <em>Input label</em> <code>Internal rating</code>, <em>Input expression</em> <code>internalRating</code>,
+<em>Type</em> string. Hover the header and press <strong>+</strong> to add a second input: label <code>Sector</code>, expression
+<code>sector</code>, string.</li>
+<li>Click the <em>Output 1</em> header: <em>Output name</em> <code>riskGrade</code>, <em>Output label</em> <code>Risk grade</code>, string.</li>
+<li>Add rows with <strong>+</strong> at the bottom (double-click a cell to edit; <code>-</code> or empty means &quot;any&quot;):</li>
+</ol>
+<div class="table-scroll"><table><thead><tr><th>Internal rating</th><th>Sector</th><th>→ riskGrade</th></tr></thead><tbody><tr><td><code>&quot;AAA&quot;,&quot;AA&quot;,&quot;A&quot;</code></td><td><code>-</code></td><td><code>&quot;LOW&quot;</code></td></tr>
+<tr><td><code>&quot;BBB&quot;</code></td><td><code>&quot;SHIPPING&quot;,&quot;REAL_ESTATE&quot;</code></td><td><code>&quot;HIGH&quot;</code></td></tr>
+<tr><td><code>&quot;BBB&quot;</code></td><td><code>-</code></td><td><code>&quot;MEDIUM&quot;</code></td></tr>
+<tr><td><code>&quot;BB&quot;</code></td><td><code>-</code></td><td><code>&quot;HIGH&quot;</code></td></tr>
+<tr><td><code>&quot;B&quot;,&quot;CCC&quot;</code></td><td><code>-</code></td><td><code>&quot;VERY_HIGH&quot;</code></td></tr></tbody></table></div>
+<ol start="5">
+<li><em>Deploy</em>. ✔ <em>Deployed version 1</em>. (The platform translates the FEEL cells for the engine and tells
+you how many it translated.)</li>
+</ol>
+<h3 id="s-23-rules-table-risk-appetite-raf">2.3 Rules table: Risk appetite (RAF)</h3>
+<p>Same steps. <em>Name</em> <code>Risk appetite</code>, <em>Key</em> <code>riskAppetite</code>. Inputs: <code>Sector</code> (<code>sector</code>, string),
+<code>Risk grade</code> (<code>riskGrade</code>, string), <code>Requested amount</code> (<code>requestedAmount</code>, number). Outputs:
+<code>withinAppetite</code> (boolean), <code>appetiteLimit</code> (number).</p>
+<div class="table-scroll"><table><thead><tr><th>Sector</th><th>Risk grade</th><th>Requested amount</th><th>→ withinAppetite</th><th>→ appetiteLimit</th></tr></thead><tbody><tr><td><code>-</code></td><td><code>&quot;VERY_HIGH&quot;</code></td><td><code>-</code></td><td><code>false</code></td><td><code>0</code></td></tr>
+<tr><td><code>&quot;SHIPPING&quot;,&quot;REAL_ESTATE&quot;</code></td><td><code>&quot;HIGH&quot;</code></td><td><code>&lt;= 10000000</code></td><td><code>true</code></td><td><code>10000000</code></td></tr>
+<tr><td><code>&quot;SHIPPING&quot;,&quot;REAL_ESTATE&quot;</code></td><td><code>&quot;HIGH&quot;</code></td><td><code>&gt; 10000000</code></td><td><code>false</code></td><td><code>10000000</code></td></tr>
+<tr><td><code>-</code></td><td><code>&quot;HIGH&quot;</code></td><td><code>&lt;= 25000000</code></td><td><code>true</code></td><td><code>25000000</code></td></tr>
+<tr><td><code>-</code></td><td><code>&quot;HIGH&quot;</code></td><td><code>&gt; 25000000</code></td><td><code>false</code></td><td><code>25000000</code></td></tr>
+<tr><td><code>-</code></td><td><code>&quot;MEDIUM&quot;</code></td><td><code>&lt;= 75000000</code></td><td><code>true</code></td><td><code>75000000</code></td></tr>
+<tr><td><code>-</code></td><td><code>&quot;MEDIUM&quot;</code></td><td><code>&gt; 75000000</code></td><td><code>false</code></td><td><code>75000000</code></td></tr>
+<tr><td><code>-</code></td><td><code>&quot;LOW&quot;</code></td><td><code>&lt;= 200000000</code></td><td><code>true</code></td><td><code>200000000</code></td></tr>
+<tr><td><code>-</code></td><td><code>-</code></td><td><code>-</code></td><td><code>false</code></td><td><code>200000000</code></td></tr></tbody></table></div>
+<p><em>Deploy</em>.</p>
+<h3 id="s-24-rules-table-credit-authority">2.4 Rules table: Credit authority</h3>
+<p><em>Name</em> <code>Credit authority</code>, <em>Key</em> <code>creditAuthority</code>. Inputs: <code>Requested amount</code> (<code>requestedAmount</code>,
+number), <code>Risk grade</code> (<code>riskGrade</code>, string). Output: <code>approverLevel</code> (string). The outputs are the
+queue names, so the task can use the output directly.</p>
+<div class="table-scroll"><table><thead><tr><th>Requested amount</th><th>Risk grade</th><th>→ approverLevel</th></tr></thead><tbody><tr><td><code>&gt;= 50000000</code></td><td><code>-</code></td><td><code>&quot;CREDIT_COMMITTEE&quot;</code></td></tr>
+<tr><td><code>-</code></td><td><code>&quot;VERY_HIGH&quot;</code></td><td><code>&quot;CREDIT_COMMITTEE&quot;</code></td></tr>
+<tr><td><code>[10000000..50000000)</code></td><td><code>-</code></td><td><code>&quot;DIRECTOR&quot;</code></td></tr>
+<tr><td><code>&lt; 10000000</code></td><td><code>&quot;HIGH&quot;</code></td><td><code>&quot;DIRECTOR&quot;</code></td></tr>
+<tr><td><code>&lt; 10000000</code></td><td><code>&quot;LOW&quot;,&quot;MEDIUM&quot;</code></td><td><code>&quot;CREDIT_ANALYST&quot;</code></td></tr></tbody></table></div>
+<p><em>Deploy</em>.</p>
+<blockquote>
+<p><strong>Tests</strong>: the demo tables carry saved test cases (<em>Run tests</em>). Tables created in the browser do not
+have a test editor yet; the test file (<code>usecases/&lt;case&gt;/tests/&lt;table&gt;.tests.json</code>, see the demo files
+for the shape) is added when you export the use case to the repository (<em>Keeping the files</em>). Until
+then, Phase 2.6 is the test.</p>
+</blockquote>
+<h3 id="s-25-the-process-routes-by-the-rules">2.5 The process routes by the rules</h3>
+<ol>
+<li><strong>Process</strong> → <em>Credit limit request</em>. Drag the <strong>Rules task</strong> from the palette (hover the palette icons:
+<em>Rules task: run a rules table</em>) onto the flow between the start and <em>Approve request</em> — drop it on the
+arrow and bpmn-js splices it in. Name it <code>Grade the risk</code>. Panel: <em>What this step does</em> is already
+<em>Rules task</em>; <em>Rules table</em> → <strong>Credit risk grade</strong>. The panel shows <em>Reads</em> <code>internalRating</code>,
+<code>sector</code> and <em>Writes</em> <code>riskGrade</code>.</li>
+<li>Add two more rules tasks after it in the same way: <code>Check risk appetite</code> → table <strong>Risk appetite</strong>;
+<code>Decide approval level</code> → table <strong>Credit authority</strong>.</li>
+<li>Replace the single approval with a decision: drag a <strong>gateway</strong> (diamond) from the palette after
+<em>Decide approval level</em>; two paths out of it:<ul>
+<li>to <em>Approve request</em> (keep the task): click the arrow → in the panel build the condition as
+<em>Case data field</em> <code>withinAppetite</code>, <em>Operator</em> <code>is yes</code>. Name the arrow <code>Within appetite</code>.</li>
+<li>to a new <strong>Human task</strong> <code>Committee review (appetite breach)</code>: <em>Form</em> → <strong>Credit limit approval</strong>,
+<em>Queue</em> <code>CREDIT_COMMITTEE</code>, <em>Due in</em> <code>5</code> days, <em>Priority</em> <code>80</code>. Turn on <em>Otherwise path</em> on this
+arrow and name it <code>Appetite breached</code>. Draw an arrow from the committee task to the end event.</li>
+</ul>
+</li>
+<li>Click <em>Approve request</em> → <em>Queue (group)</em>: type <code>${approverLevel}</code> (the drop-down accepts text).
+The rules table decides the queue.</li>
+<li><em>Check</em> → ✔ no problems; <em>Deploy</em> (version 2).</li>
+</ol>
+<p><em>(screenshot: the process with three rules tasks, the gateway and two human tasks)</em></p>
+<h3 id="s-26-run-the-routes">2.6 Run the routes</h3>
+<p>Start three cases and watch where they go (<strong>Dashboard</strong> → the case → <em>Data</em> shows <code>riskGrade</code>,
+<code>withinAppetite</code>, <code>appetiteLimit</code>, <code>approverLevel</code>):</p>
+<div class="table-scroll"><table><thead><tr><th>Counterparty</th><th>Amount</th><th>Rating</th><th>Sector</th><th>Expect</th></tr></thead><tbody><tr><td>Thames Asset Management</td><td>3,000,000</td><td>AA</td><td>FINANCIALS</td><td>grade LOW, within appetite, queue <strong>CREDIT_ANALYST</strong> → Omar&#39;s inbox</td></tr>
+<tr><td>Boreal Energy Holdings</td><td>20,000,000</td><td>BBB</td><td>ENERGY</td><td>MEDIUM, within appetite, <strong>DIRECTOR</strong> → Chen</td></tr>
+<tr><td>Delta Shipping Lines</td><td>15,000,000</td><td>BB</td><td>SHIPPING</td><td>HIGH, appetite cap 10,000,000 breached → <em>Committee review</em>, <strong>CREDIT_COMMITTEE</strong></td></tr></tbody></table></div>
+<p>Open the approval form for one of them: <strong>Forms</strong> → <em>Credit limit approval</em> → <em>Variables</em>: the panel now
+shows <code>riskGrade</code>, <code>withinAppetite</code>, <code>appetiteLimit</code>, <code>approverLevel</code> as <em>Rules table</em> outputs that exist
+at this step. Add three <em>Read-only value</em> blocks for <code>riskGrade</code>, <code>appetiteLimit</code> (Amount) and
+<code>withinAppetite</code> (Yes / No) and a <em>Note</em>: text <code>This request breaches the risk appetite cap of {{appetiteLimit}}.</code>, kind <em>Error</em>, Rules → <em>Visible</em> → when <code>withinAppetite</code> <em>is no</em>. <em>Publish</em>. Open
+the committee task in the inbox: the note shows; open Omar&#39;s task: it does not.</p>
+<p>✔ <strong>Phase 2 exit</strong>: the three tables decide grade, appetite and approver; the queue follows the table;
+the breach goes to the committee; the approval form explains why.</p>
+<p><strong>If not</strong></p>
+<ul>
+<li><em>Deploy</em> refuses a table: a cell the translator cannot read — strings need quotes (<code>&quot;HIGH&quot;</code>), lists are
+comma-separated, ranges <code>[a..b)</code>, comparisons <code>&gt;= 1000</code>.</li>
+<li>The case stops at a rules task with an error in the timeline: the table reads a variable the case does
+not have (check spelling against the variable dictionary) or the table is not deployed.</li>
+<li>No path matches at the gateway: every decision needs an <em>Otherwise path</em>.</li>
+</ul>
+<hr>
+<h2 id="s-phase-3-enrich-from-systems">Phase 3 — Enrich from systems</h2>
+<p><strong>You build</strong>: fields derived from the CRM record; connectors that screen the counterparty in parallel,
+with a fallback when a system is down; the approval form shows the results.
+<strong>Concepts</strong>: calculated fields, connectors, parallel gateway, error boundary, read-only displays,
+dependent drop-downs.</p>
+<h3 id="s-31-derive-from-the-record-instead-of-typing">3.1 Derive from the record instead of typing</h3>
+<p><strong>Forms</strong> → <em>Credit limit request</em>:</p>
+<ol>
+<li>Delete the <em>Internal rating</em> and <em>Sector</em> choices (select, Delete).</li>
+<li>Add <strong>Calculated</strong> fields (Rich group), <em>Result</em> text unless said otherwise, placed in one row:</li>
+</ol>
+<div class="table-scroll"><table><thead><tr><th>Label</th><th>Field name</th><th>Expression</th><th>Format</th></tr></thead><tbody><tr><td><code>Internal rating</code></td><td><code>internalRating</code></td><td><code>counterparty.internalRating</code></td><td>As is</td></tr>
+<tr><td><code>Sector</code></td><td><code>sector</code></td><td><code>counterparty.sector</code></td><td>As is</td></tr>
+<tr><td><code>Current exposure</code></td><td><code>currentExposure</code></td><td><code>counterparty.currentExposure</code> (Result <em>Number</em>)</td><td>Amount</td></tr>
+<tr><td><code>Total exposure after this request</code></td><td><code>totalExposure</code></td><td><code>currentExposure + requestedAmount</code> (Result Number)</td><td>Amount</td></tr></tbody></table></div>
+<p>   and, for the connectors of 3.3 and the limits booking of Phase 5, three more (they can sit in a
+   collapsed <em>Section</em> called <code>Derived data</code>):</p>
+<div class="table-scroll"><table><thead><tr><th>Label</th><th>Field name</th><th>Expression</th></tr></thead><tbody><tr><td><code>Legal name</code></td><td><code>legalName</code></td><td><code>counterparty.label</code></td></tr>
+<tr><td><code>Country of incorporation</code></td><td><code>countryOfIncorporation</code></td><td><code>counterparty.country</code></td></tr>
+<tr><td><code>Client id</code></td><td><code>clientId</code></td><td><code>counterparty.value</code></td></tr></tbody></table></div>
+<ol start="3">
+<li>Add a <strong>Note</strong>, kind <em>Warning</em>, text <code>This more than doubles the exposure on {{counterparty.label}}.</code>,
+Rules → <em>Visible</em> → when a condition holds → FEEL <code>requestedAmount &gt; currentExposure * 2</code>. (The RAF
+cap itself is checked by the rules table after the form is submitted; the note is an early hint.)</li>
+<li><em>Test</em>: pick a counterparty — the derived fields fill themselves; change the amount — the total
+follows. <em>Publish</em>.</li>
+<li><strong>Rules</strong> → <em>Risk appetite</em>: change the third input from <code>requestedAmount</code> to <code>totalExposure</code>
+(label <code>Total exposure</code>). <em>Deploy</em>. The RAF cap now applies to the whole exposure, which is what a
+framework means.</li>
+</ol>
+<h3 id="s-32-a-dependent-drop-down-settlement-account">3.2 A dependent drop-down (settlement account)</h3>
+<p>Still in the start form, add a <strong>Choice</strong> <code>Disbursement account</code> (<code>disbursementAccount</code>): <em>Options come
+from</em> → A data source → <strong>Accounts of a client</strong>. The panel says the source <em>needs clientId</em>: set
+<em>clientId comes from</em> → <code>counterparty.value</code>. <em>Test</em>: the account list fills only after a counterparty
+is chosen, and only with that client&#39;s accounts. <em>Publish</em>.</p>
+<blockquote>
+<p><strong>Where do options come from?</strong> Three places: a list typed in the designer; a <em>case variable</em> holding
+the list (something a connector put in the case, per case); or a <em>data source</em> (<strong>Data</strong> tab: master
+data from any API or a static list, shared by all forms). A data source whose URL has a parameter is a
+dependent list. See guide section 3.10 for defining a source from your own API and trying it.</p>
+</blockquote>
+<h3 id="s-33-screen-the-counterparty-in-parallel">3.3 Screen the counterparty in parallel</h3>
+<p><strong>Process</strong> → <em>Credit limit request</em>:</p>
+<ol>
+<li>Between the start event and <em>Grade the risk</em>, insert a <strong>parallel gateway</strong> (drag a gateway, click
+it, wrench → <em>Parallel Gateway</em>). From it, two <strong>Connector</strong> steps side by side:<ul>
+<li><code>Sanctions screening</code> → <em>Connector</em> <strong>Sanctions screening</strong> (the panel shows <em>Reads</em> <code>legalName</code>,
+<code>countryOfIncorporation</code>, <code>principalOwner</code>, <em>Writes</em> <code>sanctionsHit</code>, <code>sanctionsMatches</code>; the form
+now provides the first two — <code>principalOwner</code> may be empty).</li>
+<li><code>Adverse media search</code> → <em>Connector</em> <strong>Adverse media search</strong> (<em>Reads</em> <code>legalName</code>, <em>Writes</em>
+<code>adverseMediaScore</code>, <code>adverseMediaHeadlines</code>).
+Join them with a second parallel gateway that leads to <em>Grade the risk</em>.</li>
+</ul>
+</li>
+<li>A fallback for a system that is down: drag the <strong>boundary event</strong> (circle) from the palette onto the
+border of <em>Adverse media search</em>, wrench → <em>Error Boundary Event</em>; the panel&#39;s <em>Error code</em> can stay
+empty (any error). From it, a <strong>Set case data</strong> step (a service task with <em>What this step does</em> →
+<em>Set case data</em>): <em>Set case data field</em> <code>adverseMediaScore</code>, <em>To value</em> <code>0</code>; then join the second
+gateway. The case continues when the search fails.</li>
+<li><em>Check</em>, <em>Deploy</em> (version 3).</li>
+</ol>
+<h3 id="s-34-show-the-results">3.4 Show the results</h3>
+<p><strong>Forms</strong> → <em>Credit limit approval</em>: a <strong>Section</strong> <code>Screening</code> with <em>Read-only value</em> blocks
+<code>sanctionsHit</code> (Yes / No), <code>sanctionsMatches</code> (Structured), <code>adverseMediaScore</code>, <code>adverseMediaHeadlines</code>
+(Structured), a <strong>Note</strong> kind <em>Error</em>, visible when <code>sanctionsHit = true</code>, text <code>Sanctions screening returned a hit: see the matches before deciding.</code> <em>Publish</em>.</p>
+<p>Run a case for <strong>Alpenbank AG</strong>. Open the approval task: the screening section is filled (<code>sanctionsHit</code>
+No, an adverse media score) and the case&#39;s timeline shows both connectors ran in parallel. All CRM
+clients are clean; the mock returns a hit for a legal name containing &quot;Sanction&quot; or &quot;Embargo&quot; or a
+country IR, KP, SY or CU, which is what the note is for.</p>
+<p>✔ <strong>Phase 3 exit</strong>: the request derives rating, sector and exposure from the CRM record; the RAF cap
+applies to total exposure; screening runs in parallel with a fallback; the approver sees the results.</p>
+<hr>
+<h2 id="s-phase-4-analyst-assessment-and-four-eyes">Phase 4 — Analyst assessment and four-eyes</h2>
+<p><strong>You build</strong>: a credit memo form with rich controls; a request-more-information loop back to the
+relationship manager; a senior four-eyes step for director-level and above; due dates with escalation.
+<strong>Concepts</strong>: tabs and sections, tables with totals, repeating groups, rich text, rules on fields,
+loops, timers.</p>
+<h3 id="s-41-the-assessment-form">4.1 The assessment form</h3>
+<p><strong>Forms</strong> → <em>New</em> <code>Credit assessment</code> (<code>credit-limit-assessment</code>), <em>Opens as</em> <strong>Full page</strong>. Layout:
+a <em>Case details</em> block (<code>requestedAmount</code>, <code>currency</code>, <code>facilityType</code>, <code>tenorMonths</code>, <code>riskGrade</code>,
+<code>approverLevel</code>), then <strong>Tabs</strong>:</p>
+<ul>
+<li><strong>Request</strong>: read-only values for <code>counterparty.label</code>, <code>counterparty.country</code>, <code>sector</code>,
+<code>internalRating</code>, <code>currentExposure</code> (Amount), <code>totalExposure</code> (Amount), <code>appetiteLimit</code> (Amount),
+<code>purpose</code>; the screening section from 3.4 (copy the same blocks).</li>
+<li><strong>Facilities</strong>: a <strong>Table</strong> <code>Facilities</code> (<code>facilities</code>), columns
+<code>facility | Facility</code>, <code>type | Type | choice | REVOLVER=Revolving; TERM=Term loan; GUARANTEE=Guarantee</code>,
+<code>limit | Limit | amount</code>, <code>maturity | Maturity | date</code>, <code>secured | Secured | yesNo</code>; <em>Totals under the
+table</em> <code>limit</code>; Validation <em>Min rows</em> 1. A <strong>Calculated</strong> <code>Total limit requested</code> (<code>totalLimit</code>,
+<code>sum(facilities.limit)</code>, Number, Amount). A <strong>Note</strong> kind <em>Warning</em> visible when
+<code>totalLimit != requestedAmount</code>: <code>The facilities add up to {{totalLimit}}, the request says {{requestedAmount}}.</code></li>
+<li><strong>Covenants</strong>: a <strong>Table</strong> <code>Covenants</code> (<code>covenants</code>): <code>covenant | Covenant</code>, <code>threshold | Threshold</code>,
+<code>frequency | Frequency | choice | QUARTERLY=Quarterly; SEMI_ANNUAL=Semi-annual; ANNUAL=Annual</code>,
+<code>tested | Tested | yesNo</code>. A <strong>Yes / no</strong> switch <code>Covenants currently met</code> (<code>covenantsOk</code>) and a
+<em>Long text</em> <code>Breach and remedy</code> (<code>covenantBreach</code>) visible and required when <code>covenantsOk = false</code>.</li>
+<li><strong>Assessment</strong>: <strong>Rich text</strong> <code>Credit narrative</code> (<code>narrative</code>, Required = Yes, rows 8); a <strong>Number</strong>
+slider <code>Risk score</code> (<code>riskScore</code>, 0–100, step 5); a <strong>Repeating group</strong> <code>Conditions precedent</code>
+(<code>conditions</code>, item <code>Condition</code>): <code>condition | Condition</code>, <code>dueBy | Due by | date</code>,
+<code>owner | Owner | choice | RM=Relationship manager; CLIENT=Client; LEGAL=Legal</code>.</li>
+<li><strong>Decision</strong>: a <strong>Note</strong> kind <em>Information</em>: <code>Fill in the conditions precedent on the Assessment tab before choosing &quot;Recommend with conditions&quot;; the buttons submit at once.</code>; <em>Long text</em> <code>Comments</code>
+(<code>decisionComments</code>, Rules → Required when <code>creditDecision</code> <em>is one of</em> <code>REQUEST_INFO, DECLINE</code>);
+<strong>Decision buttons</strong> <code>Decision</code> (<code>creditDecision</code>): <code>APPROVE \| Recommend approval \| success</code>,
+<code>APPROVE_WITH_CONDITIONS \| Recommend with conditions</code>, <code>REQUEST_INFO \| Request more information \| warning</code>, <code>DECLINE \| Recommend decline \| error</code>.</li>
+</ul>
+<p><em>Test</em> it, <em>Publish</em>.</p>
+<h3 id="s-42-three-more-small-forms">4.2 Three more small forms</h3>
+<ul>
+<li><code>More information</code> (<code>credit-limit-more-info</code>): a <em>Case details</em> block (<code>requestedAmount</code>,
+<code>counterparty.label</code>), a <em>Read-only value</em> <code>decisionComments</code> labelled <em>What the analyst asked for</em>,
+<em>Long text</em> <code>Additional information</code> (<code>additionalInformation</code>, Required = Yes), <em>Decision buttons</em>
+<code>Send</code> (<code>moreInfoSent</code>) with one option <code>RESUBMIT \| Resubmit the request</code>. <em>Publish</em>.</li>
+<li><code>Senior approval (four-eyes)</code> (<code>credit-limit-senior</code>): a <em>Case details</em> block (<code>requestedAmount</code>,
+<code>riskGrade</code>, <code>totalExposure</code>, <code>creditDecision</code>, <code>decisionComments</code>); the analyst&#39;s work shown without
+being editable — add the <strong>same fields with the same names</strong> and set Rules → <em>Read-only</em> = Always on
+each: <em>Rich text</em> <code>narrative</code>, <em>Table</em> <code>facilities</code> (same columns as 4.1), <em>Number</em> <code>riskScore</code>,
+<em>Repeating group</em> <code>conditions</code>; then <em>Long text</em> <code>Comments</code> (<code>seniorComments</code>) and <em>Decision buttons</em>
+<code>seniorDecision</code>: <code>APPROVE \| Confirm approval \| success</code>, <code>DECLINE \| Overrule and decline \| error</code>.
+Fields named like existing variables start with their values, which is how the senior sees the
+analyst&#39;s narrative and facilities. <em>Publish</em>.</li>
+<li><code>Overdue assessment</code> (<code>credit-limit-overdue</code>): a <em>Case details</em> block (<code>counterparty.label</code>,
+<code>requestedAmount</code>, <code>approverLevel</code>), a <em>Note</em> kind <em>Warning</em> <code>The assessment is overdue.</code>, <em>Decision
+buttons</em> <code>Acknowledge</code> (<code>overdueAcknowledged</code>) with one option <code>NOTED \| Noted</code>. <em>Publish</em>.</li>
+</ul>
+<h3 id="s-43-the-process-grows">4.3 The process grows</h3>
+<p><strong>Process</strong> → <em>Credit limit request</em>:</p>
+<ol>
+<li>Rename <em>Approve request</em> to <code>Assess the request</code>, <em>Form</em> → <strong>Credit assessment</strong>, <em>Due in</em> <code>3</code>
+minutes for the demo (<code>2</code> days in life), <em>Queue</em> stays <code>${approverLevel}</code>.</li>
+<li>After it, an <strong>exclusive gateway</strong> <code>Outcome?</code> with three paths:<ul>
+<li><code>creditDecision</code> <em>equals</em> <code>REQUEST_INFO</code> → <strong>Human task</strong> <code>Provide more information</code>, <em>Form</em> <strong>More
+information</strong>, <em>Queue</em> <code>RELATIONSHIP_MANAGER</code>; then an arrow from this task back to <em>Assess the
+request</em> (a loop).</li>
+<li><code>creditDecision</code> <em>equals</em> <code>DECLINE</code> → end event <code>Declined</code>.</li>
+<li><em>Otherwise path</em> → a second gateway <code>Four eyes needed?</code>:<ul>
+<li><code>approverLevel</code> <em>equals</em> <code>CREDIT_ANALYST</code> → <strong>Human task</strong> <code>Senior approval</code>, <em>Form</em> <strong>Senior
+approval (four-eyes)</strong>, <em>Queue</em> <code>DIRECTOR</code>.</li>
+<li><em>Otherwise path</em> → a second <strong>Human task</strong> <code>Senior approval (MD)</code>, same form, <em>Queue</em>
+<code>MANAGING_DIRECTOR</code> (a director&#39;s or the committee&#39;s recommendation is confirmed one level up).
+Both senior tasks lead to a gateway <code>Confirmed?</code>: <code>seniorDecision</code> <em>equals</em> <code>APPROVE</code> → end
+<code>Approved</code>; <em>Otherwise path</em> → the <code>Declined</code> end.</li>
+</ul>
+</li>
+</ul>
+</li>
+<li>Escalation: drag a <strong>boundary event</strong> onto <em>Assess the request</em>, wrench → <em>Timer Boundary Event</em>,
+<em>After</em> <code>3</code> minutes, <em>When the time is up</em> → <strong>Keep the step and also follow this path</strong>; from it a
+<strong>Human task</strong> <code>Chase overdue assessment</code>, <em>Form</em> <strong>Overdue assessment</strong>, <em>Queue</em> <code>DIRECTOR</code>,
+<em>Priority</em> <code>90</code>, leading to its own end event <code>Chased</code>.</li>
+<li><em>Check</em>, <em>Deploy</em> (version 4).</li>
+</ol>
+<h3 id="s-44-run-the-loop-and-the-four-eyes">4.4 Run the loop and the four-eyes</h3>
+<ol>
+<li>Start a case for <strong>Boreal Energy</strong> (20,000,000 → DIRECTOR). As <strong>Chen</strong>, open <em>Assess the request</em>:
+fill two facilities adding up to 20,000,000, covenants, a narrative, a condition; choose <em>Request
+more information</em> with a comment. As <strong>Dana</strong>, <em>Provide more information</em> is in the inbox; answer and
+<em>Resubmit</em>. Back to Chen: the assessment task is back with the additional information visible on the
+Request tab (add a <em>Read-only value</em> <code>additionalInformation</code> there first). Choose <em>Recommend
+approval</em>. Because the approver level was <code>DIRECTOR</code>, <em>Senior approval (MD)</em> appears for <strong>Aisha</strong>:
+confirm. For an analyst-level case (Thames, 3,000,000) the four-eyes task goes to <strong>Chen</strong> instead.</li>
+<li>Start another case and wait 3 minutes without acting: <em>Chase overdue assessment</em> appears with high
+priority while the assessment task stays open (the inbox flags it overdue).</li>
+<li><strong>Dashboard</strong> → the case: the diagram shows the loop and the escalation path; the SLA tile counts the
+overdue task.</li>
+</ol>
+<p>✔ <strong>Phase 4 exit</strong>: a real assessment form, a loop with the requester, four-eyes, escalation.</p>
+<hr>
+<h2 id="s-phase-5-ai-summary-and-booking">Phase 5 — AI summary and booking</h2>
+<p><strong>You build</strong>: an AI agent drafts the credit summary before the analyst sees the case (with a timeout
+fallback), the approved limit is booked through the limits connector, the requester is informed.
+<strong>Concepts</strong>: agents, set-case-data mapping, final connectors, end states, the dashboard.</p>
+<h3 id="s-51-the-agent-developer-step-20-minutes">5.1 The agent (developer step, 20 minutes)</h3>
+<p>Agents are small Python workers (<code>agents/</code>). Copy <code>agents/settlement_repair_agent.py</code> to
+<code>agents/credit_summary_agent.py</code>: topic <code>ai-credit-summary</code>, read <code>legalName</code>, <code>sector</code>,
+<code>internalRating</code>, <code>requestedAmount</code>, <code>totalExposure</code>, <code>purpose</code>, <code>adverseMediaHeadlines</code>, write
+<code>aiSummary</code> (a short paragraph; with <code>ANTHROPIC_API_KEY</code> set the agent asks the model, otherwise it
+composes a deterministic summary) and <code>aiConfidence</code> (0–1). Register it in
+<code>engine-service/src/main/resources/application.yml</code> under <code>platform.agents</code> with those reads and writes,
+restart the engine, start the agent. The editor&#39;s <em>AI agent task</em> then offers <em>AI credit summary</em>.</p>
+<h3 id="s-52-process-summary-before-assessment-booking-after-approval">5.2 Process: summary before assessment, booking after approval</h3>
+<ol>
+<li>Between the join gateway of the screening and <em>Grade the risk</em>, insert an <strong>AI agent task</strong> <code>Draft credit summary</code> → <em>AI agent</em> <strong>AI credit summary</strong>. Boundary <strong>timer</strong> on it: <em>After</em> <code>90</code> seconds,
+<em>When the time is up</em> → <strong>Stop the step and follow this path</strong> → a <em>Set case data</em> step
+<code>aiSummary</code> ← <code>AI summary unavailable</code> → rejoin before <em>Grade the risk</em>.</li>
+<li>Between the <code>Confirmed?</code> gateway&#39;s <em>APPROVE</em> path and the <code>Approved</code> end, insert the booking: a
+<em>Set case data</em> step <code>Prepare booking: volume</code> (<em>Set case data field</em> <code>expectedAnnualVolume</code>, <em>Copy
+from another field</em> on, <em>From field</em> <code>requestedAmount</code>), a second one <code>Prepare booking: rating</code>
+(<code>riskRating</code> ← <code>riskGrade</code>), then a <strong>Connector</strong> <code>Book the limit</code> → <strong>Set up trading limits</strong> (the
+panel shows <em>Reads</em> <code>clientId</code>, <code>expectedAnnualVolume</code>, <code>riskRating</code>, <em>Writes</em> <code>limitId</code>,
+<code>approvedLimit</code>), then a <strong>Human task</strong> <code>Confirm booking with the client</code>, <em>Form</em> a new small form
+<code>Limit booked</code> (<code>credit-limit-booked</code>: a <em>Case details</em> block <code>limitId</code>, <code>approvedLimit</code>,
+<code>counterparty.label</code>; <em>Decision buttons</em> <code>bookingConfirmed</code> with one option <code>DONE \| Done</code>), <em>Queue</em>
+<code>RELATIONSHIP_MANAGER</code>, then rename the end to <code>Approved and booked</code>.</li>
+<li><strong>Forms</strong> → <em>Credit assessment</em> → <em>Request</em> tab: add a <strong>Note</strong>, kind <em>Information</em>, title <code>AI summary ({{aiConfidence}})</code>, text <code>{{aiSummary}}</code>, visible when <code>aiSummary != null</code>. <em>Publish</em>.</li>
+<li><em>Check</em>, <em>Deploy</em> (version 5).</li>
+</ol>
+<h3 id="s-53-run-the-whole-flow-and-present-it">5.3 Run the whole flow and present it</h3>
+<p>Start a case as Dana → the agent writes the summary within seconds (or the fallback after 90 s) → the
+analyst/director assesses with the summary on the first tab → four-eyes → the limit is booked and Dana
+acknowledges. <strong>Dashboard</strong>: open cases, throughput, SLA rate, queue load; the case monitor shows the
+complete path. This is the demo.</p>
+<p>✔ <strong>Phase 5 exit</strong>: a complete, running credit limit workflow built in the browser (plus one Python
+agent).</p>
+<hr>
+<h2 id="s-phase-6-optional-reuse-periodic-review">Phase 6 (optional) — Reuse: periodic review</h2>
+<p>A second process <code>creditPeriodicReview</code> with a timer start (<em>Starts every</em> 1 year in life, 5 minutes in
+the demo) that <strong>calls</strong> the assessment: a <em>Call process</em> step with <em>Process to call</em> → a small process
+<code>creditAssessment</code> you extract from <em>Assess the request</em> + <em>Senior approval</em> (with <em>Pass all case data</em>
+on, and <em>Copy as</em> mappings for <code>creditDecision</code> and <code>seniorDecision</code>). The same forms and the same three
+rules tables serve both. This is the proof that the library of forms and rules is reusable.</p>
+<hr>
+<h2 id="s-keeping-the-files-make-it-part-of-the-repository">Keeping the files (make it part of the repository)</h2>
+<p>Everything you built is versioned in the registry (<strong>Models</strong> tab: every version with <em>Download</em>). To
+make the use case part of the demo that <em>Deploy all demo models</em> publishes:</p>
+<ol>
+<li>Export: <strong>Process</strong> → <em>File</em> → <em>Export as file</em> → <code>credit-limit-request.bpmn20.xml</code>; <strong>Rules</strong> → each
+table → <code>credit-risk-grade.dmn</code>, <code>risk-appetite.dmn</code>, <code>credit-authority.dmn</code>; <strong>Forms</strong> → each form
+→ <code>&lt;key&gt;.form.json</code>.</li>
+<li>Put them under <code>usecases/credit-limit-request/{bpmn,dmn,forms,tests}/</code>; write a test file per table
+(shape as <code>usecases/credit-approval-routing/tests/approval-authority.tests.json</code>).</li>
+<li>Register them in <code>platform-ui/src/usecases/catalog.ts</code> (a new entry in <code>USE_CASES</code>, imports like the
+others) and add the BPMN file to <code>platform-ui/src/modeler/validate.test.ts</code>.</li>
+<li><code>cd platform-ui &amp;&amp; npm run validate -- ../usecases/credit-limit-request/bpmn/credit-limit-request.bpmn20.xml</code>,
+<code>npm test</code>, <code>cd engine-service &amp;&amp; ./mvnw test</code>.</li>
+<li>Commit.</li>
+</ol>
+<hr>
+<h2 id="s-how-to-reuse-this-playbook-as-a-template">How to reuse this playbook as a template</h2>
+<ol>
+<li>Copy <code>use-case-template.md</code> (next to this file) to <code>docs/playbooks/&lt;use-case&gt;.md</code>.</li>
+<li>Fill the <strong>use case card</strong> and the <strong>variable dictionary</strong> first; agree the names before building.</li>
+<li>Keep the phase shape: <em>forms → rules → process → check &amp; deploy → run → verify</em>. Phase 1 is always
+&quot;the smallest running process&quot;; add one concept per phase.</li>
+<li>Every step names the tab, the exact labels, the values to type, and what you should see.</li>
+<li>End each phase with an exit checklist and the files to export.</li>
+</ol>
+<p>What is reusable across use cases: forms (pick them on any task), rules tables (any rules task), data
+sources (any choice control), connectors and agents (any process). The form controls and display blocks
+are the first pieces of the UI component library for end-user applications; dashboards follow.</p>
+</article>
+</div>
+<p class="footer">Generated from <code>docs/credit-limit-request.md</code> by <code>npm run docs</code>. Diagrams rendered from the deployed BPMN models.</p>
+</body>
+</html>

@@ -47,7 +47,7 @@ platform:
   lookups:
     - name: crmClients
       label: CRM clients
-      description: Clients of the CRM, searched by name or id (mock). The record carries segment, relationshipManager and country.
+      description: Clients of the CRM, searched by name or id (mock). The record carries segment, relationshipManager, country, sector, internalRating and currentExposure.
       kind: rest
       url: "{self}/mock/crm/clients?q={q}"
       valueField: clientId

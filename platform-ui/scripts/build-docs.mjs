@@ -17,7 +17,11 @@ const fragmentOut = fragment ? args[args.indexOf('--fragment') + 1] : null;
 const names = args.filter((a) => !a.startsWith('--') && a !== fragmentOut);
 const files = names.length
   ? names.map((n) => join(docsDir, n.endsWith('.md') ? n : `${n}.md`))
-  : readdirSync(docsDir).filter((f) => f.endsWith('.md')).map((f) => join(docsDir, f));
+  : [
+      ...readdirSync(docsDir).filter((f) => f.endsWith('.md')).map((f) => join(docsDir, f)),
+      // Playbooks (docs/playbooks/*.md) render next to the others
+      ...(existsSync(join(docsDir, 'playbooks')) ? readdirSync(join(docsDir, 'playbooks')).filter((f) => f.endsWith('.md')).map((f) => join(docsDir, 'playbooks', f)) : [])
+    ];
 
 const slug = (text) =>
   text

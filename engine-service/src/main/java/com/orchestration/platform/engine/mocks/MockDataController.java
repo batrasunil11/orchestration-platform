@@ -19,20 +19,25 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/mock")
 public class MockDataController {
 
-    private record Client(String clientId, String name, String segment, String relationshipManager, String country) {
+    /** A CRM client: the credit-relevant fields (rating, sector, exposure) travel with the record into a form */
+    private record Client(String clientId, String name, String segment, String relationshipManager, String country,
+                          String sector, String internalRating, long currentExposure) {
     }
 
     private record Account(String accountId, String accountName, String currency, String type, String clientId) {
     }
 
     private static final List<Client> CLIENTS = List.of(
-            new Client("CL-100001", "Northwind Capital Partners LP", "HEDGE_FUND", "dana", "US"),
-            new Client("CL-100002", "Alpenbank AG", "BANK", "chen", "CH"),
-            new Client("CL-100003", "Thames Asset Management Ltd", "ASSET_MANAGER", "dana", "GB"),
-            new Client("CL-100004", "Rheinland Pensionskasse", "PENSION_FUND", "aisha", "DE"),
-            new Client("CL-100005", "Lion City Securities Pte", "BROKER_DEALER", "chen", "SG"),
-            new Client("CL-100006", "Meridian Global Macro Fund", "HEDGE_FUND", "aisha", "KY"),
-            new Client("CL-100007", "Keystone Infrastructure Fund III", "FUND", "dana", "LU"));
+            new Client("CL-100001", "Northwind Capital Partners LP", "HEDGE_FUND", "dana", "US", "FINANCIALS", "BBB", 12_000_000),
+            new Client("CL-100002", "Alpenbank AG", "BANK", "chen", "CH", "FINANCIALS", "A", 45_000_000),
+            new Client("CL-100003", "Thames Asset Management Ltd", "ASSET_MANAGER", "dana", "GB", "FINANCIALS", "AA", 8_000_000),
+            new Client("CL-100004", "Rheinland Pensionskasse", "PENSION_FUND", "aisha", "DE", "FINANCIALS", "AAA", 0),
+            new Client("CL-100005", "Lion City Securities Pte", "BROKER_DEALER", "chen", "SG", "FINANCIALS", "BB", 3_500_000),
+            new Client("CL-100006", "Meridian Global Macro Fund", "HEDGE_FUND", "aisha", "KY", "FINANCIALS", "B", 22_000_000),
+            new Client("CL-100007", "Keystone Infrastructure Fund III", "FUND", "dana", "LU", "INFRASTRUCTURE", "BBB", 60_000_000),
+            new Client("CL-100008", "Boreal Energy Holdings ASA", "CORPORATE", "dana", "NO", "ENERGY", "BBB", 15_000_000),
+            new Client("CL-100009", "Delta Shipping Lines SA", "CORPORATE", "chen", "GR", "SHIPPING", "BB", 9_000_000),
+            new Client("CL-100010", "Pacifica Retail Group Pty", "CORPORATE", "aisha", "AU", "RETAIL", "A", 4_000_000));
 
     private static final List<Account> ACCOUNTS = List.of(
             new Account("ACC-1001-USD", "Northwind main USD", "USD", "CASH", "CL-100001"),
@@ -68,7 +73,7 @@ public class MockDataController {
         return Map.of("userId", userId, "displayName", displayName, "role", role, "location", location);
     }
 
-    /** CRM: clients, searched by name or id. A plain JSON array. */
+    /** CRM: clients, searched by name or id. A plain JSON array; each record carries sector, internalRating and currentExposure. */
     @GetMapping("/crm/clients")
     public List<Client> clients(@RequestParam(required = false, defaultValue = "") String q) {
         String text = q.toLowerCase(Locale.ROOT);
