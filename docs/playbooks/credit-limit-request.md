@@ -389,12 +389,19 @@ is chosen, and only with that client's accounts. *Publish*.
    - `Adverse media search` → *Connector* **Adverse media search** (*Reads* `legalName`, *Writes*
      `adverseMediaScore`, `adverseMediaHeadlines`).
    The second gateway waits for both and then continues to *Grade the risk*.
-2. A fallback for a system that is down: drag the **intermediate event** (the double circle in the palette) onto the
-   border of *Adverse media search* (it snaps on as a boundary event), wrench → *Error Boundary Event*; the panel's *Error code* can stay
-   empty (any error). From it, a **Set case data** step (a service task with *What this step does* →
-   *Set case data*): *Set case data field* `adverseMediaScore`, *To value* `0`; then join the second
-   gateway. The case continues when the search fails.
-3. *Check*, *Deploy* (version 3).
+2. A fallback for a system that is down: drag the **intermediate event** (the double circle in the palette)
+   onto the border of *Adverse media search* (it snaps on as a boundary event), wrench → *Error Boundary
+   Event*; the panel's *Error code* can stay empty (any error). From it, a **Set case data** step (a
+   service task with *What this step does* → *Set case data*): *Set case data field* `adverseMediaScore`,
+   *To value* `0`.
+   **Do not draw this step into the parallel gateway.** A parallel join waits for every incoming arrow,
+   and this one only fires when the search fails, so every normal case would wait for ever. Instead put
+   a **Decision** (the **X** diamond) right after *Adverse media search*, name it `Adverse media done`,
+   draw *Adverse media search* → it, *Set case data* → it, and it → the second parallel gateway. The
+   Decision here just merges two paths (no conditions needed). The case continues when the search fails,
+   with `adverseMediaScore` 0. (*Check* warns about the mistake: "this join waits for every incoming
+   path, but the path from … only runs when a step fails".)
+3. *Check*, *Deploy*.
 
 ### 3.4 Show the results
 

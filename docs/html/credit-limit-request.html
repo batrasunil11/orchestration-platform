@@ -468,12 +468,19 @@ now provides the first two — <code>principalOwner</code> may be empty).</li>
 The second gateway waits for both and then continues to <em>Grade the risk</em>.</li>
 </ul>
 </li>
-<li>A fallback for a system that is down: drag the <strong>intermediate event</strong> (the double circle in the palette) onto the
-border of <em>Adverse media search</em> (it snaps on as a boundary event), wrench → <em>Error Boundary Event</em>; the panel&#39;s <em>Error code</em> can stay
-empty (any error). From it, a <strong>Set case data</strong> step (a service task with <em>What this step does</em> →
-<em>Set case data</em>): <em>Set case data field</em> <code>adverseMediaScore</code>, <em>To value</em> <code>0</code>; then join the second
-gateway. The case continues when the search fails.</li>
-<li><em>Check</em>, <em>Deploy</em> (version 3).</li>
+<li>A fallback for a system that is down: drag the <strong>intermediate event</strong> (the double circle in the palette)
+onto the border of <em>Adverse media search</em> (it snaps on as a boundary event), wrench → <em>Error Boundary
+Event</em>; the panel&#39;s <em>Error code</em> can stay empty (any error). From it, a <strong>Set case data</strong> step (a
+service task with <em>What this step does</em> → <em>Set case data</em>): <em>Set case data field</em> <code>adverseMediaScore</code>,
+<em>To value</em> <code>0</code>.
+<strong>Do not draw this step into the parallel gateway.</strong> A parallel join waits for every incoming arrow,
+and this one only fires when the search fails, so every normal case would wait for ever. Instead put
+a <strong>Decision</strong> (the <strong>X</strong> diamond) right after <em>Adverse media search</em>, name it <code>Adverse media done</code>,
+draw <em>Adverse media search</em> → it, <em>Set case data</em> → it, and it → the second parallel gateway. The
+Decision here just merges two paths (no conditions needed). The case continues when the search fails,
+with <code>adverseMediaScore</code> 0. (<em>Check</em> warns about the mistake: &quot;this join waits for every incoming
+path, but the path from … only runs when a step fails&quot;.)</li>
+<li><em>Check</em>, <em>Deploy</em>.</li>
 </ol>
 <h3 id="s-34-show-the-results">3.4 Show the results</h3>
 <p><strong>Forms</strong> → <em>Credit limit approval</em>: a <strong>Section</strong> <code>Screening</code> with <em>Read-only value</em> blocks

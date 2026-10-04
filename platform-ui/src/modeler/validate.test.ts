@@ -75,3 +75,37 @@ describe('process validation', () => {
     expect(problems[0].level).toBe('error');
   });
 });
+
+describe('parallel joins and failure paths', () => {
+  const process = (mergeWith: string) => `<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:flowable="http://flowable.org/bpmn" targetNamespace="t">
+  <process id="p" isExecutable="true">
+    <startEvent id="start" /><sequenceFlow id="a" sourceRef="start" targetRef="split" />
+    <parallelGateway id="split" name="Screen" />
+    <sequenceFlow id="b" sourceRef="split" targetRef="sanctions" /><sequenceFlow id="c" sourceRef="split" targetRef="media" />
+    <serviceTask id="sanctions" name="Sanctions" flowable:delegateExpression="\${sanctionsScreeningConnector}" />
+    <serviceTask id="media" name="Media" flowable:delegateExpression="\${adverseMediaConnector}" />
+    <boundaryEvent id="failed" attachedToRef="media"><errorEventDefinition /></boundaryEvent>
+    <serviceTask id="assume" name="Assume none" flowable:expression="\${execution.setVariable('adverseMediaScore', 0)}" />
+    <sequenceFlow id="d" sourceRef="failed" targetRef="assume" />
+    <exclusiveGateway id="merge" name="Media done" />
+    <sequenceFlow id="e" sourceRef="sanctions" targetRef="join" />
+    <sequenceFlow id="f" sourceRef="media" targetRef="${mergeWith === 'merge' ? 'merge' : 'join'}" />
+    <sequenceFlow id="g" sourceRef="assume" targetRef="${mergeWith === 'merge' ? 'merge' : 'join'}" />
+    <sequenceFlow id="h" sourceRef="merge" targetRef="join" />
+    <parallelGateway id="join" name="Done" />
+    <sequenceFlow id="i" sourceRef="join" targetRef="end" /><endEvent id="end" />
+  </process>
+</definitions>`;
+  const check = async (xml: string) => validateDefinitions((await moddle.fromXML(xml)).rootElement, ctx);
+
+  it('warns when the failure path feeds the parallel join directly', async () => {
+    const problems = await check(process('join'));
+    expect(problems.some((p) => p.elementId === 'join' && p.message.includes('only runs when a step fails'))).toBe(true);
+  });
+
+  it('is quiet when the failure path merges into the own path of the step first', async () => {
+    const problems = await check(process('merge'));
+    expect(problems.some((p) => p.message.includes('only runs when a step fails'))).toBe(false);
+  });
+});

@@ -129,6 +129,18 @@ function validateContainer(container: ModdleElement, processKey: string, ctx: Va
       }
     }
 
+    // A parallel join waits for a token on every incoming path. A path that only exists when another step fails
+    // (it starts at a boundary event) never delivers one in a normal run, so the case would wait for ever.
+    if (is(node, 'bpmn:ParallelGateway') && incoming.length > 1) {
+      incoming.forEach((flow: ModdleElement) => {
+        const from = flow.sourceRef;
+        const startsAtBoundary = from && (is(from, 'bpmn:BoundaryEvent') || incomingOf(from).some((f: ModdleElement) => is(f.sourceRef, 'bpmn:BoundaryEvent')));
+        if (startsAtBoundary) {
+          add('warning', node, `${label(node)}: this join waits for every incoming path, but the path from ${label(from)} only runs when a step fails, so a normal case would wait for ever. Merge the failure path into the step's own path with a Decision (X) gateway first.`);
+        }
+      });
+    }
+
     if (is(node, 'bpmn:SubProcess')) {
       validateContainer(node, processKey, ctx, problems);
     }
