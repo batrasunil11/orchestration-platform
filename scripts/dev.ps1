@@ -36,8 +36,8 @@ $uiUrl = 'http://localhost:5173/'
 $parts = [ordered]@{
     'engine'          = @{ Group = 'engine'; Dir = 'engine-service'; Command = '.\mvnw.cmd -q spring-boot:run'; Port = 8080; Url = $engineUrl; Wait = 180 }
     'ui'              = @{ Group = 'ui'; Dir = 'platform-ui'; Command = 'npm run dev'; Port = 5173; Url = $uiUrl; Wait = 60 }
-    'agent-documents' = @{ Group = 'agents'; Dir = 'agents'; Command = 'python document_review_agent.py'; Port = 0; Url = $null; Wait = 0 }
-    'agent-settlement' = @{ Group = 'agents'; Dir = 'agents'; Command = 'python settlement_repair_agent.py'; Port = 0; Url = $null; Wait = 0 }
+    'agent-documents' = @{ Group = 'agents'; Dir = 'agents'; Command = 'python document_review_agent.py'; Script = 'document_review_agent.py'; Port = 0; Url = $null; Wait = 0 }
+    'agent-settlement' = @{ Group = 'agents'; Dir = 'agents'; Command = 'python settlement_repair_agent.py'; Script = 'settlement_repair_agent.py'; Port = 0; Url = $null; Wait = 0 }
 }
 
 function Select-Parts {
@@ -61,6 +61,24 @@ function Stop-Tree($processId) {
     }
 }
 
+# Python processes running an agent script, found by command line so strays and duplicates are caught too
+function Get-AgentPids($part) {
+    if (-not $part.Script) { return @() }
+    @(Get-AgentProcesses $part | Select-Object -ExpandProperty ProcessId)
+}
+
+# Python on Windows often runs as a launcher plus the real interpreter; count one agent per launcher/real pair
+function Get-AgentProcesses($part) {
+    $all = @(Get-CimInstance Win32_Process -Filter "Name='python.exe'" -ErrorAction SilentlyContinue | Where-Object { $_.CommandLine -like "*$($part.Script)*" })
+    $all
+}
+
+function Get-AgentCount($part) {
+    $all = @(Get-AgentProcesses $part)
+    $ids = @($all | Select-Object -ExpandProperty ProcessId)
+    @($all | Where-Object { $ids -notcontains $_.ParentProcessId }).Count
+}
+
 function Stop-Part($name) {
     $part = $parts[$name]
     $file = Get-PidFile $name
@@ -70,12 +88,17 @@ function Stop-Part($name) {
     }
     # Whatever still listens on this part's port is the platform's own (the engine or the dev server)
     foreach ($listener in (Get-ListenerPids $part.Port)) { Stop-Tree $listener }
+    foreach ($agent in (Get-AgentPids $part)) { Stop-Tree $agent }
 }
 
 function Start-Part($name) {
     $part = $parts[$name]
     if ($part.Port -and (Get-ListenerPids $part.Port).Count -gt 0) {
         Write-Host ("  {0,-17} already running on port {1}" -f $name, $part.Port)
+        return
+    }
+    if ($part.Script -and (Get-AgentPids $part).Count -gt 0) {
+        Write-Host ("  {0,-17} already running" -f $name)
         return
     }
     $dir = Join-Path $root $part.Dir
@@ -113,9 +136,11 @@ function Show-Status {
             $label = if ($answers) { 'running' } elseif ($up) { 'starting (port open, not answering yet)' } else { 'stopped' }
             Write-Host ("  {0,-17} {1,-8} port {2}" -f $name, $label, $part.Port)
         } else {
-            $file = Get-PidFile $name
-            $alive = (Test-Path $file) -and (Get-Process -Id ([int](Get-Content $file | Select-Object -First 1)) -ErrorAction SilentlyContinue)
-            Write-Host ("  {0,-17} {1}" -f $name, $(if ($alive) { 'running' } else { 'stopped' }))
+            $count = Get-AgentCount $part
+            $text = 'stopped'
+            if ($count -eq 1) { $text = 'running' }
+            if ($count -gt 1) { $text = 'running as ' + $count + ' copies, run: dev.ps1 restart agents' }
+            Write-Host ('  {0,-17} {1}' -f $name, $text)
         }
     }
 }
