@@ -60,8 +60,17 @@ export interface StepInfo {
   formKey?: string;
 }
 
+/** A step that cannot work with the case data it will have */
+export interface CatalogProblem {
+  elementId: string;
+  step: string;
+  message: string;
+}
+
 export interface ProcessCatalog {
   processKey: string;
+  /** Rules tasks whose table needs data that nothing earlier in the process provides */
+  problems: CatalogProblem[];
   processName: string;
   variables: VariableInfo[];
   steps: StepInfo[];
@@ -152,6 +161,18 @@ export function decisionOutputs(xml: string): { name: string; type: VariableType
   return out;
 }
 
+/** Case data a rules table reads: the first name of each input expression (`counterparty.country` reads `counterparty`) */
+export function decisionInputs(xml: string): string[] {
+  const names = new Set<string>();
+  for (const m of xml.matchAll(/<(?:\w+:)?inputExpression\b[^>]*>\s*<(?:\w+:)?text>([^<]*)<\/(?:\w+:)?text>/g)) {
+    const text = m[1].trim().replace(/&amp;/g, '&');
+    const first = /^[A-Za-z_][A-Za-z0-9_]*/.exec(text)?.[0];
+    // Only plain names and paths: an expression with calls or operators is not a single variable
+    if (first && /^[A-Za-z_][A-Za-z0-9_.]*$/.test(text)) names.add(first);
+  }
+  return [...names];
+}
+
 /** Variables an engine expression (JUEL) refers to, best effort */
 export function juelVariables(expression: string | undefined): string[] {
   if (!expression) return [];
@@ -185,6 +206,8 @@ interface Node {
   el: ModdleElement;
   writes: { name: string; type: VariableType; kind: SourceKind; step: string }[];
   reads: { name: string; how: VariableReader['how'] }[];
+  /** A rules task: the table and the case data its input columns read */
+  rules?: { key: string; needs: string[] };
 }
 
 const typeName = (el: ModdleElement): string => String(el.$type ?? '').replace(/^bpmn:/, '');
@@ -246,6 +269,11 @@ function scanProcess(process: ModdleElement, inputs: CatalogInputs): Scan {
           const key = decisionKey(el);
           const xml = key ? decisionsByKey.get(key) : undefined;
           if (xml) node.writes.push(...decisionOutputs(xml).map((o) => ({ ...o, kind: 'rules' as SourceKind, step: `${step} (${key})` })));
+          if (xml && key) {
+            const needs = decisionInputs(xml);
+            node.rules = { key, needs };
+            needs.forEach((name) => node.reads.push({ name, how: 'input' }));
+          }
         } else if (kind === 'connector') {
           const name = connectorName(el);
           const connector = name ? connectorsByName.get(name) : undefined;
@@ -370,8 +398,21 @@ function finish(scan: Scan, processName: string, inherited: Inherited[]): Proces
 
   const availableAt: Record<string, string[]> = {};
   available.forEach((set, id) => (availableAt[id] = [...set].sort()));
+  const problems: CatalogProblem[] = [];
+  nodes.forEach((node, id) => {
+    const missing = (node.rules?.needs ?? []).filter((name) => !available.get(id)?.has(name));
+    if (node.rules && missing.length) {
+      const step = nameOf(node.el);
+      problems.push({
+        elementId: id,
+        step,
+        message: `Rules table "${node.rules.key}" reads ${missing.join(', ')}, but nothing earlier in this process provides ${missing.length > 1 ? 'them' : 'it'} (start form, earlier rules, connectors). Is this the right table?`
+      });
+    }
+  });
   return {
     processKey: process.id,
+    problems,
     processName,
     variables: [...sources.values()].sort((a, b) => a.name.localeCompare(b.name)),
     steps: [...nodes.values()].map((n) => {

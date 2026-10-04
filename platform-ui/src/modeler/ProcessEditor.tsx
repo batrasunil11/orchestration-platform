@@ -18,6 +18,7 @@ import { loadForms } from '../forms/formsStore';
 import { PropertiesPanel, type EditorCatalog } from './properties/PropertiesPanel';
 import { platformPaletteModule } from './palette/platformPalette';
 import { installBadges } from './badges';
+import { rulesInputProblems } from '../forms/variables/useVariableCatalog';
 import { validateDefinitions, type Problem, type ValidationContext } from './validate';
 import { service, type Canvas, type ElementRegistry, type EventBus, type Selection } from './services';
 import { mergeModels, sortModels, statusLabel, type EditorModel } from './editorModels';
@@ -171,6 +172,19 @@ export function ProcessEditor({ onOpenDecision, onOpenForm, initialKey }: Proces
     [modeler, catalog]
   );
 
+  // The structural problems plus the data ones: a rules task whose table reads data nothing earlier provides
+  const validateAll = useCallback(async (): Promise<Problem[]> => {
+    const found = validate();
+    if (!modeler) return found;
+    try {
+      const { xml } = await modeler.saveXML({ format: false });
+      const data = await rulesInputProblems(xml ?? '');
+      return [...found, ...data.map((p): Problem => ({ level: 'warning', elementId: p.elementId, element: `"${p.step}"`, message: p.message }))];
+    } catch {
+      return found;
+    }
+  }, [modeler, validate]);
+
   // Problems update shortly after every change, so analysts see them while they work
   useEffect(() => {
     if (!modeler) return;
@@ -178,7 +192,7 @@ export function ProcessEditor({ onOpenDecision, onOpenForm, initialKey }: Proces
     let timer: ReturnType<typeof setTimeout> | undefined;
     const schedule = () => {
       clearTimeout(timer);
-      timer = setTimeout(() => setProblems(validate()), 400);
+      timer = setTimeout(async () => setProblems(await validateAll()), 400);
     };
     eventBus.on('commandStack.changed', schedule);
     eventBus.on('import.done', schedule);
@@ -187,7 +201,7 @@ export function ProcessEditor({ onOpenDecision, onOpenForm, initialKey }: Proces
       eventBus.off('commandStack.changed', schedule);
       eventBus.off('import.done', schedule);
     };
-  }, [modeler, validate]);
+  }, [modeler, validateAll]);
 
   const focus = (problem: Problem) => {
     if (!modeler) return;
@@ -200,7 +214,7 @@ export function ProcessEditor({ onOpenDecision, onOpenForm, initialKey }: Proces
   const currentXml = async () => (await modeler!.saveXML({ format: true })).xml!;
 
   const deploy = async () => {
-    const found = validate();
+    const found = await validateAll();
     setProblems(found);
     const errors = found.filter((p) => p.level === 'error');
     if (errors.length) {
@@ -354,7 +368,7 @@ export function ProcessEditor({ onOpenDecision, onOpenForm, initialKey }: Proces
           <Button variant="outlined" onClick={save} sx={{ whiteSpace: 'nowrap' }}>
             Save draft
           </Button>
-          <Button variant="outlined" onClick={() => setProblems(validate())}>
+          <Button variant="outlined" onClick={async () => setProblems(await validateAll())}>
             Check
           </Button>
         </>

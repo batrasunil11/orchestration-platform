@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { FormDefinition } from '../../usecases/catalog';
-import { buildCatalog, decisionOutputs, formReads, juelVariables, usagesOf, type CatalogInputs } from './variableCatalog';
+import { buildCatalog, decisionInputs, decisionOutputs, formReads, juelVariables, usagesOf, type CatalogInputs } from './variableCatalog';
 
 const usecases = resolve(__dirname, '../../../../usecases');
 const read = (rel: string) => readFileSync(join(usecases, rel), 'utf8');
@@ -97,5 +97,46 @@ describe('variable catalogue: called processes', () => {
     expect(kyc.availableAt.analystReview).toEqual(expect.arrayContaining(['legalName', 'entityType', 'countryOfIncorporation']));
     expect(kyc.variables.find((v) => v.name === 'legalName')?.sources[0]).toMatchObject({ kind: 'parent', step: expect.stringContaining('Client onboarding') });
     expect(kyc.availableAt.sanctions).toContain('legalName');
+  });
+});
+
+describe('rules tasks and the data they need', () => {
+  const requestForm = {
+    key: 'limit-request',
+    title: 'Limit request',
+    schema: { type: 'object', properties: { requestedAmount: { type: 'number' }, internalRating: { type: 'string' }, sector: { type: 'string' } } },
+    uiSchema: {}
+  } as unknown as FormDefinition;
+  const process = (table: string) => `<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:flowable="http://flowable.org/bpmn" targetNamespace="x">
+  <process id="limitRequest" name="Limit request">
+    <startEvent id="start" flowable:formKey="limit-request" />
+    <sequenceFlow id="f1" sourceRef="start" targetRef="grade" />
+    <serviceTask id="grade" name="Grade the risk" flowable:type="dmn"><extensionElements><flowable:field name="decisionTableReferenceKey"><flowable:string>creditRiskGrade</flowable:string></flowable:field></extensionElements></serviceTask>
+    <sequenceFlow id="f2" sourceRef="grade" targetRef="level" />
+    <serviceTask id="level" name="Decide approval level" flowable:type="dmn"><extensionElements><flowable:field name="decisionTableReferenceKey"><flowable:string>${table}</flowable:string></flowable:field></extensionElements></serviceTask>
+    <sequenceFlow id="f3" sourceRef="level" targetRef="end" />
+    <endEvent id="end" />
+  </process>
+</definitions>`;
+  const catalogFor = async (table: string) =>
+    (await buildCatalog({ ...inputs, forms: [...forms, requestForm], processes: [{ key: 'limitRequest', name: 'Limit request', xml: process(table) }] })).get('limitRequest')!;
+
+  it('reads the case data from the input columns of a table', () => {
+    expect(decisionInputs(decisions.find((d) => d.key === 'riskAppetite')!.xml)).toEqual(['sector', 'riskGrade', 'requestedAmount']);
+    expect(decisionInputs(decisions.find((d) => d.key === 'approvalAuthority')!.xml)).toEqual(['exposureAmount', 'internalRating']);
+  });
+
+  it('flags the table that needs data nothing provides, and not the right one', async () => {
+    const wrong = await catalogFor('approvalAuthority');
+    expect(wrong.problems).toHaveLength(1);
+    expect(wrong.problems[0]).toMatchObject({ elementId: 'level', step: 'Decide approval level' });
+    expect(wrong.problems[0].message).toContain('exposureAmount');
+    expect(wrong.problems[0].message).not.toContain('internalRating, ');
+
+    const right = await catalogFor('creditAuthority');
+    expect(right.problems).toEqual([]);
+    // what the first rules task wrote is available to the second
+    expect(right.availableAt.level).toEqual(expect.arrayContaining(['riskGrade', 'requestedAmount']));
   });
 });

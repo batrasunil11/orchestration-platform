@@ -6,7 +6,7 @@ import { listAgents, listConnectors } from '../../api/catalog';
 import { latestSource, listModels } from '../../api/models';
 import { ALL_DECISIONS, ALL_PROCESSES, type FormDefinition } from '../../usecases/catalog';
 import { loadForms } from '../formsStore';
-import { buildCatalog, type ProcessCatalog } from './variableCatalog';
+import { buildCatalog, type CatalogInputs, type CatalogProblem, type ProcessCatalog } from './variableCatalog';
 
 export interface ObservedVariable {
   name: string;
@@ -25,7 +25,7 @@ export interface CatalogState {
 
 let cached: Promise<{ catalogs: Map<string, ProcessCatalog>; forms: FormDefinition[] }> | null = null;
 
-async function load() {
+async function loadInputs(): Promise<CatalogInputs & { forms: FormDefinition[] }> {
   const [connectors, agents, models, forms] = await Promise.all([listConnectors().catch(() => []), listAgents().catch(() => []), listModels().catch(() => []), loadForms(true)]);
   const deployed = (type: 'BPMN' | 'DMN') => [...new Set(models.filter((m) => m.type === type && m.status !== 'DRAFT').map((m) => m.key))];
   const sources = async (type: 'BPMN' | 'DMN', bundled: { key: string; name: string; xml: string }[]) => {
@@ -39,8 +39,29 @@ async function load() {
     return [...byKey.values()];
   };
   const [processes, decisions] = await Promise.all([sources('BPMN', ALL_PROCESSES), sources('DMN', ALL_DECISIONS)]);
-  const catalogs = await buildCatalog({ processes, forms, decisions, connectors, agents });
-  return { catalogs, forms };
+  return { processes, forms, decisions, connectors, agents };
+}
+
+async function load() {
+  const inputs = await loadInputs();
+  return { catalogs: await buildCatalog(inputs), forms: inputs.forms };
+}
+
+/**
+ * Rules tasks of a process (its XML as edited) whose table reads data nothing earlier provides, for the Check list.
+ * Reads the registry each time, so a table deployed a minute ago is known.
+ */
+let recentInputs: { at: number; inputs: ReturnType<typeof loadInputs> } | null = null;
+
+export async function rulesInputProblems(xml: string): Promise<CatalogProblem[]> {
+  const key = /<(?:\w+:)?process\b[^>]*\bid="([^"]+)"/.exec(xml)?.[1];
+  if (!key) return [];
+  // The registry is read at most every 15 seconds: this runs while the person edits
+  if (!recentInputs || Date.now() - recentInputs.at > 15000) recentInputs = { at: Date.now(), inputs: loadInputs() };
+  const inputs = await recentInputs.inputs;
+  const others = inputs.processes.filter((p) => p.key !== key);
+  const catalogs = await buildCatalog({ ...inputs, processes: [...others, { key, name: key, xml }] });
+  return catalogs.get(key)?.problems ?? [];
 }
 
 /** The catalogue of every process; rebuilt when `refreshToken` changes (for example after publishing) */
