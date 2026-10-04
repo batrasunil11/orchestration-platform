@@ -46,6 +46,7 @@ export interface Selection {
 export interface Canvas {
   getRootElement(): DiagramElement;
   zoom(mode: 'fit-viewport' | number): number;
+  viewbox(box?: { x: number; y: number; width: number; height: number }): { x: number; y: number; width: number; height: number; scale: number };
   scrollToElement(element: DiagramElement | string, padding?: number): void;
 }
 

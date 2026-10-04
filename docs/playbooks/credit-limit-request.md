@@ -373,16 +373,24 @@ is chosen, and only with that client's accounts. *Publish*.
 ### 3.3 Screen the counterparty in parallel
 
 **Process** → *Credit limit request*:
-1. Between the start event and *Grade the risk*, insert a **parallel gateway** (drag a gateway, click
-   it, wrench → *Parallel Gateway*). From it, two **Connector** steps side by side:
+1. Between the start event and *Grade the risk*, add two **parallel gateways** (one to split, one to join).
+   The left palette has them at the bottom: the diamond with a **+** is the **Parallel gateway** (the
+   diamond with an **X** next to it is a *Decision*, one path only). Drag the **+** diamond onto the
+   arrow between *Request received* and *Grade the risk*: the arrow lights up and the gateway splices
+   itself in. Drag a second **+** onto the arrow between the first gateway and *Grade the risk*.
+   (If you ever need to change a gateway's kind: click it, wrench icon, *Parallel Gateway*.)
+   Then drag two **Connector** steps (the palette icon with the gear) into the free space above and
+   below the line between the two gateways, and draw the arrows: click the first gateway, drag from the
+   arrow icon in the little menu next to it to a connector; connector to the second gateway. Both
+   connectors need an arrow in and an arrow out. Name and set them:
    - `Sanctions screening` → *Connector* **Sanctions screening** (the panel shows *Reads* `legalName`,
      `countryOfIncorporation`, `principalOwner`, *Writes* `sanctionsHit`, `sanctionsMatches`; the form
      now provides the first two — `principalOwner` may be empty).
    - `Adverse media search` → *Connector* **Adverse media search** (*Reads* `legalName`, *Writes*
      `adverseMediaScore`, `adverseMediaHeadlines`).
-   Join them with a second parallel gateway that leads to *Grade the risk*.
-2. A fallback for a system that is down: drag the **boundary event** (circle) from the palette onto the
-   border of *Adverse media search*, wrench → *Error Boundary Event*; the panel's *Error code* can stay
+   The second gateway waits for both and then continues to *Grade the risk*.
+2. A fallback for a system that is down: drag the **intermediate event** (the double circle in the palette) onto the
+   border of *Adverse media search* (it snaps on as a boundary event), wrench → *Error Boundary Event*; the panel's *Error code* can stay
    empty (any error). From it, a **Set case data** step (a service task with *What this step does* →
    *Set case data*): *Set case data field* `adverseMediaScore`, *To value* `0`; then join the second
    gateway. The case continues when the search fails.

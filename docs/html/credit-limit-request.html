@@ -450,18 +450,26 @@ dependent list. See guide section 3.10 for defining a source from your own API a
 <h3 id="s-33-screen-the-counterparty-in-parallel">3.3 Screen the counterparty in parallel</h3>
 <p><strong>Process</strong> → <em>Credit limit request</em>:</p>
 <ol>
-<li>Between the start event and <em>Grade the risk</em>, insert a <strong>parallel gateway</strong> (drag a gateway, click
-it, wrench → <em>Parallel Gateway</em>). From it, two <strong>Connector</strong> steps side by side:<ul>
+<li>Between the start event and <em>Grade the risk</em>, add two <strong>parallel gateways</strong> (one to split, one to join).
+The left palette has them at the bottom: the diamond with a <strong>+</strong> is the <strong>Parallel gateway</strong> (the
+diamond with an <strong>X</strong> next to it is a <em>Decision</em>, one path only). Drag the <strong>+</strong> diamond onto the
+arrow between <em>Request received</em> and <em>Grade the risk</em>: the arrow lights up and the gateway splices
+itself in. Drag a second <strong>+</strong> onto the arrow between the first gateway and <em>Grade the risk</em>.
+(If you ever need to change a gateway&#39;s kind: click it, wrench icon, <em>Parallel Gateway</em>.)
+Then drag two <strong>Connector</strong> steps (the palette icon with the gear) into the free space above and
+below the line between the two gateways, and draw the arrows: click the first gateway, drag from the
+arrow icon in the little menu next to it to a connector; connector to the second gateway. Both
+connectors need an arrow in and an arrow out. Name and set them:<ul>
 <li><code>Sanctions screening</code> → <em>Connector</em> <strong>Sanctions screening</strong> (the panel shows <em>Reads</em> <code>legalName</code>,
 <code>countryOfIncorporation</code>, <code>principalOwner</code>, <em>Writes</em> <code>sanctionsHit</code>, <code>sanctionsMatches</code>; the form
 now provides the first two — <code>principalOwner</code> may be empty).</li>
 <li><code>Adverse media search</code> → <em>Connector</em> <strong>Adverse media search</strong> (<em>Reads</em> <code>legalName</code>, <em>Writes</em>
 <code>adverseMediaScore</code>, <code>adverseMediaHeadlines</code>).
-Join them with a second parallel gateway that leads to <em>Grade the risk</em>.</li>
+The second gateway waits for both and then continues to <em>Grade the risk</em>.</li>
 </ul>
 </li>
-<li>A fallback for a system that is down: drag the <strong>boundary event</strong> (circle) from the palette onto the
-border of <em>Adverse media search</em>, wrench → <em>Error Boundary Event</em>; the panel&#39;s <em>Error code</em> can stay
+<li>A fallback for a system that is down: drag the <strong>intermediate event</strong> (the double circle in the palette) onto the
+border of <em>Adverse media search</em> (it snaps on as a boundary event), wrench → <em>Error Boundary Event</em>; the panel&#39;s <em>Error code</em> can stay
 empty (any error). From it, a <strong>Set case data</strong> step (a service task with <em>What this step does</em> →
 <em>Set case data</em>): <em>Set case data field</em> <code>adverseMediaScore</code>, <em>To value</em> <code>0</code>; then join the second
 gateway. The case continues when the search fails.</li>

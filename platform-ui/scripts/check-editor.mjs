@@ -125,6 +125,7 @@ const problems = (await page.getByTestId('problems').textContent()) ?? '';
 check(problems.includes('choose the rules table to run'), 'validation asks for the rules table');
 check(problems.includes('leads nowhere'), 'validation flags the unconnected step');
 check((await page.locator('.platform-badge').allTextContents()).filter((b) => b === 'Rules').length === 2, 'new task got a Rules badge');
+check((await page.locator('.djs-palette .entry.bpmn-icon-gateway-parallel').count()) === 1 && (await page.locator('.djs-palette .entry.bpmn-icon-gateway-xor').count()) === 1, 'palette offers a Parallel gateway and a Decision');
 await page.screenshot({ path: `${OUT}/editor-palette-problem.png` });
 
 // --- KYC review: paths, gateway, agent, timer, priority

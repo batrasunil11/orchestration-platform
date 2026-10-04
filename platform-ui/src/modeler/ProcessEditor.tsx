@@ -136,7 +136,12 @@ export function ProcessEditor({ onOpenDecision, onOpenForm, initialKey }: Proces
       importing.current = true;
       try {
         await modeler.importXML(xml);
-        service<Canvas>(modeler, 'canvas').zoom('fit-viewport');
+        const canvas = service<Canvas>(modeler, 'canvas');
+        canvas.zoom('fit-viewport');
+        // Leave room for the palette on the left, so the start event is not hidden behind it
+        const view = canvas.viewbox();
+        const room = 130 / view.scale;
+        canvas.viewbox({ x: view.x - room, y: view.y, width: view.width + room, height: view.height });
       } finally {
         setTimeout(() => {
           importing.current = false;

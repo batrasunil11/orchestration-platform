@@ -47,6 +47,8 @@ const ENTRIES: Entry[] = [
     html: '<div class="entry platform-agent-entry" draggable="true">AI</div>',
     attrs: { name: 'AI agent task', 'flowable:type': 'external-worker' }
   },
+  { id: 'platform-parallel', type: 'bpmn:ParallelGateway', title: 'Parallel gateway: do several things at the same time (use one to split, one to join)', className: 'bpmn-icon-gateway-parallel', attrs: { name: '' } },
+  { id: 'platform-decision', type: 'bpmn:ExclusiveGateway', title: 'Decision: follow one path, by a condition', className: 'bpmn-icon-gateway-xor', attrs: { name: '' } },
   { id: 'platform-call', type: 'bpmn:CallActivity', title: 'Call another process', className: 'bpmn-icon-call-activity', attrs: { name: 'Call process' } }
 ];
 
