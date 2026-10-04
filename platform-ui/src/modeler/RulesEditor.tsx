@@ -12,9 +12,9 @@ import 'dmn-js/dist/assets/dmn-font/css/dmn-embedded.css';
 import { EditorFrame, type Notice } from './EditorFrame';
 import { ModelPicker } from './ModelPicker';
 import { NewModelDialog } from './NewModelDialog';
-import { deleteDraft, deployDecision, listModels, saveDraft, testDecision, workingCopy, type DecisionTestResult } from '../api/models';
+import { deleteDraft, deleteModel, deployDecision, listModels, saveDraft, testDecision, workingCopy, type DecisionTestResult } from '../api/models';
 import { ALL_DECISIONS } from '../usecases/catalog';
-import { mergeModels, statusLabel, type EditorModel } from './editorModels';
+import { mergeModels, sortModels, statusLabel, type EditorModel } from './editorModels';
 import { decisionTemplate, downloadText, inspectModel } from './templates';
 
 interface RulesEditorProps {
@@ -29,6 +29,8 @@ export function RulesEditor({ initialKey }: RulesEditorProps) {
   const fileInput = useRef<HTMLInputElement>(null);
   const modeler = useRef<DmnModeler | null>(null);
   const pendingXml = useRef<string | null>(null);
+  /** The table as last loaded or saved, to tell whether the person changed it since */
+  const baseline = useRef('');
   const [models, setModels] = useState<EditorModel[]>(() => mergeModels('DMN', ALL_DECISIONS, []));
   const [model, setModel] = useState<EditorModel>(
     () => models.find((d) => d.key === initialKey) ?? models.find((d) => d.key === ALL_DECISIONS[0].key) ?? models[0]
@@ -52,7 +54,7 @@ export function RulesEditor({ initialKey }: RulesEditorProps) {
     const merged = mergeModels('DMN', ALL_DECISIONS, registry);
     const unsaved = (prev: EditorModel[]) =>
       prev.filter((m) => !merged.some((r) => r.key === m.key)).map((m) => ({ ...m, status: 'new' as const, draftId: undefined }));
-    setModels((prev) => [...merged, ...unsaved(prev)].sort((a, b) => a.name.localeCompare(b.name)));
+    setModels((prev) => sortModels([...merged, ...unsaved(prev)]));
     setModel((prev) => merged.find((m) => m.key === (selectKey ?? prev.key)) ?? unsaved([prev])[0]);
   }, []);
 
@@ -66,6 +68,7 @@ export function RulesEditor({ initialKey }: RulesEditorProps) {
     // Open the table itself rather than the (empty) requirements diagram
     const table = instance.getViews().find((view) => view.type === 'decisionTable');
     if (table) await instance.open(table);
+    baseline.current = (await instance.saveXML({ format: true })).xml;
   }, []);
 
   useEffect(() => {
@@ -87,6 +90,7 @@ export function RulesEditor({ initialKey }: RulesEditorProps) {
   }, [model.key, reloadToken, importXml]);
 
   const currentXml = async () => (await modeler.current!.saveXML({ format: true })).xml;
+  const isDirty = async () => baseline.current !== '' && (await currentXml()) !== baseline.current;
 
   const runTests = async () => {
     if (!model.tests?.length) return;
@@ -103,7 +107,9 @@ export function RulesEditor({ initialKey }: RulesEditorProps) {
   };
 
   const deploy = async () => {
-    const { model: deployed, changes } = await deployDecision(model.fileName, await currentXml());
+    const xml = await currentXml();
+    const { model: deployed, changes } = await deployDecision(model.fileName, xml);
+    baseline.current = xml;
     await refreshModels(deployed.key);
     return `Deployed version ${deployed.version}. New cases use it immediately; ${changes.length} cell(s) were translated for the engine.`;
   };
@@ -119,16 +125,26 @@ export function RulesEditor({ initialKey }: RulesEditorProps) {
 
   const save = () =>
     act(async () => {
-      const saved = await saveDraft(await currentXml(), model.fileName);
+      const xml = await currentXml();
+      const saved = await saveDraft(xml, model.fileName);
+      baseline.current = xml;
       await refreshModels(saved.key);
       return `Draft of "${saved.name || saved.key}" saved. Processes keep using the deployed version until you deploy.`;
+    });
+
+  const removeModel = (m: EditorModel) =>
+    act(async () => {
+      await deleteModel(m.type, m.key);
+      setModels((prev) => prev.filter((x) => x.key !== m.key));
+      await refreshModels(m.key === model.key ? models.find((x) => x.key !== m.key && x.status !== 'new')?.key : model.key);
+      return `"${m.name}" deleted.`;
     });
 
   const create = (name: string, key: string) => {
     setNewOpen(false);
     const created: EditorModel = { key, name, type: 'DMN', fileName: `${key}.dmn`, status: 'new', version: 0, xml: decisionTemplate(key, name), hint: NEW_HINT };
     pendingXml.current = created.xml!;
-    setModels((prev) => [...prev, created].sort((a, b) => a.name.localeCompare(b.name)));
+    setModels((prev) => sortModels([...prev, created]));
     setModel(created);
     setNotice({ ok: true, message: `"${name}" created. Edit the table, then save a draft or deploy.` });
   };
@@ -148,7 +164,7 @@ export function RulesEditor({ initialKey }: RulesEditorProps) {
       await importXml(text);
     } else {
       pendingXml.current = text;
-      setModels((prev) => (existing ? prev : [...prev, opened].sort((a, b) => a.name.localeCompare(b.name))));
+      setModels((prev) => (existing ? prev : sortModels([...prev, opened])));
       setModel(opened);
     }
     setNotice({ ok: true, message: `${file.name} opened as "${opened.name}". Save a draft or deploy to keep it.` });
@@ -181,7 +197,7 @@ export function RulesEditor({ initialKey }: RulesEditorProps) {
       notice={notice}
       actions={
         <>
-          <ModelPicker label="Rules table" models={models} value={model} onChange={setModel} caption={statusLabel} />
+          <ModelPicker label="Rules table" models={models} value={model} onChange={setModel} isDirty={isDirty} deletable={(m) => !m.xml && m.status !== 'new'} onDelete={removeModel} caption={statusLabel} />
           <Button variant="outlined" onClick={() => setNewOpen(true)}>
             New
           </Button>

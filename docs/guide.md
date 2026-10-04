@@ -431,6 +431,16 @@ engine-specific settings (Camunda's `camunda:` attributes, for example): the dia
 parts open as they are; the queue, form, rules table, connector or agent of each step are set in the
 panel, and *Check* lists what is still missing before the file can be deployed.
 
+**Finding, ordering and deleting.** The *Process*, *Rules table* and *Form* lists on the three editors, and
+the long lists in the properties panel (the form or rules table of a step), are search boxes: type any
+part of the name or key. The most recently saved or deployed model is on top, so what you are working on
+is the first entry; models nobody has changed since the bundled demo files come after. A model made in
+the platform shows a trash icon in the list: it asks first, then removes every version and the draft and
+the deployments in the engine. A process with running cases refuses (finish or cancel them first); the
+bundled demo models cannot be deleted. Switching to another model while the current one has unsaved
+changes asks whether to stay or discard them. Underneath: `DELETE /api/models/{type}/{key}` (add
+`?cascade=true` to also remove running cases, which the check scripts use to tidy up after themselves).
+
 **Start tab.** The Start tab now lists every deployed process that has a start form, read from the
 deployed files, so a process created or uploaded here can be started without any change to the UI. If a
 process names a form the platform does not have yet, the case starts with a minimal form (subject and

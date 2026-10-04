@@ -6,6 +6,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { chromium } from 'playwright';
+import { cleanupStamp } from './lib/cleanup.mjs';
 
 // The UI under test; UI_URL points at another dev server (one proxying to a second engine, for example)
 const BASE = process.env.UI_URL ?? 'http://localhost:5173';
@@ -29,6 +30,7 @@ process.on('uncaughtException', async (e) => {
   console.log('FAIL', e.message.split('\n')[0]);
   errors.forEach((err) => console.log(' console:', err));
   await page.screenshot({ path: `${OUT}/authoring-failure.png` }).catch(() => {});
+  await cleanupStamp(BASE, STAMP);
   await browser.close();
   process.exit(1);
 });
@@ -114,7 +116,7 @@ await chooseOption(page.getByRole('combobox', { name: 'Process' }), new RegExp(p
 await el('decide').waitFor({ timeout: 10000 });
 await page.waitForTimeout(800);
 await select('decide', 'Rules task');
-check((await panel().getByRole('combobox', { name: /^Rules table/ }).textContent()).includes('Approval Authority'), 'draft reopened with its configuration after a reload');
+check((await panel().getByRole('combobox', { name: /^Rules table/ }).evaluate((el) => (el.value ?? '') + el.textContent)).includes('Approval Authority'), 'draft reopened with its configuration after a reload');
 check((await statusChip()).includes('Draft'), 'reopened as a draft');
 await page.screenshot({ path: `${OUT}/authoring-draft-reopened.png` });
 await page.getByRole('button', { name: 'Deploy' }).click();
@@ -231,5 +233,6 @@ check((await statusChip()).includes('Draft'), 'opened as a draft');
 
 console.log(`\n${failures.length} failure(s); console errors: ${errors.length}; process ${processKey}, table ${tableKey}`);
 errors.forEach((e) => console.log(' -', e));
+await cleanupStamp(BASE, STAMP);
 await browser.close();
 process.exit(failures.length || errors.length ? 1 : 0);

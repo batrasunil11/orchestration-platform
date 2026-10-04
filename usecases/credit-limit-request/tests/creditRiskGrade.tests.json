@@ -1,0 +1,7 @@
+[
+  {"name": "Strong rating is low risk", "inputs": {"internalRating": "AA", "sector": "FINANCIALS"}, "expected": {"riskGrade": "LOW"}},
+  {"name": "BBB in shipping is high risk", "inputs": {"internalRating": "BBB", "sector": "SHIPPING"}, "expected": {"riskGrade": "HIGH"}},
+  {"name": "BBB elsewhere is medium", "inputs": {"internalRating": "BBB", "sector": "ENERGY"}, "expected": {"riskGrade": "MEDIUM"}},
+  {"name": "BB is high", "inputs": {"internalRating": "BB", "sector": "RETAIL"}, "expected": {"riskGrade": "HIGH"}},
+  {"name": "B is very high", "inputs": {"internalRating": "B", "sector": "FINANCIALS"}, "expected": {"riskGrade": "VERY_HIGH"}}
+]

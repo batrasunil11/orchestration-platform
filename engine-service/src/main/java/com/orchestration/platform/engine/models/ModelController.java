@@ -7,6 +7,9 @@ import com.orchestration.platform.engine.processes.ProcessModelService;
 import com.orchestration.platform.engine.registry.ModelInspector;
 import com.orchestration.platform.engine.registry.ModelRegistry;
 import com.orchestration.platform.engine.registry.ModelVersion;
+import org.flowable.dmn.api.DmnRepositoryService;
+import org.flowable.engine.RepositoryService;
+import org.flowable.engine.RuntimeService;
 import java.util.List;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
@@ -19,6 +22,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -32,11 +36,18 @@ public class ModelController {
     private final DecisionService decisions;
     private final ProcessModelService processes;
     private final ModelRegistry registry;
+    private final RepositoryService processRepository;
+    private final DmnRepositoryService decisionRepository;
+    private final RuntimeService runtime;
 
-    public ModelController(DecisionService decisions, ProcessModelService processes, ModelRegistry registry) {
+    public ModelController(DecisionService decisions, ProcessModelService processes, ModelRegistry registry,
+                           RepositoryService processRepository, DmnRepositoryService decisionRepository, RuntimeService runtime) {
         this.decisions = decisions;
         this.processes = processes;
         this.registry = registry;
+        this.processRepository = processRepository;
+        this.decisionRepository = decisionRepository;
+        this.runtime = runtime;
     }
 
     public record ModelUpload(String fileName, String xml, String author) {
@@ -95,6 +106,35 @@ public class ModelController {
     @DeleteMapping("/drafts/{id}")
     public ResponseEntity<Void> deleteDraft(@PathVariable String id) {
         return registry.deleteDraft(id) ? ResponseEntity.noContent().build() : ResponseEntity.notFound().build();
+    }
+
+    /**
+     * Deletes a model with all its versions and its draft, and removes its deployments from the engine.
+     * A process that still has running cases is refused (409) unless {@code cascade} is set, which also
+     * removes those cases and their history (used by the test scripts to clean up after themselves).
+     */
+    @DeleteMapping("/{type}/{key}")
+    public ResponseEntity<Map<String, Object>> delete(@PathVariable ModelVersion.ModelType type, @PathVariable String key,
+                                                      @RequestParam(defaultValue = "false") boolean cascade) {
+        if (type == ModelVersion.ModelType.BPMN && !cascade) {
+            long running = runtime.createProcessInstanceQuery().processDefinitionKey(key).count();
+            if (running > 0) {
+                return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message",
+                        "\"" + key + "\" has " + running + " running case(s); finish or cancel them first."));
+            }
+        }
+        for (String id : registry.deploymentIds(type, key)) {
+            switch (type) {
+                case BPMN -> processRepository.deleteDeployment(id, cascade);
+                case DMN -> decisionRepository.deleteDeployment(id);
+                default -> { }
+            }
+        }
+        int removed = registry.deleteAll(type, key);
+        if (removed == 0) {
+            return ResponseEntity.notFound().build();
+        }
+        return ResponseEntity.ok(Map.of("deleted", removed));
     }
 
     /** Which deployed processes can be started through a form, and with which form. */

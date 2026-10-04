@@ -111,6 +111,14 @@ export async function deleteDraft(id: string): Promise<void> {
   if (!res.ok) throw new ApiError(`${res.status} ${res.statusText}`);
 }
 
+/** Deletes a model with all its versions and its draft; a process with running cases is refused */
+export async function deleteModel(type: ModelVersion['type'], key: string): Promise<void> {
+  const res = await fetch(`/api/models/${type}/${encodeURIComponent(key)}`, { method: 'DELETE' });
+  if (res.ok) return;
+  const body = (await res.json().catch(() => null)) as { message?: string } | null;
+  throw new ApiError(body?.message ?? `${res.status} ${res.statusText}`);
+}
+
 export interface StartForm {
   processKey: string;
   processName: string | null;

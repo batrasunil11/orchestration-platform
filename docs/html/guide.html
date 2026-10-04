@@ -99,7 +99,7 @@ blockquote { margin: 0 0 14px; padding: 6px 16px; border-left: 3px solid var(--a
   <p class="eyebrow">Orchestration Platform</p>
   <h1>Complete Guide</h1>
   
-  <p class="meta"><span>Built 2026-10-03</span><span>Flowable 8 · bpmn.io · React MUI</span><span>All data synthetic</span></p>
+  <p class="meta"><span>Built 2026-10-04</span><span>Flowable 8 · bpmn.io · React MUI</span><span>All data synthetic</span></p>
 </div></header>
 <div class="layout">
   <nav class="toc" aria-label="Contents"><p class="toc-title">Contents</p><ol><li class="h2"><a href="#s-title-orchestration-platform---complete-guide-subtitle-terminology-architecture-how-to-run-it-and-the-use-cases-it-covers">title: Orchestration Platform - Complete Guide
@@ -494,6 +494,15 @@ has <em>Open</em> (in the right editor) and <em>Download</em>. Files from other 
 engine-specific settings (Camunda&#39;s <code>camunda:</code> attributes, for example): the diagram and the standard
 parts open as they are; the queue, form, rules table, connector or agent of each step are set in the
 panel, and <em>Check</em> lists what is still missing before the file can be deployed.</p>
+<p><strong>Finding, ordering and deleting.</strong> The <em>Process</em>, <em>Rules table</em> and <em>Form</em> lists on the three editors, and
+the long lists in the properties panel (the form or rules table of a step), are search boxes: type any
+part of the name or key. The most recently saved or deployed model is on top, so what you are working on
+is the first entry; models nobody has changed since the bundled demo files come after. A model made in
+the platform shows a trash icon in the list: it asks first, then removes every version and the draft and
+the deployments in the engine. A process with running cases refuses (finish or cancel them first); the
+bundled demo models cannot be deleted. Switching to another model while the current one has unsaved
+changes asks whether to stay or discard them. Underneath: <code>DELETE /api/models/{type}/{key}</code> (add
+<code>?cascade=true</code> to also remove running cases, which the check scripts use to tidy up after themselves).</p>
 <p><strong>Start tab.</strong> The Start tab now lists every deployed process that has a start form, read from the
 deployed files, so a process created or uploaded here can be started without any change to the UI. If a
 process names a form the platform does not have yet, the case starts with a minimal form (subject and

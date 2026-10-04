@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ModelVersion } from '../api/models';
-import { mergeModels, statusLabel } from './editorModels';
+import { mergeModels, sortModels, statusLabel } from './editorModels';
 
 const version = (over: Partial<ModelVersion>): ModelVersion => ({
   id: 'id',
@@ -42,5 +42,27 @@ describe('editor model list', () => {
     const [m] = mergeModels('BPMN', local, []);
     expect(m.status).toBe('file');
     expect(statusLabel(m)).toBe('Demo file, not deployed yet');
+  });
+});
+
+describe('order of the model list', () => {
+  const local = [{ key: 'demo', name: 'Alpha demo', fileName: 'demo.dmn', xml: '<x/>', hint: 'demo' }];
+
+  it('puts the most recently saved or deployed first, demo files nobody deployed last', () => {
+    const models = mergeModels('DMN', local, [
+      version({ id: 'a', key: 'old', type: 'DMN', name: 'Old table', createdAt: '2026-09-01T00:00:00Z' }),
+      version({ id: 'b', key: 'fresh', type: 'DMN', name: 'Fresh table', createdAt: '2026-10-03T12:00:00Z' }),
+      version({ id: 'c', key: 'old', type: 'DMN', name: 'Old table', version: 0, status: 'DRAFT', createdAt: '2026-10-04T08:00:00Z' })
+    ]);
+    expect(models.map((m) => m.key)).toEqual(['old', 'fresh', 'demo']);
+  });
+
+  it('keeps a model being created on top, then falls back to the name', () => {
+    const sorted = sortModels([
+      { name: 'B', status: 'deployed' as const, updatedAt: 5 },
+      { name: 'A', status: 'deployed' as const, updatedAt: 5 },
+      { name: 'Z new', status: 'new' as const }
+    ]);
+    expect(sorted.map((m) => m.name)).toEqual(['Z new', 'A', 'B']);
   });
 });

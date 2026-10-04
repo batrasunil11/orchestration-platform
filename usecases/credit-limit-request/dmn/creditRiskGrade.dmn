@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/" xmlns:dmndi="https://www.omg.org/spec/DMN/20191111/DMNDI/" xmlns:dc="http://www.omg.org/spec/DMN/20180521/DC/" id="creditRiskGradeDefs" name="Credit risk grade" namespace="http://orchestration.platform/dmn">
+  <decision id="creditRiskGrade" name="Credit risk grade">
+    <decisionTable id="dt1" hitPolicy="FIRST">
+      <input id="in1" label="Internal rating">
+        <inputExpression id="ie1" typeRef="string">
+          <text>internalRating</text>
+        </inputExpression>
+      </input>
+      <input id="in2" label="Sector">
+        <inputExpression id="ie2" typeRef="string">
+          <text>sector</text>
+        </inputExpression>
+      </input>
+      <output id="out1" label="Risk grade" name="riskGrade" typeRef="string" />
+      <rule id="r1">
+        <inputEntry id="r1i1"><text>"AAA","AA","A"</text></inputEntry>
+        <inputEntry id="r1i2"><text>-</text></inputEntry>
+        <outputEntry id="r1o1"><text>"LOW"</text></outputEntry>
+      </rule>
+      <rule id="r2">
+        <inputEntry id="r2i1"><text>"BBB"</text></inputEntry>
+        <inputEntry id="r2i2"><text>"SHIPPING","REAL_ESTATE"</text></inputEntry>
+        <outputEntry id="r2o1"><text>"HIGH"</text></outputEntry>
+      </rule>
+      <rule id="r3">
+        <inputEntry id="r3i1"><text>"BBB"</text></inputEntry>
+        <inputEntry id="r3i2"><text>-</text></inputEntry>
+        <outputEntry id="r3o1"><text>"MEDIUM"</text></outputEntry>
+      </rule>
+      <rule id="r4">
+        <inputEntry id="r4i1"><text>"BB"</text></inputEntry>
+        <inputEntry id="r4i2"><text>-</text></inputEntry>
+        <outputEntry id="r4o1"><text>"HIGH"</text></outputEntry>
+      </rule>
+      <rule id="r5">
+        <inputEntry id="r5i1"><text>"B","CCC"</text></inputEntry>
+        <inputEntry id="r5i2"><text>-</text></inputEntry>
+        <outputEntry id="r5o1"><text>"VERY_HIGH"</text></outputEntry>
+      </rule>
+    </decisionTable>
+  </decision>
+</definitions>

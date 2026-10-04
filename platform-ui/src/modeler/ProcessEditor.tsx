@@ -10,7 +10,7 @@ import flowableModdle from './flowable-moddle.json';
 import { EditorFrame, type Notice } from './EditorFrame';
 import { ModelPicker } from './ModelPicker';
 import { NewModelDialog } from './NewModelDialog';
-import { deleteDraft, deployProcess, listModels, saveDraft, workingCopy } from '../api/models';
+import { deleteDraft, deleteModel, deployProcess, listModels, saveDraft, workingCopy } from '../api/models';
 import { listAgents, listConnectors } from '../api/catalog';
 import { ALL_DECISIONS, ALL_FORMS, ALL_PROCESSES } from '../usecases/catalog';
 import { ALL_GROUPS } from '../personas';
@@ -20,7 +20,7 @@ import { platformPaletteModule } from './palette/platformPalette';
 import { installBadges } from './badges';
 import { validateDefinitions, type Problem, type ValidationContext } from './validate';
 import { service, type Canvas, type ElementRegistry, type EventBus, type Selection } from './services';
-import { mergeModels, statusLabel, type EditorModel } from './editorModels';
+import { mergeModels, sortModels, statusLabel, type EditorModel } from './editorModels';
 import { downloadText, inspectModel, processTemplate, type ProcessTemplate } from './templates';
 
 interface ProcessEditorProps {
@@ -57,10 +57,15 @@ async function loadCatalog(): Promise<EditorCatalog> {
     listModels().catch(() => []),
     loadForms(true)
   ]);
+  // Most recently deployed first, so what is being worked on is at the top of the lists
+  const deployedAt = new Map<string, number>();
+  models.filter((m) => m.status !== 'DRAFT').forEach((m) => deployedAt.set(`${m.type}/${m.key}`, Math.max(deployedAt.get(`${m.type}/${m.key}`) ?? 0, Date.parse(m.createdAt) || 0)));
+  const recentFirst = <T extends { key: string }>(items: T[], type: string, label: (i: T) => string) =>
+    [...items].sort((a, b) => (deployedAt.get(`${type}/${b.key}`) ?? 0) - (deployedAt.get(`${type}/${a.key}`) ?? 0) || label(a).localeCompare(label(b)));
   const merge = (local: { key: string; name: string }[], type: 'DMN' | 'BPMN') => {
     const byKey = new Map(local.map((m) => [m.key, m]));
     models.filter((m) => m.type === type && m.status !== 'DRAFT').forEach((m) => byKey.set(m.key, { key: m.key, name: m.name }));
-    return [...byKey.values()].sort((a, b) => a.name.localeCompare(b.name));
+    return recentFirst([...byKey.values()], type, (m) => m.name);
   };
   return {
     ...LOCAL_CATALOG,
@@ -68,7 +73,7 @@ async function loadCatalog(): Promise<EditorCatalog> {
     agents,
     decisions: merge(LOCAL_CATALOG.decisions, 'DMN'),
     processes: merge(LOCAL_CATALOG.processes, 'BPMN'),
-    forms: forms.map((f) => ({ key: f.key, title: f.title }))
+    forms: recentFirst(forms.map((f) => ({ key: f.key, title: f.title })), 'FORM', (f) => f.title)
   };
 }
 
@@ -115,7 +120,7 @@ export function ProcessEditor({ onOpenDecision, onOpenForm, initialKey }: Proces
     // Models that exist only in this editor (new, or whose draft was just discarded) stay listed as unsaved
     const unsaved = (prev: EditorModel[]) =>
       prev.filter((m) => !merged.some((r) => r.key === m.key)).map((m) => ({ ...m, status: 'new' as const, draftId: undefined }));
-    setModels((prev) => [...merged, ...unsaved(prev)].sort((a, b) => a.name.localeCompare(b.name)));
+    setModels((prev) => sortModels([...merged, ...unsaved(prev)]));
     setModel((prev) => merged.find((m) => m.key === (selectKey ?? prev.key)) ?? unsaved([prev])[0]);
     setCatalog(await loadCatalog());
   }, []);
@@ -224,11 +229,19 @@ export function ProcessEditor({ onOpenDecision, onOpenForm, initialKey }: Proces
       return `Draft of "${saved.name || saved.key}" saved. It is not deployed; running cases are unaffected.`;
     });
 
+  const removeModel = (m: EditorModel) =>
+    act('Deleted.', async () => {
+      await deleteModel(m.type, m.key);
+      setModels((prev) => prev.filter((x) => x.key !== m.key));
+      await refreshModels(m.key === model.key ? models.find((x) => x.key !== m.key && x.status !== 'new')?.key : model.key);
+      return `"${m.name}" deleted.`;
+    });
+
   const create = (name: string, key: string, template: ProcessTemplate) => {
     setNewOpen(false);
     const created: EditorModel = { key, name, type: 'BPMN', fileName: `${key}.bpmn20.xml`, status: 'new', version: 0, xml: processTemplate(template, key, name), hint: NEW_HINT };
     pendingXml.current = created.xml!;
-    setModels((prev) => [...prev, created].sort((a, b) => a.name.localeCompare(b.name)));
+    setModels((prev) => sortModels([...prev, created]));
     setModel(created);
     setNotice({ ok: true, message: `"${name}" created. Configure its steps, then save a draft or deploy.` });
   };
@@ -249,7 +262,7 @@ export function ProcessEditor({ onOpenDecision, onOpenForm, initialKey }: Proces
       setDirty(true);
     } else {
       pendingXml.current = text;
-      setModels((prev) => (existing ? prev : [...prev, opened].sort((a, b) => a.name.localeCompare(b.name))));
+      setModels((prev) => (existing ? prev : sortModels([...prev, opened])));
       setModel(opened);
       setTimeout(() => setDirty(true), 200);
     }
@@ -292,7 +305,7 @@ export function ProcessEditor({ onOpenDecision, onOpenForm, initialKey }: Proces
       notice={notice}
       actions={
         <>
-          <ModelPicker label="Process" models={models} value={model} onChange={setModel} caption={statusLabel} />
+          <ModelPicker label="Process" models={models} value={model} onChange={setModel} isDirty={() => dirty} deletable={(m) => !m.xml && m.status !== 'new'} onDelete={removeModel} caption={statusLabel} />
           <Button variant="outlined" onClick={() => setNewOpen(true)}>
             New
           </Button>

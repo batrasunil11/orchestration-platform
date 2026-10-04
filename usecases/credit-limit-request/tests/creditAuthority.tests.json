@@ -1,0 +1,7 @@
+[
+  {"name": "50m or more goes to the committee", "inputs": {"requestedAmount": 50000000, "riskGrade": "LOW"}, "expected": {"approverLevel": "CREDIT_COMMITTEE"}},
+  {"name": "Very high risk goes to the committee", "inputs": {"requestedAmount": 1000000, "riskGrade": "VERY_HIGH"}, "expected": {"approverLevel": "CREDIT_COMMITTEE"}},
+  {"name": "10m to 50m: director", "inputs": {"requestedAmount": 20000000, "riskGrade": "MEDIUM"}, "expected": {"approverLevel": "DIRECTOR"}},
+  {"name": "Under 10m but high risk: director", "inputs": {"requestedAmount": 5000000, "riskGrade": "HIGH"}, "expected": {"approverLevel": "DIRECTOR"}},
+  {"name": "Under 10m, low or medium: analyst", "inputs": {"requestedAmount": 3000000, "riskGrade": "MEDIUM"}, "expected": {"approverLevel": "CREDIT_ANALYST"}}
+]

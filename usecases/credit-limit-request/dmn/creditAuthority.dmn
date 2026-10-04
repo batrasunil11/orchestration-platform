@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/" xmlns:dmndi="https://www.omg.org/spec/DMN/20191111/DMNDI/" xmlns:dc="http://www.omg.org/spec/DMN/20180521/DC/" id="creditAuthorityDefs" name="Credit authority" namespace="http://orchestration.platform/dmn">
+  <decision id="creditAuthority" name="Credit authority">
+    <decisionTable id="dt1" hitPolicy="FIRST">
+      <input id="in1" label="Requested amount">
+        <inputExpression id="ie1" typeRef="number">
+          <text>requestedAmount</text>
+        </inputExpression>
+      </input>
+      <input id="in2" label="Risk grade">
+        <inputExpression id="ie2" typeRef="string">
+          <text>riskGrade</text>
+        </inputExpression>
+      </input>
+      <output id="out1" label="Approver level" name="approverLevel" typeRef="string" />
+      <rule id="r1">
+        <inputEntry id="r1i1"><text>&gt;= 50000000</text></inputEntry>
+        <inputEntry id="r1i2"><text>-</text></inputEntry>
+        <outputEntry id="r1o1"><text>"CREDIT_COMMITTEE"</text></outputEntry>
+      </rule>
+      <rule id="r2">
+        <inputEntry id="r2i1"><text>-</text></inputEntry>
+        <inputEntry id="r2i2"><text>"VERY_HIGH"</text></inputEntry>
+        <outputEntry id="r2o1"><text>"CREDIT_COMMITTEE"</text></outputEntry>
+      </rule>
+      <rule id="r3">
+        <inputEntry id="r3i1"><text>[10000000..50000000)</text></inputEntry>
+        <inputEntry id="r3i2"><text>-</text></inputEntry>
+        <outputEntry id="r3o1"><text>"DIRECTOR"</text></outputEntry>
+      </rule>
+      <rule id="r4">
+        <inputEntry id="r4i1"><text>&lt; 10000000</text></inputEntry>
+        <inputEntry id="r4i2"><text>"HIGH"</text></inputEntry>
+        <outputEntry id="r4o1"><text>"DIRECTOR"</text></outputEntry>
+      </rule>
+      <rule id="r5">
+        <inputEntry id="r5i1"><text>&lt; 10000000</text></inputEntry>
+        <inputEntry id="r5i2"><text>"LOW","MEDIUM"</text></inputEntry>
+        <outputEntry id="r5o1"><text>"CREDIT_ANALYST"</text></outputEntry>
+      </rule>
+    </decisionTable>
+  </decision>
+</definitions>

@@ -41,10 +41,13 @@ process.on('uncaughtException', async (e) => {
   await browser.close();
   process.exit(1);
 });
-const selectText = async (label) => (await panel().getByRole('combobox', { name: new RegExp(`^${label}`) }).textContent()) ?? '';
+// A drop-down shows its value as text; a long list is a searchable box whose value is in the input
+const selectText = async (label) => (await panel().getByRole('combobox', { name: new RegExp(`^${label}`) }).evaluate((el) => (el.value ?? '') + (el.textContent ?? ''))) ?? '';
 const pickProcess = async (name) => {
   await page.getByRole('combobox', { name: 'Process' }).click();
   await page.getByRole('option', { name }).click();
+  // leaving a diagram with unsaved changes asks first
+  await page.getByTestId('discard-and-switch').click({ timeout: 1500 }).catch(() => {});
   await page.waitForTimeout(1500);
 };
 

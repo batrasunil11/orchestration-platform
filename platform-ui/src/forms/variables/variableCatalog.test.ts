@@ -7,7 +7,7 @@ import { buildCatalog, decisionOutputs, formReads, juelVariables, usagesOf, type
 const usecases = resolve(__dirname, '../../../../usecases');
 const read = (rel: string) => readFileSync(join(usecases, rel), 'utf8');
 const dirs = readdirSync(usecases, { withFileTypes: true }).filter((d) => d.isDirectory());
-const forms: FormDefinition[] = dirs.flatMap((d) => readdirSync(join(usecases, d.name, 'forms')).map((f) => JSON.parse(read(join(d.name, 'forms', f)))));
+const forms: FormDefinition[] = dirs.filter((d) => existsSync(join(usecases, d.name, 'forms'))).flatMap((d) => readdirSync(join(usecases, d.name, 'forms')).map((f) => JSON.parse(read(join(d.name, 'forms', f)))));
 const decisions = dirs.filter((d) => existsSync(join(usecases, d.name, 'dmn'))).flatMap((d) => readdirSync(join(usecases, d.name, 'dmn')).map((f) => ({ key: /id="([^"]+)"/.exec(read(join(d.name, 'dmn', f)).split('<decision ')[1] ?? '')?.[1] ?? f, xml: read(join(d.name, 'dmn', f)) })));
 
 const inputs: CatalogInputs = {

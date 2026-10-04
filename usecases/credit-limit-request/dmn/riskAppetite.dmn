@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/" xmlns:dmndi="https://www.omg.org/spec/DMN/20191111/DMNDI/" xmlns:dc="http://www.omg.org/spec/DMN/20180521/DC/" id="riskAppetiteDefs" name="Risk appetite" namespace="http://orchestration.platform/dmn">
+  <decision id="riskAppetite" name="Risk appetite">
+    <decisionTable id="dt1" hitPolicy="FIRST">
+      <input id="in1" label="Sector">
+        <inputExpression id="ie1" typeRef="string">
+          <text>sector</text>
+        </inputExpression>
+      </input>
+      <input id="in2" label="Risk grade">
+        <inputExpression id="ie2" typeRef="string">
+          <text>riskGrade</text>
+        </inputExpression>
+      </input>
+      <input id="in3" label="Requested amount">
+        <inputExpression id="ie3" typeRef="number">
+          <text>requestedAmount</text>
+        </inputExpression>
+      </input>
+      <output id="out1" label="Within appetite" name="withinAppetite" typeRef="boolean" />
+      <output id="out2" label="Appetite limit" name="appetiteLimit" typeRef="number" />
+      <rule id="r1">
+        <inputEntry id="r1i1"><text>-</text></inputEntry>
+        <inputEntry id="r1i2"><text>"VERY_HIGH"</text></inputEntry>
+        <inputEntry id="r1i3"><text>-</text></inputEntry>
+        <outputEntry id="r1o1"><text>false</text></outputEntry>
+        <outputEntry id="r1o2"><text>0</text></outputEntry>
+      </rule>
+      <rule id="r2">
+        <inputEntry id="r2i1"><text>"SHIPPING","REAL_ESTATE"</text></inputEntry>
+        <inputEntry id="r2i2"><text>"HIGH"</text></inputEntry>
+        <inputEntry id="r2i3"><text>&lt;= 10000000</text></inputEntry>
+        <outputEntry id="r2o1"><text>true</text></outputEntry>
+        <outputEntry id="r2o2"><text>10000000</text></outputEntry>
+      </rule>
+      <rule id="r3">
+        <inputEntry id="r3i1"><text>"SHIPPING","REAL_ESTATE"</text></inputEntry>
+        <inputEntry id="r3i2"><text>"HIGH"</text></inputEntry>
+        <inputEntry id="r3i3"><text>&gt; 10000000</text></inputEntry>
+        <outputEntry id="r3o1"><text>false</text></outputEntry>
+        <outputEntry id="r3o2"><text>10000000</text></outputEntry>
+      </rule>
+      <rule id="r4">
+        <inputEntry id="r4i1"><text>-</text></inputEntry>
+        <inputEntry id="r4i2"><text>"HIGH"</text></inputEntry>
+        <inputEntry id="r4i3"><text>&lt;= 25000000</text></inputEntry>
+        <outputEntry id="r4o1"><text>true</text></outputEntry>
+        <outputEntry id="r4o2"><text>25000000</text></outputEntry>
+      </rule>
+      <rule id="r5">
+        <inputEntry id="r5i1"><text>-</text></inputEntry>
+        <inputEntry id="r5i2"><text>"HIGH"</text></inputEntry>
+        <inputEntry id="r5i3"><text>&gt; 25000000</text></inputEntry>
+        <outputEntry id="r5o1"><text>false</text></outputEntry>
+        <outputEntry id="r5o2"><text>25000000</text></outputEntry>
+      </rule>
+      <rule id="r6">
+        <inputEntry id="r6i1"><text>-</text></inputEntry>
+        <inputEntry id="r6i2"><text>"MEDIUM"</text></inputEntry>
+        <inputEntry id="r6i3"><text>&lt;= 75000000</text></inputEntry>
+        <outputEntry id="r6o1"><text>true</text></outputEntry>
+        <outputEntry id="r6o2"><text>75000000</text></outputEntry>
+      </rule>
+      <rule id="r7">
+        <inputEntry id="r7i1"><text>-</text></inputEntry>
+        <inputEntry id="r7i2"><text>"MEDIUM"</text></inputEntry>
+        <inputEntry id="r7i3"><text>&gt; 75000000</text></inputEntry>
+        <outputEntry id="r7o1"><text>false</text></outputEntry>
+        <outputEntry id="r7o2"><text>75000000</text></outputEntry>
+      </rule>
+      <rule id="r8">
+        <inputEntry id="r8i1"><text>-</text></inputEntry>
+        <inputEntry id="r8i2"><text>"LOW"</text></inputEntry>
+        <inputEntry id="r8i3"><text>&lt;= 200000000</text></inputEntry>
+        <outputEntry id="r8o1"><text>true</text></outputEntry>
+        <outputEntry id="r8o2"><text>200000000</text></outputEntry>
+      </rule>
+      <rule id="r9">
+        <inputEntry id="r9i1"><text>-</text></inputEntry>
+        <inputEntry id="r9i2"><text>-</text></inputEntry>
+        <inputEntry id="r9i3"><text>-</text></inputEntry>
+        <outputEntry id="r9o1"><text>false</text></outputEntry>
+        <outputEntry id="r9o2"><text>200000000</text></outputEntry>
+      </rule>
+    </decisionTable>
+  </decision>
+</definitions>

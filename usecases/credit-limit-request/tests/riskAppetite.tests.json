@@ -1,0 +1,8 @@
+[
+  {"name": "Very high risk is never within appetite", "inputs": {"sector": "FINANCIALS", "riskGrade": "VERY_HIGH", "requestedAmount": 1000000}, "expected": {"withinAppetite": false, "appetiteLimit": 0}},
+  {"name": "Shipping, high risk, small", "inputs": {"sector": "SHIPPING", "riskGrade": "HIGH", "requestedAmount": 8000000}, "expected": {"withinAppetite": true, "appetiteLimit": 10000000}},
+  {"name": "Shipping, high risk, over the sector cap", "inputs": {"sector": "SHIPPING", "riskGrade": "HIGH", "requestedAmount": 12000000}, "expected": {"withinAppetite": false, "appetiteLimit": 10000000}},
+  {"name": "High risk elsewhere within 25m", "inputs": {"sector": "ENERGY", "riskGrade": "HIGH", "requestedAmount": 12000000}, "expected": {"withinAppetite": true, "appetiteLimit": 25000000}},
+  {"name": "Medium risk over 75m", "inputs": {"sector": "ENERGY", "riskGrade": "MEDIUM", "requestedAmount": 80000000}, "expected": {"withinAppetite": false, "appetiteLimit": 75000000}},
+  {"name": "Low risk within 200m", "inputs": {"sector": "FINANCIALS", "riskGrade": "LOW", "requestedAmount": 150000000}, "expected": {"withinAppetite": true, "appetiteLimit": 200000000}}
+]

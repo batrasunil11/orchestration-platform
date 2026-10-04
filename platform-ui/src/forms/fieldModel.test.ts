@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { FormDefinition } from '../usecases/catalog';
@@ -8,6 +8,7 @@ import { columnsOf, layoutOf } from './layout';
 const usecases = resolve(__dirname, '../../../usecases');
 const bundled: FormDefinition[] = readdirSync(usecases, { withFileTypes: true })
   .filter((d) => d.isDirectory())
+  .filter((d) => existsSync(join(usecases, d.name, 'forms')))
   .flatMap((d) => readdirSync(join(usecases, d.name, 'forms')).map((f) => JSON.parse(readFileSync(join(usecases, d.name, 'forms', f), 'utf8'))));
 
 const field = (f: Omit<FieldSpec, 'id' | 'span' | 'required'> & Partial<Pick<FieldSpec, 'span' | 'required'>>): FieldSpec => ({ id: nextId('f'), span: 12, required: false, ...f });

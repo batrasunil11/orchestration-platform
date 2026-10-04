@@ -67,9 +67,51 @@ interface SelectPropProps {
   error?: boolean;
 }
 
+/** Lists longer than this become a searchable box (type to filter by label or key) */
+const SEARCHABLE_FROM = 8;
+
 export function SelectProp({ label, value, options, onChange, helper, emptyLabel, error }: SelectPropProps) {
   const known = options.some((o) => o.value === value);
   const current = known ? (value as string) : '';
+  if (options.length > SEARCHABLE_FROM) {
+    const selected = options.find((o) => o.value === value) ?? null;
+    return (
+      <Autocomplete
+        size="small"
+        fullWidth
+        autoHighlight
+        options={options}
+        value={selected}
+        onChange={(_, o) => onChange(o?.value ?? '')}
+        isOptionEqualToValue={(a, b) => a.value === b.value}
+        getOptionLabel={(o) => o.label}
+        filterOptions={(all, { inputValue }) => {
+          const text = inputValue.trim().toLowerCase();
+          if (!text || text === selected?.label.toLowerCase()) return all;
+          return all.filter((o) => o.label.toLowerCase().includes(text) || o.value.toLowerCase().includes(text) || (o.hint ?? '').toLowerCase().includes(text));
+        }}
+        slotProps={{ listbox: { sx: { maxHeight: 360 } } }}
+        renderOption={(props, o) => {
+          const { key: _key, ...rest } = props as typeof props & { key?: string };
+          return (
+            <li {...rest} key={o.value}>
+              <Box>
+                {o.label}
+                {o.hint && (
+                  <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+                    {o.hint}
+                  </Typography>
+                )}
+              </Box>
+            </li>
+          );
+        }}
+        renderInput={(params) => (
+          <TextField {...params} label={label} error={error} placeholder={emptyLabel ?? 'Type to search…'} helperText={!known && value ? `Currently "${value}" (not in the list)` : helper} />
+        )}
+      />
+    );
+  }
   return (
     <TextField
       select

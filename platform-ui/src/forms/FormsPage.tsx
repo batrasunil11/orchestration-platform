@@ -7,10 +7,10 @@ import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
 import { EditorFrame, type Notice } from '../modeler/EditorFrame';
 import { ModelPicker } from '../modeler/ModelPicker';
 import { NewModelDialog } from '../modeler/NewModelDialog';
-import { mergeModels, statusLabel, type EditorModel } from '../modeler/editorModels';
+import { mergeModels, sortModels, statusLabel, type EditorModel } from '../modeler/editorModels';
 import { downloadText } from '../modeler/templates';
 import { SelectProp, TextProp } from '../modeler/properties/fields';
-import { deleteDraft, listModels, saveDraft, workingCopy } from '../api/models';
+import { deleteDraft, deleteModel, listModels, saveDraft, workingCopy } from '../api/models';
 import { publishForm } from '../api/forms';
 import { ALL_FORMS, ALL_PROCESSES, type FormDefinition } from '../usecases/catalog';
 import { loadForms } from './formsStore';
@@ -90,7 +90,7 @@ export function FormsPage({ initialKey }: FormsPageProps) {
     const merged = mergeModels('FORM', LOCAL, registry);
     const unsaved = (prev: EditorModel[]) =>
       prev.filter((m) => !merged.some((r) => r.key === m.key)).map((m) => ({ ...m, status: 'new' as const, draftId: undefined }));
-    setModels((prev) => [...merged, ...unsaved(prev)].sort((a, b) => a.name.localeCompare(b.name)));
+    setModels((prev) => sortModels([...merged, ...unsaved(prev)]));
     setModel((prev) => merged.find((m) => m.key === (selectKey ?? prev.key)) ?? unsaved([prev])[0]);
     const byKey = new Map(ALL_PROCESSES.map((p) => [p.key, { key: p.key, name: p.name }]));
     registry.filter((m) => m.type === 'BPMN' && m.status !== 'DRAFT').forEach((m) => byKey.set(m.key, { key: m.key, name: m.name }));
@@ -187,7 +187,7 @@ export function FormsPage({ initialKey }: FormsPageProps) {
     const def = emptyDefinition(key, title);
     const created: EditorModel = { key, name: title, type: 'FORM', fileName: `${key}.form.json`, status: 'new', version: 0, xml: JSON.stringify(def), hint: NEW_HINT };
     pendingJson.current = created.xml!;
-    setModels((prev) => [...prev, created].sort((a, b) => a.name.localeCompare(b.name)));
+    setModels((prev) => sortModels([...prev, created]));
     setModel(created);
   };
 
@@ -207,12 +207,20 @@ export function FormsPage({ initialKey }: FormsPageProps) {
     if (existing && existing.key === model.key) {
       setReloadToken((t) => t + 1);
     } else {
-      setModels((prev) => (existing ? prev : [...prev, opened].sort((a, b) => a.name.localeCompare(b.name))));
+      setModels((prev) => (existing ? prev : sortModels([...prev, opened])));
       setModel(opened);
     }
     setTimeout(() => setDirty(true), 300);
     setNotice({ ok: true, message: `${file.name} opened as "${opened.name}". Save a draft or publish to keep it.` });
   };
+
+  const removeModel = (m: EditorModel) =>
+    act(async () => {
+      await deleteModel(m.type, m.key);
+      setModels((prev) => prev.filter((x) => x.key !== m.key));
+      await Promise.all([refreshModels(m.key === model.key ? models.find((x) => x.key !== m.key && x.status !== 'new')?.key : model.key), loadForms(true)]);
+      return `"${m.name}" deleted.`;
+    });
 
   const removeDraft = () =>
     act(async () => {
@@ -322,7 +330,7 @@ export function FormsPage({ initialKey }: FormsPageProps) {
       notice={notice}
       actions={
         <>
-          <ModelPicker label="Form" models={models} value={model} onChange={setModel} caption={(m) => statusLabel(m).replace('Deployed', 'Published').replace('deployed', 'published')} />
+          <ModelPicker label="Form" models={models} value={model} onChange={setModel} isDirty={() => dirty} deletable={(m) => !m.xml && m.status !== 'new'} onDelete={removeModel} caption={(m) => statusLabel(m).replace('Deployed', 'Published').replace('deployed', 'published')} />
           <ToggleButtonGroup size="small" exclusive value={mode} onChange={(_, v) => v && setMode(v)}>
             <ToggleButton value="design" disabled={!spec}>
               Design

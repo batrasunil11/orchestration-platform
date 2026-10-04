@@ -7,6 +7,7 @@
 // Needs the engine (8080) and the UI dev server (5173). Run: npm run check:forms
 import { mkdirSync } from 'node:fs';
 import { chromium } from 'playwright';
+import { cleanupStamp } from './lib/cleanup.mjs';
 
 // The UI under test; UI_URL points at another dev server (one proxying to a second engine, for example)
 const BASE = process.env.UI_URL ?? 'http://localhost:5173';
@@ -30,6 +31,7 @@ process.on('uncaughtException', async (e) => {
   console.log('FAIL', e.message.split('\n')[0]);
   errors.forEach((err) => console.log(' console:', err));
   await page.screenshot({ path: `${OUT}/forms-failure.png` }).catch(() => {});
+  await cleanupStamp(BASE, STAMP);
   await browser.close();
   process.exit(1);
 });
@@ -650,5 +652,6 @@ check(restored === changed + 1 && (await statusChip()).includes(`Published versi
 
 console.log(`\n${failures.length} failure(s); console errors: ${errors.length}; form ${formKey}`);
 errors.forEach((e) => console.log(' -', e));
+await cleanupStamp(BASE, STAMP);
 await browser.close();
 process.exit(failures.length || errors.length ? 1 : 0);

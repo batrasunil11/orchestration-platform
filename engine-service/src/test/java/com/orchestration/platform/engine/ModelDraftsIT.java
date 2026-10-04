@@ -28,6 +28,7 @@ class ModelDraftsIT {
 
     @Autowired ModelController controller;
     @Autowired ModelRegistry registry;
+    @Autowired org.flowable.engine.RuntimeService runtimeService;
 
     @Test
     void aDraftIsSavedFromTheFileAloneReopenedAndReplacedWhenDeployed() throws IOException {
@@ -64,6 +65,32 @@ class ModelDraftsIT {
         assertThat(controller.startForms())
                 .extracting(ProcessModelService.StartForm::processKey, ProcessModelService.StartForm::formKey)
                 .contains(org.assertj.core.groups.Tuple.tuple("creditApproval", "credit-request"));
+    }
+
+    @Test
+    void aModelCanBeDeletedWithAllItsVersionsAndDeployments() throws IOException {
+        String dmn = read("credit-limit-request/dmn/riskAppetite.dmn");
+        controller.deployDecision(new ModelController.ModelUpload("riskAppetite.dmn", dmn, "analyst"));
+        controller.deployDecision(new ModelController.ModelUpload("riskAppetite.dmn", dmn, "analyst"));
+        controller.saveDraft(new ModelController.ModelUpload(null, dmn, "analyst"));
+        assertThat(registry.list().stream().filter(m -> m.key().equals("riskAppetite"))).hasSize(3);
+
+        assertThat(controller.delete(ModelVersion.ModelType.DMN, "riskAppetite", false).getStatusCode().value()).isEqualTo(200);
+        assertThat(registry.list().stream().filter(m -> m.key().equals("riskAppetite"))).isEmpty();
+        assertThat(controller.delete(ModelVersion.ModelType.DMN, "riskAppetite", false).getStatusCode().value()).isEqualTo(404);
+    }
+
+    @Test
+    void aProcessWithRunningCasesIsNotDeletedUnlessCascaded() throws IOException {
+        controller.deployDecision(new ModelController.ModelUpload("approval-authority.dmn", read("credit-approval-routing/dmn/approval-authority.dmn"), "analyst"));
+        controller.deployProcess(new ModelController.ModelUpload("credit-approval.bpmn20.xml", read("credit-approval-routing/bpmn/credit-approval.bpmn20.xml"), "analyst"));
+        runtimeService.startProcessInstanceByKey("creditApproval", java.util.Map.of("exposureAmount", 1_000_000d, "internalRating", "A", "borrower", "Test Corp"));
+
+        assertThat(controller.delete(ModelVersion.ModelType.BPMN, "creditApproval", false).getStatusCode().value()).isEqualTo(409);
+        assertThat(registry.list().stream().filter(m -> m.key().equals("creditApproval"))).isNotEmpty();
+
+        assertThat(controller.delete(ModelVersion.ModelType.BPMN, "creditApproval", true).getStatusCode().value()).isEqualTo(200);
+        assertThat(registry.list().stream().filter(m -> m.key().equals("creditApproval"))).isEmpty();
     }
 
     @Test

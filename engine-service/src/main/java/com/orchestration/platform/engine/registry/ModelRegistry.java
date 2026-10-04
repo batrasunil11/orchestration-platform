@@ -94,6 +94,22 @@ public class ModelRegistry {
                 .update();
     }
 
+    /** Engine deployments made for every version of a model, for removing them together with the model. */
+    public List<String> deploymentIds(ModelVersion.ModelType type, String key) {
+        return jdbc.sql("SELECT DISTINCT deployment_id FROM platform_model_version WHERE model_type = ? AND model_key = ? AND deployment_id IS NOT NULL")
+                .params(type.name(), key)
+                .query(String.class)
+                .list();
+    }
+
+    /** Removes every version and the draft of a model from the registry. Returns how many rows went. */
+    @Transactional
+    public int deleteAll(ModelVersion.ModelType type, String key) {
+        return jdbc.sql("DELETE FROM platform_model_version WHERE model_type = ? AND model_key = ?")
+                .params(type.name(), key)
+                .update();
+    }
+
     public List<ModelVersion> list() {
         return jdbc.sql("SELECT " + SUMMARY_COLUMNS + " FROM platform_model_version ORDER BY model_type, model_key, version DESC")
                 .query(this::map)

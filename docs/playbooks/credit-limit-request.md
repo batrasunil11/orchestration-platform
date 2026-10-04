@@ -195,6 +195,11 @@ one per line: `FINANCIALS | Financials`, `ENERGY | Energy`, `SHIPPING | Shipping
 `INFRASTRUCTURE | Infrastructure`, `RETAIL | Retail`, `REAL_ESTATE | Real estate`; Rules → Required = Yes.
 *Publish*.
 
+> **Shortcut.** The three tables below are also in the repository as files
+> (`usecases/credit-limit-request/dmn/`, with test cases in `tests/`). To load them without typing, deploy
+> the three files (**Rules** → *File* → *Import a DMN file…*, then *Deploy*); to build them yourself, follow 2.2 to 2.4.
+> Either way, open each from the *Rules table* list to see the finished table.
+
 ### 2.2 Rules table: Credit risk grade
 
 1. **Rules** → *New*. *Name* `Credit risk grade`, *Key* `creditRiskGrade` → *Create*. A table with one
