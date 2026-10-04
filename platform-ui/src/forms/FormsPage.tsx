@@ -18,6 +18,7 @@ import { ALL_FORMS, ALL_PROCESSES, type FormDefinition } from '../usecases/catal
 import { loadForms } from './formsStore';
 import { allCells, allFields, defaultSpan, fromDefinition, isDataField, nextId, sampleContext, toDefinition, type FieldSpec, type FormSpec } from './fieldModel';
 import { insertCell } from './blocks';
+import { applyCalculations, calculationsOf } from './calculations';
 import { GRID } from './layout';
 import { referencedVariables } from './rules';
 import { labelOf } from './display';
@@ -273,12 +274,25 @@ export function FormsPage({ initialKey }: FormsPageProps) {
       if (!own.has(o.name) && o.sample !== undefined && o.sample !== null) generated[o.name] = o.sample;
     });
     Object.entries(recordSamples).forEach(([k, v]) => (generated[k] = v));
+    // Numbers the person would type get a plausible value, so a total that adds two of them shows a result
+    allFields(spec.blocks)
+      .filter((f) => isDataField(f) && (f.type === 'number' || f.type === 'amount'))
+      .forEach((f) => {
+        const guess = sampleContext([f.name])[f.name];
+        if (typeof guess === 'number' && generated[f.name] === undefined) generated[f.name] = guess;
+      });
+    const typed = Object.fromEntries(Object.entries(sampleOverrides).filter(([, v]) => v !== undefined));
     Object.entries(sampleOverrides).forEach(([k, v]) => {
       if (v === undefined) delete generated[k];
       else generated[k] = v;
     });
+    // Calculated fields get their sample result too, so an expression that builds on one of them can be read
+    const calculated = applyCalculations(calculationsOf(definition), {}, generated);
+    Object.entries(calculated).forEach(([k, v]) => {
+      if (!(k in typed)) generated[k] = v;
+    });
     return generated;
-  }, [spec, availableHere, catalog, observed, sampleOverrides, recordSamples]);
+  }, [spec, definition, availableHere, catalog, observed, sampleOverrides, recordSamples]);
 
   const variables: VariableOption[] = useMemo(() => {
     if (!spec) return [];

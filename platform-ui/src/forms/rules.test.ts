@@ -42,6 +42,8 @@ describe('data that is not there yet', () => {
     expect(evaluateFeel('counterparty.internalRating', {})).toEqual({ value: null });
     expect(evaluateFeel('counterparty.internalRating', { counterparty: { value: 'CL-1' } })).toEqual({ value: null });
     expect(evaluateFeel('counterparty.internalRating', { counterparty: { internalRating: 'AA' } })).toEqual({ value: 'AA' });
+    expect(evaluateFeel('currentExposure + requestedAmount', {})).toEqual({ value: null });
+    expect(evaluateFeel('currentExposure + requestedAmount', { currentExposure: 8, requestedAmount: 3 })).toEqual({ value: 11 });
     // a real mistake is still reported
     expect(evaluateFeel('amount > > 1', { amount: 1 }).error).toBeDefined();
   });
