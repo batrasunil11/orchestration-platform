@@ -211,7 +211,7 @@ field to share a row (a vertical bar shows where it lands). Select a field to se
 the right pane; the <em>Field name</em> follows the label until you change it, so set the label first and
 then correct the name if needed.</li>
 </ol>
-<div class="table-scroll"><table><thead><tr><th>Control (palette)</th><th>Label</th><th>Field name</th><th>Settings (General / Rules / Validation)</th><th>Width</th></tr></thead><tbody><tr><td>Autocomplete</td><td><code>Counterparty</code></td><td><code>counterparty</code></td><td><em>Options come from</em>: <strong>A data source</strong> → <em>Data source</em>: <strong>CRM clients</strong>. Turn on <strong>Store the whole record</strong>. Rules: <em>Required</em> = Yes</td><td>half</td></tr>
+<div class="table-scroll"><table><thead><tr><th>Control (palette)</th><th>Label</th><th>Field name</th><th>Settings (General / Rules / Validation)</th><th>Width</th></tr></thead><tbody><tr><td>Autocomplete</td><td><code>Counterparty</code></td><td><code>counterparty</code></td><td><em>Options come from</em>: <strong>A data source</strong> → <em>Data source</em>: <strong>CRM clients</strong> (not <em>Counterparties</em>: only the CRM records carry rating, sector and exposure). Turn on <strong>Store the whole record</strong>. Rules: <em>Required</em> = Yes</td><td>half</td></tr>
 <tr><td>Choice</td><td><code>Facility type</code></td><td><code>facilityType</code></td><td><em>Options, one per line</em>: <code>REVOLVER | Revolving credit</code>, <code>TERM | Term loan</code>, <code>GUARANTEE | Guarantee</code>, <code>TRADE_FINANCE | Trade finance</code>. Rules: Required = Yes</td><td>half</td></tr>
 <tr><td>Amount</td><td><code>Requested amount</code></td><td><code>requestedAmount</code></td><td><em>Currency</em> <code>{{currency}}</code> (shows the currency chosen below). Validation: <em>Minimum</em> <code>1</code>. Rules: Required = Yes</td><td>one third</td></tr>
 <tr><td>Autocomplete</td><td><code>Currency</code></td><td><code>currency</code></td><td><em>Options come from</em>: A data source → <strong>Currencies</strong>. <em>Default value</em> <code>USD</code>. Rules: Required = Yes</td><td>one third</td></tr>
@@ -410,15 +410,22 @@ dependent drop-downs.</p>
 <li>Delete the <em>Internal rating</em> and <em>Sector</em> choices (select, Delete).</li>
 <li>Add <strong>Calculated</strong> fields (Rich group), <em>Result</em> text unless said otherwise, placed in one row:</li>
 </ol>
-<div class="table-scroll"><table><thead><tr><th>Label</th><th>Field name</th><th>Expression</th><th>Format</th></tr></thead><tbody><tr><td><code>Internal rating</code></td><td><code>internalRating</code></td><td><code>counterparty.internalRating</code></td><td>As is</td></tr>
-<tr><td><code>Sector</code></td><td><code>sector</code></td><td><code>counterparty.sector</code></td><td>As is</td></tr>
-<tr><td><code>Current exposure</code></td><td><code>currentExposure</code></td><td><code>counterparty.currentExposure</code> (Result <em>Number</em>)</td><td>Amount</td></tr>
-<tr><td><code>Total exposure after this request</code></td><td><code>totalExposure</code></td><td><code>currentExposure + requestedAmount</code> (Result Number)</td><td>Amount</td></tr></tbody></table></div>
+<div class="table-scroll"><table><thead><tr><th>Label</th><th>Field name</th><th>Expression</th><th>Format</th><th>Width</th></tr></thead><tbody><tr><td><code>Internal rating</code></td><td><code>internalRating</code></td><td><code>counterparty.internalRating</code></td><td>As is</td><td>One quarter (3)</td></tr>
+<tr><td><code>Sector</code></td><td><code>sector</code></td><td><code>counterparty.sector</code></td><td>As is</td><td>One quarter (3)</td></tr>
+<tr><td><code>Current exposure</code></td><td><code>currentExposure</code></td><td><code>counterparty.currentExposure</code> (Result <em>Number</em>)</td><td>Amount</td><td>One quarter (3)</td></tr>
+<tr><td><code>Total exposure after this request</code></td><td><code>totalExposure</code></td><td><code>currentExposure + requestedAmount</code> (Result Number)</td><td>Amount</td><td>One quarter (3)</td></tr></tbody></table></div>
+<blockquote>
+<p>These only fill once a counterparty from <strong>CRM clients</strong> is picked. If the field says &quot;nothing&quot; or the
+expression helper says <code>counterparty has no &quot;internalRating&quot;</code>, the Counterparty control uses the wrong
+data source: open it and set <em>Data source</em> to <strong>CRM clients</strong> (not <em>Counterparties</em>, which has no
+rating, sector or exposure) with <em>Store the whole record</em> on. In the designer the first CRM client
+is the sample, so the helper under the expression shows a value right away.</p>
+</blockquote>
 <p>   and, for the connectors of 3.3 and the limits booking of Phase 5, three more (they can sit in a
    collapsed <em>Section</em> called <code>Derived data</code>):</p>
-<div class="table-scroll"><table><thead><tr><th>Label</th><th>Field name</th><th>Expression</th></tr></thead><tbody><tr><td><code>Legal name</code></td><td><code>legalName</code></td><td><code>counterparty.label</code></td></tr>
-<tr><td><code>Country of incorporation</code></td><td><code>countryOfIncorporation</code></td><td><code>counterparty.country</code></td></tr>
-<tr><td><code>Client id</code></td><td><code>clientId</code></td><td><code>counterparty.value</code></td></tr></tbody></table></div>
+<div class="table-scroll"><table><thead><tr><th>Label</th><th>Field name</th><th>Expression</th><th>Width</th></tr></thead><tbody><tr><td><code>Legal name</code></td><td><code>legalName</code></td><td><code>counterparty.label</code></td><td>One third (4)</td></tr>
+<tr><td><code>Country of incorporation</code></td><td><code>countryOfIncorporation</code></td><td><code>counterparty.country</code></td><td>One third (4)</td></tr>
+<tr><td><code>Client id</code></td><td><code>clientId</code></td><td><code>counterparty.value</code></td><td>One third (4)</td></tr></tbody></table></div>
 <ol start="3">
 <li>Add a <strong>Note</strong>, kind <em>Warning</em>, text <code>This more than doubles the exposure on {{counterparty.label}}.</code>,
 Rules → <em>Visible</em> → when a condition holds → FEEL <code>requestedAmount &gt; currentExposure * 2</code>. (The RAF

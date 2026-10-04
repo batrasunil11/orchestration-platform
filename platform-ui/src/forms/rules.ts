@@ -25,7 +25,9 @@ export const NO_RULES: RuleOutcome = { visible: true, disabled: false, readOnly:
 export function evaluateFeel(expression: string, scope: Record<string, unknown>): { value: unknown; error?: string } {
   try {
     const { value, warnings } = evaluate(expression, scope);
-    const fatal = warnings.find((w) => w.type !== 'NO_VARIABLE_FOUND');
+    // Data that is not there yet is not a mistake in the expression: counterparty.internalRating is empty until a
+    // counterparty is picked. The value is null then (the result shows "nothing", rules do not apply).
+    const fatal = warnings.find((w) => !['NO_VARIABLE_FOUND', 'NO_PROPERTY_FOUND', 'NO_CONTEXT_ENTRY_FOUND'].includes(w.type));
     return fatal ? { value, error: fatal.message } : { value };
   } catch (e) {
     return { value: null, error: e instanceof Error ? e.message : String(e) };

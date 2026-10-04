@@ -98,7 +98,7 @@ information computed from the models, so you can check your work against it.
 
 | Control (palette) | Label | Field name | Settings (General / Rules / Validation) | Width |
 |---|---|---|---|---|
-| Autocomplete | `Counterparty` | `counterparty` | *Options come from*: **A data source** → *Data source*: **CRM clients**. Turn on **Store the whole record**. Rules: *Required* = Yes | half |
+| Autocomplete | `Counterparty` | `counterparty` | *Options come from*: **A data source** → *Data source*: **CRM clients** (not *Counterparties*: only the CRM records carry rating, sector and exposure). Turn on **Store the whole record**. Rules: *Required* = Yes | half |
 | Choice | `Facility type` | `facilityType` | *Options, one per line*: `REVOLVER \| Revolving credit`, `TERM \| Term loan`, `GUARANTEE \| Guarantee`, `TRADE_FINANCE \| Trade finance`. Rules: Required = Yes | half |
 | Amount | `Requested amount` | `requestedAmount` | *Currency* `{{currency}}` (shows the currency chosen below). Validation: *Minimum* `1`. Rules: Required = Yes | one third |
 | Autocomplete | `Currency` | `currency` | *Options come from*: A data source → **Currencies**. *Default value* `USD`. Rules: Required = Yes | one third |
@@ -327,21 +327,27 @@ dependent drop-downs.
 1. Delete the *Internal rating* and *Sector* choices (select, Delete).
 2. Add **Calculated** fields (Rich group), *Result* text unless said otherwise, placed in one row:
 
-| Label | Field name | Expression | Format |
-|---|---|---|---|
-| `Internal rating` | `internalRating` | `counterparty.internalRating` | As is |
-| `Sector` | `sector` | `counterparty.sector` | As is |
-| `Current exposure` | `currentExposure` | `counterparty.currentExposure` (Result *Number*) | Amount |
-| `Total exposure after this request` | `totalExposure` | `currentExposure + requestedAmount` (Result Number) | Amount |
+| Label | Field name | Expression | Format | Width |
+|---|---|---|---|---|
+| `Internal rating` | `internalRating` | `counterparty.internalRating` | As is | One quarter (3) |
+| `Sector` | `sector` | `counterparty.sector` | As is | One quarter (3) |
+| `Current exposure` | `currentExposure` | `counterparty.currentExposure` (Result *Number*) | Amount | One quarter (3) |
+| `Total exposure after this request` | `totalExposure` | `currentExposure + requestedAmount` (Result Number) | Amount | One quarter (3) |
+
+   > These only fill once a counterparty from **CRM clients** is picked. If the field says "nothing" or the
+   > expression helper says `counterparty has no "internalRating"`, the Counterparty control uses the wrong
+   > data source: open it and set *Data source* to **CRM clients** (not *Counterparties*, which has no
+   > rating, sector or exposure) with *Store the whole record* on. In the designer the first CRM client
+   > is the sample, so the helper under the expression shows a value right away.
 
    and, for the connectors of 3.3 and the limits booking of Phase 5, three more (they can sit in a
    collapsed *Section* called `Derived data`):
 
-| Label | Field name | Expression |
-|---|---|---|
-| `Legal name` | `legalName` | `counterparty.label` |
-| `Country of incorporation` | `countryOfIncorporation` | `counterparty.country` |
-| `Client id` | `clientId` | `counterparty.value` |
+| Label | Field name | Expression | Width |
+|---|---|---|---|
+| `Legal name` | `legalName` | `counterparty.label` | One third (4) |
+| `Country of incorporation` | `countryOfIncorporation` | `counterparty.country` | One third (4) |
+| `Client id` | `clientId` | `counterparty.value` | One third (4) |
 
 3. Add a **Note**, kind *Warning*, text `This more than doubles the exposure on {{counterparty.label}}.`,
    Rules → *Visible* → when a condition holds → FEEL `requestedAmount > currentExposure * 2`. (The RAF

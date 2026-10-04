@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { evaluateRules, formatSimpleRule, parseSimpleRule, referencedVariables, ruleErrors } from './rules';
+import { evaluateFeel, evaluateRules, formatSimpleRule, parseSimpleRule, referencedVariables, ruleErrors } from './rules';
 
 describe('form rules (FEEL)', () => {
   it('evaluates visible / disabled / read-only / required against case data and typed values', () => {
@@ -33,5 +33,16 @@ describe('form rules (FEEL)', () => {
   it('lists the variables an expression refers to', () => {
     expect(referencedVariables('(decision = "REJECT") and (sum(rows.amount) > limit)')).toEqual(['decision', 'rows', 'limit']);
     expect(referencedVariables('not(flag) or country in ["US"]')).toEqual(['flag', 'country']);
+  });
+});
+
+describe('data that is not there yet', () => {
+  it('reads a path through an empty record as nothing, not as an error', () => {
+    expect(evaluateFeel('counterparty.internalRating', { counterparty: null })).toEqual({ value: null });
+    expect(evaluateFeel('counterparty.internalRating', {})).toEqual({ value: null });
+    expect(evaluateFeel('counterparty.internalRating', { counterparty: { value: 'CL-1' } })).toEqual({ value: null });
+    expect(evaluateFeel('counterparty.internalRating', { counterparty: { internalRating: 'AA' } })).toEqual({ value: 'AA' });
+    // a real mistake is still reported
+    expect(evaluateFeel('amount > > 1', { amount: 1 }).error).toBeDefined();
   });
 });

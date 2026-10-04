@@ -12,6 +12,8 @@ import { downloadText } from '../modeler/templates';
 import { SelectProp, TextProp } from '../modeler/properties/fields';
 import { deleteDraft, deleteModel, listModels, saveDraft, workingCopy } from '../api/models';
 import { publishForm } from '../api/forms';
+import { searchLookup } from '../api/lookups';
+import { fromEntry } from './widgets/options';
 import { ALL_FORMS, ALL_PROCESSES, type FormDefinition } from '../usecases/catalog';
 import { loadForms } from './formsStore';
 import { allCells, allFields, defaultSpan, fromDefinition, isDataField, nextId, sampleContext, toDefinition, type FieldSpec, type FormSpec } from './fieldModel';
@@ -238,6 +240,28 @@ export function FormsPage({ initialKey }: FormsPageProps) {
   const availableHere = useMemo(() => (currentUsage?.elementId && catalog ? new Set(catalog.availableAt[currentUsage.elementId] ?? []) : null), [currentUsage, catalog]);
   const observed = useObserved(currentUsage?.processKey ?? null);
 
+  // A field that keeps the whole record of a data source (the counterparty): its first entry is the sample, so
+  // calculated fields and rules that read counterparty.internalRating show a real value while designing
+  const recordSources = useMemo(() => (spec ? allFields(spec.blocks).filter((f) => f.storeRecord && f.source === 'lookup' && f.lookup).map((f) => ({ name: f.name, lookup: f.lookup as string })) : []), [spec]);
+  const recordKey = JSON.stringify(recordSources);
+  const [recordSamples, setRecordSamples] = useState<Record<string, Record<string, unknown>>>({});
+  useEffect(() => {
+    let cancelled = false;
+    Promise.all(
+      (JSON.parse(recordKey) as { name: string; lookup: string }[]).map(async (s): Promise<[string, Record<string, unknown>] | null> => {
+        try {
+          const first = (await searchLookup(s.lookup, { limit: 1 }))[0];
+          return first ? [s.name, fromEntry(first).record ?? {}] : null;
+        } catch {
+          return null;
+        }
+      })
+    ).then((found) => !cancelled && setRecordSamples(Object.fromEntries(found.filter((f): f is [string, Record<string, unknown>] => f !== null))));
+    return () => {
+      cancelled = true;
+    };
+  }, [recordKey]);
+
   // Sample case data for the canvas: what real cases carried, else a plausible value, else what the author typed
   const sample = useMemo(() => {
     if (!spec) return {};
@@ -248,12 +272,13 @@ export function FormsPage({ initialKey }: FormsPageProps) {
     observed.forEach((o) => {
       if (!own.has(o.name) && o.sample !== undefined && o.sample !== null) generated[o.name] = o.sample;
     });
+    Object.entries(recordSamples).forEach(([k, v]) => (generated[k] = v));
     Object.entries(sampleOverrides).forEach(([k, v]) => {
       if (v === undefined) delete generated[k];
       else generated[k] = v;
     });
     return generated;
-  }, [spec, availableHere, catalog, observed, sampleOverrides]);
+  }, [spec, availableHere, catalog, observed, sampleOverrides, recordSamples]);
 
   const variables: VariableOption[] = useMemo(() => {
     if (!spec) return [];

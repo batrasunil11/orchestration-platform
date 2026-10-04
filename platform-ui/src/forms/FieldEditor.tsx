@@ -89,6 +89,24 @@ function OptionsField({ field, onChange, helperText }: { field: FieldSpec; onCha
   );
 }
 
+/**
+ * Why `counterparty.internalRating` shows nothing: the record is not picked yet, or the data source behind it does
+ * not carry that field (picking "Counterparties" instead of "CRM clients" is the classic).
+ */
+function missingPathHint(expression: string, scope: Record<string, unknown>): string | undefined {
+  for (const m of expression.matchAll(/\b([A-Za-z_]\w*)\.([A-Za-z_]\w*)/g)) {
+    const [, root, property] = m;
+    if (!(root in scope)) continue;
+    const record = scope[root];
+    if (record === null || record === undefined) return `Nothing yet: ${root} is empty until a value is picked (Test mode, or the Sample data panel).`;
+    if (typeof record === 'object' && !(property in (record as Record<string, unknown>))) {
+      const have = Object.keys(record as Record<string, unknown>).join(', ');
+      return `${root} has no "${property}". It carries: ${have}. Check the data source of ${root} (the CRM clients source carries internalRating, sector, currentExposure).`;
+    }
+  }
+  return undefined;
+}
+
 /** Columns as text: name | Label | type | options  (type: text, number, amount, date, yesNo, choice, lookup:NAME; options A=Label; B) */
 export const columnsText = (columns: ColumnSpec[] | undefined) =>
   (columns ?? DEFAULT_COLUMNS)
@@ -384,7 +402,9 @@ export function FieldEditor({ field, variables, onChange, part, scope = {} }: Fi
             helperText={(() => {
               if (!field.expression) return 'For example sum(allocations.amount), or exposureAmount * 0.08, or if riskRating = "HIGH" then "Senior" else "Analyst".';
               const r = evaluateFeel(field.expression, scope);
-              return r.error ? `Cannot read this: ${r.error}` : `With the sample values: ${r.value === null || r.value === undefined ? 'nothing' : JSON.stringify(r.value)}`;
+              if (r.error) return `Cannot read this: ${r.error}`;
+              if (r.value === null || r.value === undefined) return missingPathHint(field.expression, scope) ?? 'With the sample values: nothing';
+              return `With the sample values: ${JSON.stringify(r.value)}`;
             })()}
             error={Boolean(field.expression && evaluateFeel(field.expression, scope).error)}
             slotProps={{ input: { sx: { fontFamily: 'monospace', fontSize: 12.5 } } }}
