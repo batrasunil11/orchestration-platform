@@ -10,3 +10,6 @@ dist/
 .idea/
 .vscode/
 *.iml
+
+# Local dev state (pid files and logs written by scripts/dev.ps1)
+.dev/

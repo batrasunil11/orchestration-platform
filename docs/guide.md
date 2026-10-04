@@ -643,6 +643,8 @@ downloads Maven and npm dependencies (a few minutes, once).
 
 ```powershell
 .\scripts\start-dev.ps1       # Windows: four windows - engine, UI, two agents
+# scripts\dev.ps1 start | stop | restart | status | logs [engine|ui|agents|all] [-Windows]: the same parts in the
+# background with logs in .dev\logs, so one part can be restarted (restart engine) without hunting for windows
 ```
 
 ```bash

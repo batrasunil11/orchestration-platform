@@ -687,6 +687,8 @@ the same react-jsonschema-form component behind the single swap point in <code>p
 downloads Maven and npm dependencies (a few minutes, once).</p>
 <h3 id="s-start-everything">Start everything</h3>
 <pre><code class="language-powershell">.\scripts\start-dev.ps1       # Windows: four windows - engine, UI, two agents
+# scripts\dev.ps1 start | stop | restart | status | logs [engine|ui|agents|all] [-Windows]: the same parts in the
+# background with logs in .dev\logs, so one part can be restarted (restart engine) without hunting for windows
 </code></pre>
 <pre><code class="language-bash">./scripts/start-dev.sh        # macOS / Linux: same, in the background, logs in ./logs
 </code></pre>

@@ -20,6 +20,8 @@ Needs Java 21, Node 22 and Python 3.10+. No database or Docker: the engine uses 
 
 ```powershell
 .\scripts\start-dev.ps1        # Windows: engine, UI and both agents, each in a window
+.\scripts\dev.ps1 start            # Windows: the same in the background, logs in .dev\logs
+.\scripts\dev.ps1 restart engine    # after a Java change (also: stop, status, logs; targets engine | ui | agents | all)
 ./scripts/start-dev.sh         # macOS / Linux
 ```
 
