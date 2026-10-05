@@ -190,7 +190,8 @@ export function setServiceKind(w: Writer, element: DiagramElement, kind: Service
     'flowable:type': kind === 'rules' ? 'dmn' : kind === 'agent' ? 'external-worker' : undefined,
     'flowable:topic': undefined,
     'flowable:delegateExpression': undefined,
-    'flowable:expression': undefined,
+    // "Set case data" needs an expression to exist at all; it starts with a field to rename
+    'flowable:expression': kind === 'expression' ? "${execution.setVariable('newField', '')}" : undefined,
     'flowable:class': undefined
   });
   setField(w, element, 'decisionTableReferenceKey', null);

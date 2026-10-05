@@ -5,6 +5,7 @@
 import { BpmnModdle } from 'bpmn-moddle';
 import flowableModdle from '../../modeler/flowable-moddle.json';
 import { agentTopic, connectorName, decisionKey, outMappings, parseSetVariable, serviceKind } from '../../modeler/properties/elementModel';
+import { parseSetData, setDataReads } from '../../modeler/properties/setData';
 import type { ModdleElement } from '../../modeler/services';
 import type { AgentInfo, ConnectorInfo } from '../../api/catalog';
 import type { FormDefinition } from '../../usecases/catalog';
@@ -182,6 +183,9 @@ export function decisionInputs(xml: string): string[] {
   return [...names];
 }
 
+/** Words in a ${...} expression that are not case data: keywords, the execution, the engine's helpers and counters */
+export const JUEL_BUILTINS = new Set(['true', 'false', 'null', 'execution', 'empty', 'not', 'and', 'or', 'div', 'mod', 'eq', 'ne', 'lt', 'gt', 'le', 'ge', 'instanceof', 'dates', 'text', 'lists', 'initiator', 'loopCounter', 'nrOfInstances', 'nrOfCompletedInstances', 'nrOfActiveInstances']);
+
 /** Variables an engine expression (JUEL) refers to, best effort */
 export function juelVariables(expression: string | undefined): string[] {
   if (!expression) return [];
@@ -189,7 +193,7 @@ export function juelVariables(expression: string | undefined): string[] {
   const body = expression.replace(/'[^']*'|"[^"]*"/g, '""');
   for (const m of body.matchAll(/\$\{([^}]*)\}/g)) {
     for (const id of m[1].matchAll(/(?<![\w.])([A-Za-z_][\w]*)(\s*\()?/g)) {
-      if (id[2] || ['true', 'false', 'null', 'execution', 'empty', 'not', 'and', 'or', 'div', 'mod', 'eq', 'ne', 'lt', 'gt', 'le', 'ge', 'instanceof'].includes(id[1])) continue;
+      if (id[2] || JUEL_BUILTINS.has(id[1])) continue;
       names.add(id[1]);
     }
   }
@@ -200,6 +204,11 @@ const literalType = (literal: string): VariableType => (/^-?\d/.test(literal) ? 
 
 /** Any setVariable call in an expression, including ones whose value is itself an expression */
 function setVariableName(expression: string | undefined): { name: string; type: VariableType; reads: string[] } | null {
+  const kind = parseSetData(expression);
+  if (kind && kind.kind !== 'expression' && kind.name) {
+    const type: VariableType = kind.kind === 'value' ? literalType(kind.value ?? '') : kind.kind === 'reference' || kind.kind === 'join' ? 'text' : kind.kind === 'today' ? 'date' : kind.kind === 'now' ? 'date' : kind.kind === 'append' ? 'list' : 'unknown';
+    return { name: kind.name, type, reads: setDataReads(kind) };
+  }
   const simple = parseSetVariable(expression);
   if (simple) return { name: simple.name, type: simple.reference ? 'unknown' : literalType(simple.value), reads: simple.reference ? [simple.value] : [] };
   const m = /execution\.setVariable\(\s*['"](\w+)['"]\s*,([\s\S]*)\)\s*\}?\s*$/.exec(expression ?? '');
@@ -428,6 +437,11 @@ function finish(scan: Scan, processName: string, inherited: Inherited[]): Proces
   nodes.forEach((node, id) => {
     if (node.repeat?.collection && !available.get(id)?.has(node.repeat.collection.split('.')[0])) {
       problems.push({ elementId: id, step: nameOf(node.el), message: `"${nameOf(node.el)}" repeats for each item of ${node.repeat.collection}, but nothing earlier in this process provides that list.` });
+    }
+    // A condition, queue, priority or due date that reads a field nothing in the process ever sets
+    const unknownReads = [...new Set(node.reads.filter((r) => r.how === 'condition').map((r) => r.name.split('.')[0]))].filter((name) => !(sources.get(name)?.sources.length) && !JUEL_BUILTINS.has(name));
+    if (unknownReads.length) {
+      problems.push({ elementId: id, step: nameOf(node.el), message: `"${nameOf(node.el)}" uses ${unknownReads.join(', ')} in a condition, queue, priority or due date, but nothing in this process sets ${unknownReads.length > 1 ? 'them' : 'it'}. Check the spelling against the Data panel.` });
     }
     const missing = (node.rules?.needs ?? []).filter((name) => !available.get(id)?.has(name));
     if (node.rules && missing.length) {

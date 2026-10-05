@@ -175,3 +175,29 @@ describe('repeated steps', () => {
     expect(catalog.problems[0].message).toContain('sections');
   });
 });
+
+describe('expressions that read fields nothing sets', () => {
+  it('flags a misspelt field in a path condition and in a queue expression', async () => {
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:flowable="http://flowable.org/bpmn" targetNamespace="x">
+  <process id="typo" name="Typo">
+    <startEvent id="start" flowable:formKey="limit-request" />
+    <sequenceFlow id="f1" sourceRef="start" targetRef="gw" />
+    <exclusiveGateway id="gw" name="Big?" default="f3" />
+    <sequenceFlow id="f2" sourceRef="gw" targetRef="task"><conditionExpression xsi:type="tFormalExpression" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">\${requestdAmount > 1000}</conditionExpression></sequenceFlow>
+    <sequenceFlow id="f3" sourceRef="gw" targetRef="end" />
+    <userTask id="task" name="Approve" flowable:candidateGroups="\${approverLevl}" flowable:formKey="limit-request" flowable:dueDate="\${dates.today()}" />
+    <sequenceFlow id="f4" sourceRef="task" targetRef="end" />
+    <endEvent id="end" />
+  </process>
+</definitions>`;
+    const form = { key: 'limit-request', title: 'Limit request', schema: { type: 'object', properties: { requestedAmount: { type: 'number' } } }, uiSchema: {} } as unknown as FormDefinition;
+    const catalog = (await buildCatalog({ ...inputs, forms: [...forms, form], processes: [{ key: 'typo', name: 'Typo', xml }] })).get('typo')!;
+    expect(catalog.problems.map((p) => [p.elementId, p.message])).toEqual([
+      ['gw', expect.stringContaining('requestdAmount')],
+      ['task', expect.stringContaining('approverLevl')]
+    ]);
+    // the engine helper is not a field
+    expect(catalog.problems.some((p) => p.message.includes('dates'))).toBe(false);
+  });
+});

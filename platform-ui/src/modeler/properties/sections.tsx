@@ -19,12 +19,10 @@ import {
   connectorName,
   decisionKey,
   errorCode,
-  formatSetVariable,
   isDefaultFlow,
   multiInstance,
   MULTI_INSTANCE_VARIABLES,
   outMappings,
-  parseSetVariable,
   SERVICE_KINDS,
   serviceKind,
   setAgentTopic,
@@ -48,6 +46,7 @@ import {
 import { ChoiceProp, DurationProp, Section, SelectProp, SwitchProp, TextProp, VariableChips } from './fields';
 import type { EditorCatalog } from './PropertiesPanel';
 import { NO_VARIABLES, VariablePicker, type VariableContext } from './VariablePicker';
+import { describeSetData, formatSetData, parseSetData, SET_DATA_KINDS, type SetData, type SetDataKind } from './setData';
 
 export interface SectionProps {
   element: DiagramElement;
@@ -344,71 +343,66 @@ function AgentFields({ element, w, catalog }: SectionProps) {
 
 function SetDataFields({ element, w, variables }: SectionProps) {
   const expression: string | undefined = bo(element).get('flowable:expression');
-  const parsed = parseSetVariable(expression);
-  const [advanced, setAdvanced] = useState(Boolean(expression) && !parsed);
-  const [name, setName] = useState(parsed?.name ?? '');
-  const [value, setValue] = useState(parsed?.value ?? '');
-  const [reference, setReference] = useState(parsed?.reference ?? false);
+  const parsed = parseSetData(expression);
+  const [draft, setDraft] = useState<SetData>(parsed ?? { name: '', kind: 'value', value: '' });
   useEffect(() => {
-    const p = parseSetVariable(expression);
-    setName(p?.name ?? '');
-    setValue(p?.value ?? '');
-    setReference(p?.reference ?? false);
+    setDraft(parseSetData(expression) ?? { name: '', kind: 'value', value: '' });
   }, [expression]);
 
-  const commit = (n: string, v: string, ref: boolean) => {
-    if (!n.trim() || (ref && !/^[A-Za-z_][\w.]*$/.test(v.trim()))) return;
-    const next = formatSetVariable({ name: n.trim(), value: v, reference: ref });
-    if (next !== expression) setExpression(w, element, next);
+  const commit = (next: SetData) => {
+    setDraft(next);
+    if (next.kind === 'expression') {
+      if ((next.raw ?? '') !== (expression ?? '')) setExpression(w, element, next.raw || null);
+      return;
+    }
+    if (!next.name.trim()) return;
+    if (next.kind === 'copy' && !/^[A-Za-z_][\w.]*$/.test((next.value ?? '').trim())) return;
+    const formatted = formatSetData(next);
+    if (formatted !== expression) setExpression(w, element, formatted);
   };
-  if (advanced) {
-    return (
-      <>
-        <TextProp label="Expression" value={expression} mono multiline onCommit={(v) => setExpression(w, element, v || null)} />
-        <Button size="small" onClick={() => setAdvanced(false)}>
-          Use the simple form instead
-        </Button>
-      </>
-    );
-  }
+  const kind = draft.kind;
   return (
     <>
-      <VariablePicker
-        label="Set case data field"
-        value={name}
-        variables={variables}
-        writing
-        onCommit={(n) => {
-          setName(n);
-          commit(n, value, reference);
-        }}
-        helper="An existing field to overwrite, or a new name."
+      <SelectProp
+        label="How the value is made"
+        value={kind}
+        options={SET_DATA_KINDS.map((k) => ({ value: k.value, label: k.label, hint: k.hint }))}
+        onChange={(v) => commit({ ...draft, kind: v as SetDataKind, raw: v === 'expression' ? (expression ?? formatSetData(draft)) : undefined })}
       />
-      {reference ? (
-        <VariablePicker
-          label="From field"
-          value={value}
-          variables={variables}
-          onCommit={(v) => {
-            setValue(v);
-            commit(name, v, reference);
-          }}
-          helper="The field to copy from; counterparty.value reads into a record."
-        />
+      {kind === 'expression' ? (
+        <TextProp label="Expression" value={draft.raw ?? expression} mono multiline onCommit={(v) => commit({ ...draft, kind: 'expression', raw: v })} helper="For example ${execution.setVariable('x', someBean.compute(y))}. The helpers dates, text and lists are available." />
       ) : (
-        <TextField size="small" label="To value" value={value} onChange={(e) => setValue(e.target.value)} onBlur={() => commit(name, value, reference)} helperText="Text, a number, or yes/no (true/false)." />
+        <>
+          <VariablePicker label="Set case data field" value={draft.name} variables={variables} writing onCommit={(name) => commit({ ...draft, name })} helper="An existing field to overwrite, or a new name." />
+          {kind === 'value' && <TextField size="small" label="To value" value={draft.value ?? ''} onChange={(e) => setDraft({ ...draft, value: e.target.value })} onBlur={() => commit(draft)} helperText="Text, a number, or yes/no (true/false)." />}
+          {kind === 'copy' && <VariablePicker label="From field" value={draft.value ?? ''} variables={variables} onCommit={(value) => commit({ ...draft, value })} helper="The field to copy; counterparty.value reads into a record." />}
+          {kind === 'reference' && <TextField size="small" label="Prefix" value={draft.prefix ?? ''} onChange={(e) => setDraft({ ...draft, prefix: e.target.value })} onBlur={() => commit(draft)} placeholder="CR-" helperText={`Result: ${draft.prefix ?? ''}3F2A9C1B (the first 8 characters of the case id, upper case).`} />}
+          {kind === 'join' && (
+            <TextField
+              size="small"
+              label="Text"
+              multiline
+              minRows={2}
+              value={draft.template ?? ''}
+              onChange={(e) => setDraft({ ...draft, template: e.target.value })}
+              onBlur={() => commit(draft)}
+              placeholder="Credit limit {{requestedAmount}} for {{counterparty.label}}"
+              helperText="{{field}} is replaced with the case value; dotted paths read into records."
+            />
+          )}
+          {kind === 'append' && <VariablePicker label="Item to append" value={draft.value ?? ''} variables={variables} onCommit={(value) => commit({ ...draft, value })} helper="A field (its value is added), or text in quotes ('Escalated')." />}
+          {(kind === 'today' || kind === 'now') && (
+            <Typography variant="caption" color="text.secondary">
+              Stored as an ISO date{kind === 'now' ? ' and time' : ''}; forms show it formatted.
+            </Typography>
+          )}
+          {draft.name && (
+            <Typography variant="body2" color="text.secondary" data-testid="set-data-summary">
+              {describeSetData(draft)}
+            </Typography>
+          )}
+        </>
       )}
-      <SwitchProp
-        label="Copy from another field"
-        checked={reference}
-        onChange={(v) => {
-          setReference(v);
-          commit(name, value, v);
-        }}
-      />
-      <Button size="small" onClick={() => setAdvanced(true)}>
-        Write an expression instead
-      </Button>
     </>
   );
 }

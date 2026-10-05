@@ -26,6 +26,11 @@ const el = (id) => page.locator(`.djs-element[data-element-id="${id}"]`);
 const panel = () => page.getByTestId('properties-panel');
 const panelText = async () => (await panel().textContent()) ?? '';
 /** Deselects first so a repeated click on the same element is never read as a double-click (label editing) */
+const chooseOption = async (combobox, option) => {
+  await combobox.click();
+  await page.getByRole('option', { name: option }).click();
+  await page.waitForTimeout(300);
+};
 const select = async (id, expectText) => {
   const box = await page.locator('.djs-container').boundingBox();
   await page.mouse.click(box.x + box.width * 0.5, box.y + 20);
@@ -147,6 +152,27 @@ check(problems.includes('leads nowhere'), 'validation flags the unconnected step
 check((await page.locator('.platform-badge').allTextContents()).filter((b) => b === 'Rules').length === 2, 'new task got a Rules badge');
 check((await page.locator('.djs-palette .entry.bpmn-icon-gateway-parallel').count()) === 1 && (await page.locator('.djs-palette .entry.bpmn-icon-gateway-xor').count()) === 1, 'palette offers a Parallel gateway and a Decision');
 await page.screenshot({ path: `${OUT}/editor-palette-problem.png` });
+
+// --- Set case data kinds: the new step becomes "Generate a reference", then "Text with case values", read back each time
+await chooseOption(panel().getByRole('combobox', { name: /^What this step does/ }), 'Set case data');
+await page.waitForTimeout(400);
+await chooseOption(panel().getByRole('combobox', { name: /^How the value is made/ }), 'Generate a reference');
+const nameBox = panel().getByRole('combobox', { name: 'Set case data field' });
+await nameBox.fill('caseReference');
+await nameBox.press('Tab');
+await panel().getByLabel('Prefix').fill('CR-');
+await panel().getByLabel('Prefix').press('Tab');
+await page.waitForTimeout(400);
+check((await panel().getByTestId('set-data-summary').textContent()).includes('reference like CR-3F2A9C1B'), 'a generated reference is described in plain words');
+await chooseOption(panel().getByRole('combobox', { name: /^How the value is made/ }), 'Text with case values in it');
+await panel().getByLabel('Text', { exact: true }).fill('Credit {{requestedAmount}} for {{legalName}}');
+await panel().getByLabel('Text', { exact: true }).press('Tab');
+await page.waitForTimeout(400);
+check((await panel().getByTestId('set-data-summary').textContent()).includes('Credit {{requestedAmount}} for {{legalName}}'), 'a text with placeholders is kept as typed');
+await chooseOption(panel().getByRole('combobox', { name: /^How the value is made/ }), 'An expression (advanced)');
+await page.waitForTimeout(300);
+const rawExpression = await panel().getByLabel('Expression', { exact: true }).first().inputValue();
+check(rawExpression.includes("text.fill('Credit {{requestedAmount}} for {{legalName}}', execution)"), `the advanced view shows the engine expression behind it (${rawExpression.slice(0, 70)}…)`);
 
 // --- KYC review: paths, gateway, agent, timer, priority
 await pickProcess('KYC Review');
