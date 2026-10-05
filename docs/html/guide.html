@@ -130,6 +130,12 @@ subtitle: Terminology, architecture, how to run it, and the use cases it covers<
 <li class="h3"><a href="#s-38-new-processes-and-rules-tables-drafts-and-files-from-other-tools">3.8 New processes and rules tables, drafts, and files from other tools</a></li>
 <li class="h3"><a href="#s-39-the-form-designer">3.9 The form designer</a></li>
 <li class="h3"><a href="#s-310-data-sources">3.10 Data sources</a></li>
+<li class="h3"><a href="#s-311-bpmn-building-blocks-with-examples">3.11 BPMN building blocks, with examples</a></li>
+<li class="h3"><a href="#s-312-data-in-a-case-the-kinds-of-variables-and-where-they-come-from">3.12 Data in a case: the kinds of variables and where they come from</a></li>
+<li class="h3"><a href="#s-313-expressions-feel-in-rules-and-forms-in-the-process">3.13 Expressions: FEEL in rules and forms, <code>${…}</code> in the process</a></li>
+<li class="h3"><a href="#s-314-connectors-and-data-sources-calling-other-systems">3.14 Connectors and data sources: calling other systems</a></li>
+<li class="h3"><a href="#s-315-people-queues-and-groups">3.15 People, queues and groups</a></li>
+<li class="h3"><a href="#s-316-what-the-modeller-supports-and-what-not-yet">3.16 What the modeller supports, and what not yet</a></li>
 <li class="h2"><a href="#s-4-repository-structure">4. Repository structure</a></li>
 <li class="h2"><a href="#s-5-how-to-run-it">5. How to run it</a></li>
 <li class="h3"><a href="#s-prerequisites">Prerequisites</a></li>
@@ -415,14 +421,18 @@ element does, in business language, and every change is written straight into th
 Ctrl+Z as usual). Click the empty canvas to see the process itself.</p>
 <div class="table-scroll"><table><thead><tr><th>When you click</th><th>You can see and set</th></tr></thead><tbody><tr><td>the empty canvas</td><td>process name, key, who may start it</td></tr>
 <tr><td>a start event</td><td>the start form</td></tr>
-<tr><td>a human task</td><td>the form, the queue (a group, or <code>${variable}</code> when a rules table decides), due in (minutes/hours/days), priority, an optional assignee</td></tr>
+<tr><td>a human task</td><td>the form, the queue (a group from the directory, with who is in it; or <code>${variable}</code> when a rules table decides), due in (minutes/hours/days), priority, an optional assignee (a person, <code>${initiator}</code>, or a variable)</td></tr>
 <tr><td>a rules task</td><td>the rules table (drop-down of deployed tables), what it reads and writes, and an <em>Open table</em> button that jumps to the Rules tab</td></tr>
-<tr><td>a connector</td><td>the connector (drop-down of the connectors registered in the engine) with the case data it reads and writes</td></tr>
+<tr><td>a connector</td><td>the connector (Java connectors from the engine and HTTP connectors defined under Data) with the case data it reads and writes; <em>Connectors…</em> opens the definitions</td></tr>
 <tr><td>an AI agent task</td><td>the agent (drop-down of configured agents), what it reads and writes, and a reminder to add a timer fallback</td></tr>
 <tr><td>a call to another process</td><td>the process to call, whether to pass all case data, and the results to copy back</td></tr>
-<tr><td>an arrow leaving a decision</td><td><em>Otherwise path</em> on/off, or a condition built as <em>field - operator - value</em> (for example <code>riskRating</code> <em>equals</em> <code>HIGH</code>); <em>Write an expression instead</em> for anything more complex</td></tr>
+<tr><td>an arrow leaving a decision</td><td><em>Otherwise path</em> on/off, or a condition built as <em>field - operator - value</em> (the field is picked from the process&#39;s data, with a warning when it does not exist yet); <em>Write an expression instead</em> for anything more complex</td></tr>
 <tr><td>a decision (diamond)</td><td>the otherwise path and a summary of every outgoing path&#39;s condition</td></tr>
 <tr><td>a timer</td><td>how long it waits, and whether it stops the step or runs alongside it</td></tr>
+<tr><td>an error on a step</td><td>the error code to catch (empty = any)</td></tr>
+<tr><td>a message event</td><td>the message name the case waits for, and whether it stops the step</td></tr>
+<tr><td>a group of steps (sub-process)</td><td>name, and <em>Repeat for each item of a list</em></td></tr>
+<tr><td>any task</td><td><em>Repeat for each item of a list</em>: the list, the item&#39;s name, all at once or one after another, an optional stop condition</td></tr>
 <tr><td>an end event</td><td>plain end, or end with an error code</td></tr></tbody></table></div>
 <p>Every element also has <em>Notes for the team</em> (BPMN documentation) and an <strong>Advanced</strong> section showing the
 raw Flowable attributes for developers. System steps carry a badge (<em>Rules</em>, <em>Connector</em>, <em>AI agent</em>,
@@ -432,8 +442,13 @@ already in place.</p>
 <p><strong>Check</strong> (and every Deploy) runs the platform&#39;s validation: a start and an end; every step connected;
 human tasks with a form and a queue; rules tasks naming a deployed table; connectors and agents that exist;
 agent tasks with a timer fallback; each path out of a decision with a condition or marked as otherwise;
-timers with a duration; called processes that exist. Problems appear under the diagram in plain language;
-clicking one selects the element. Errors block deployment, warnings do not.</p>
+timers with a duration; called processes that exist; repeated steps with a list; message events with a
+name. With the process&#39;s data catalogue it also warns when a rules table reads data nothing earlier
+provides, when a parallel join waits on a failure-only path, and when a condition, queue or due date names
+a field nothing sets. Problems appear under the diagram in plain language; clicking one selects the
+element. Errors block deployment, warnings do not.</p>
+<p>The <strong>Data</strong> button opens the case data catalogue under the diagram (section 3.12): every field, who sets
+and reads it, and whether it exists at the selected step.</p>
 <p>How it works: the panel listens to bpmn-js selection and change events and writes through its modelling
 service, so the XML, the undo stack and the diagram stay consistent. Drop-downs are fed by
 <code>/api/catalog/connectors</code> (every connector bean describes what it reads and writes),
@@ -545,9 +560,15 @@ typed columns: text, number, amount, date, yes/no, choice from options or a look
 table; minimum and maximum rows), <strong>data grid</strong> (for many rows: sort, filter, resize, edit in place,
 select rows to remove, totals pinned at the bottom), <strong>repeating group</strong> (a small form repeated per
 item, for example per beneficial owner), <strong>calculated</strong> (a FEEL expression recomputed as values are
-typed: <code>sum(allocations.amount)</code>, <code>quantity * price</code>, <code>if riskRating = &quot;HIGH&quot; then &quot;Senior&quot; else &quot;Analyst&quot;</code>). <em>Display</em>: read-only value (any case variable, formatted as an amount, percentage, date,
-yes/no or structure), case details (several variables as a table), text block (Markdown with
-<code>{{variable}}</code>), note (information, warning or error, with a visibility rule), divider, spacer.</li>
+typed: <code>sum(allocations.amount)</code>, <code>quantity * price</code>, <code>if riskRating = &quot;HIGH&quot; then &quot;Senior&quot; else &quot;Analyst&quot;</code>), <strong>file upload</strong> (one or several files, dropped or chosen, with accepted types and a size
+limit; the bytes go to the engine at once and the case keeps a record <code>{ fileId, name, size, contentType, url }</code> per file, shown as a link wherever the variable is displayed). <em>Display</em>: read-only
+value (any case variable, formatted as an amount, percentage, date, yes/no or structure; files as
+links), case details (several variables as a table), text block (Markdown with <code>{{variable}}</code>), note
+(information, warning or error, with a visibility rule), <strong>link</strong> (a URL carrying case values,
+<code>https://crm.example.com/clients/{{counterparty.value}}</code>, as text or a button, disabled while a value
+it needs is empty), <strong>action button</strong> (never submits: <em>open a link</em>, <em>call a data source and fill
+fields</em> with parts of the reply, for example &quot;Refresh exposure&quot; reading the CRM record into
+<code>currentExposure</code>, or <em>download a file</em> held in a variable; with an optional icon), divider, spacer.</li>
 <li><strong>Where options come from</strong>: every choice control (drop-down, radio buttons, tick boxes, autocomplete,
 tree, choice columns of a table) takes its options from one of three places: a list <strong>typed in the
 designer</strong>; a <strong>case variable</strong> holding the options (a list a connector or an earlier step put in the
@@ -650,6 +671,120 @@ control registers under the same name. Lookups come from <code>/api/lookups</cod
 deployed BPMN, DMN and forms (<code>platform-ui/src/forms/variables/variableCatalog.ts</code>). The renderer is
 the same react-jsonschema-form component behind the single swap point in <code>platform-ui/src/forms/index.ts</code>.</p>
 <hr>
+<h3 id="s-311-bpmn-building-blocks-with-examples">3.11 BPMN building blocks, with examples</h3>
+<p>Everything the platform lets you draw, what it means for the case, how to add it, and what the panel
+asks. Examples point at the shipped processes (<strong>Process</strong> tab) so you can click them.</p>
+<div class="table-scroll"><table><thead><tr><th>Block</th><th>What it means for a case</th><th>How to add it</th><th>The panel asks</th><th>Example</th></tr></thead><tbody><tr><td><strong>Start</strong> (thin circle)</td><td>Where a case begins. A start form makes the process startable from the <strong>Start</strong> tab.</td><td>Palette circle, or the template</td><td><em>Start form</em>; or <em>Starts every</em> when it is a timer start</td><td><em>Credit limit request</em>: start form <code>credit-limit-request</code></td></tr>
+<tr><td><strong>Human task</strong></td><td>A person completes a form; the task waits in a queue until then.</td><td>Palette, lower group (person icon)</td><td><em>Form</em>, <em>Queue (group)</em>, <em>Due in</em>, <em>Priority</em>, <em>Assign to one person</em>, <em>Repeat for each item</em></td><td><em>Assess the request</em></td></tr>
+<tr><td><strong>Rules task</strong></td><td>Runs a rules table (DMN) and stores its outputs as case data.</td><td>Palette (table icon)</td><td><em>Rules table</em>; shows <em>Reads</em> / <em>Writes</em></td><td><em>Grade the risk</em> → <code>riskGrade</code></td></tr>
+<tr><td><strong>Connector</strong></td><td>Calls another system (a Java connector or an HTTP connector defined under Data) and stores the reply.</td><td>Palette (gear icon)</td><td><em>Connector</em>; shows <em>Reads</em> / <em>Writes</em>; <em>Connectors…</em> opens the definitions</td><td><em>Sanctions screening</em></td></tr>
+<tr><td><strong>AI agent task</strong></td><td>Hands the case to an agent (an external worker); add a timer so a person takes over if it is slow.</td><td>Palette (<strong>AI</strong>)</td><td><em>AI agent</em>; reminder to add a timer</td><td><em>AI document review</em> in <em>KYC Review</em></td></tr>
+<tr><td><strong>Set case data</strong></td><td>Writes a field without calling anything: a fixed value, a copy, a generated reference, a text with case values, today&#39;s date, append to a list.</td><td>Palette gear → <em>What this step does</em> → <em>Set case data</em></td><td><em>How the value is made</em>, the field, and what it needs</td><td><em>Assume no adverse media</em> → <code>adverseMediaScore</code> = 0</td></tr>
+<tr><td><strong>Call process</strong></td><td>Runs another deployed process as a sub-case and waits for it.</td><td>Palette (plus-in-a-box icon)</td><td><em>Process to call</em>, <em>Pass all case data</em>, <em>Results to copy back</em></td><td><em>Corporate Client Onboarding</em> calls <em>KYC Review</em></td></tr>
+<tr><td><strong>Group of steps</strong> (sub-process)</td><td>A box with its own start and end; the steps inside run as a unit. Repeat the whole group for each item of a list.</td><td>Palette (expanded box icon); draw steps inside</td><td>name, <em>Repeat for each item</em></td><td>one draft per criteria section (planned use case)</td></tr>
+<tr><td><strong>Decision</strong> (X diamond)</td><td>Exactly one outgoing path is followed: the first whose condition holds, else the <em>otherwise</em> path. Also merges paths: several in, one out, no condition.</td><td>Palette lower group (X)</td><td>on each outgoing arrow: <em>field · operator · value</em>, or <em>Otherwise path</em></td><td><em>Outcome?</em> after the assessment; <em>Adverse media done</em> as a merge</td></tr>
+<tr><td><strong>Parallel</strong> (+ diamond)</td><td>All outgoing paths run at once; the matching + waits for every incoming path before continuing.</td><td>Palette lower group (+)</td><td>nothing (a name helps)</td><td><em>Screen both at once</em> / <em>Screening done</em></td></tr>
+<tr><td><strong>Inclusive</strong> (O diamond)</td><td>One <strong>or more</strong> paths whose conditions hold; the matching O waits for the ones that were taken.</td><td>Wrench on a gateway → <em>Inclusive gateway</em></td><td>conditions as for a decision</td><td>-</td></tr>
+<tr><td><strong>Timer on a step</strong></td><td>After a duration: either stop the step and follow the path (a fallback) or keep it and also follow the path (a reminder, an escalation).</td><td>Drag the double circle onto a step&#39;s border, wrench → <em>Timer boundary event</em></td><td><em>After</em>, <em>When the time is up</em></td><td><em>Overdue</em> on <em>Assess the request</em> (3 minutes, keep the step)</td></tr>
+<tr><td><strong>Error on a step</strong></td><td>When the step fails (a connector raises <code>CONNECTOR_FAILED</code>, an end-with-error inside a sub-process), follow this path instead.</td><td>Double circle on the border, wrench → <em>Error boundary event</em></td><td><em>Error code</em> (empty = any error)</td><td><em>Search failed</em> on <em>Adverse media search</em></td></tr>
+<tr><td><strong>Message on a step / Wait for a message</strong></td><td>The case waits for a message by name: a pause, &quot;documents received&quot;, a regeneration. Sent from the Dashboard (<em>Send &quot;name&quot;</em>), by another system (<code>POST /api/cases/{id}/messages/{name}</code>), or by a connector.</td><td>Double circle (on a border, or in the flow), wrench → <em>Message …</em></td><td><em>Message name</em>, <em>When the message arrives</em></td><td>the test <code>CasesIT.aCaseWaitingForAMessage…</code>; planned use case: <em>pause</em></td></tr>
+<tr><td><strong>Wait (timer)</strong></td><td>The case pauses for a duration in the flow.</td><td>Double circle in the flow, wrench → <em>Timer intermediate catch event</em></td><td><em>Wait for</em></td><td>-</td></tr>
+<tr><td><strong>End</strong></td><td>The case (or that branch) ends; with <em>End with an error</em> it raises an error a caller can catch.</td><td>Palette thick circle</td><td><em>End with an error</em>, <em>Error code</em></td><td><em>Approved</em>, <em>Declined</em>, <em>Chased</em></td></tr>
+<tr><td><strong>Path</strong> (arrow)</td><td>The order of steps. Out of a decision it carries a condition or is the otherwise path.</td><td>Drag from the arrow icon of a selected element</td><td>condition builder</td><td><em>Within appetite</em>: <code>withinAppetite</code> <em>is yes</em></td></tr></tbody></table></div>
+<p>Pitfalls Check catches: a step that leads nowhere; a human task with no form or queue; a rules task whose
+table reads data nothing earlier provides (the wrong table picked); a parallel join fed by a path that
+only runs when a step fails (it would wait for ever; merge with an X first); a condition, queue or due
+date that names a field nothing sets (a typo); a repeated step with no list; a message event with no name;
+and anything drawn that the platform does not model yet (section 3.16).</p>
+<h3 id="s-312-data-in-a-case-the-kinds-of-variables-and-where-they-come-from">3.12 Data in a case: the kinds of variables and where they come from</h3>
+<p>A <strong>case</strong> carries named values, its <strong>case data</strong> (Flowable calls them process variables). Every step
+reads and writes them, and the <strong>Data</strong> button in the process editor lists them: which step sets each,
+which steps read it, and whether it exists yet when the selected step runs. The same catalogue feeds the
+field pickers in conditions, Set case data, the repeat list and the assignee.</p>
+<div class="table-scroll"><table><thead><tr><th>Kind</th><th>Where it comes from</th><th>Scope</th><th>How you see it</th></tr></thead><tbody><tr><td><strong>Start form fields</strong></td><td>What the person typed to start the case; the form&#39;s fields <em>are</em> the first case data.</td><td>the whole case</td><td>Data panel: <em>set by</em> the start form; Dashboard → <em>Data</em></td></tr>
+<tr><td><strong>Task form fields</strong></td><td>What a person typed on a task form. A field named like existing case data starts with the current value and overwrites it when the task is completed.</td><td>the whole case</td><td><em>set by</em> the task</td></tr>
+<tr><td><strong>Rules outputs</strong></td><td>The output columns of a rules table.</td><td>the whole case</td><td><em>set by</em> the rules task</td></tr>
+<tr><td><strong>Connector / agent results</strong></td><td>What a system or an agent returned, mapped field by field.</td><td>the whole case</td><td><em>set by</em> the connector or agent</td></tr>
+<tr><td><strong>Set case data</strong></td><td>A step that computes a value (section 3.13).</td><td>the whole case</td><td><em>set by</em> the step</td></tr>
+<tr><td><strong>Engine-provided</strong></td><td><code>initiator</code> (who started the case, section 3.15); inside a repeated step the current item (<code>facility</code>, …) and <code>loopCounter</code>, <code>nrOfInstances</code>, <code>nrOfCompletedInstances</code>, <code>nrOfActiveInstances</code>.</td><td>case / the repeated step only</td><td><em>set by</em> &quot;Engine&quot;</td></tr>
+<tr><td><strong>Item of a repeated step</strong></td><td>Each copy of a repeated step sees one item of the list under the name you chose. What a repeated human task writes stays with its copy; to keep results, append them to a list with Set case data, or read them in a step that follows.</td><td>the copy</td><td>greyed &quot;not yet at this step&quot; elsewhere</td></tr>
+<tr><td><strong>Sub-case data</strong></td><td>A called process starts with what its caller passes (<em>Pass all case data</em>, or named fields) and gives back the <em>Results to copy back</em>.</td><td>the sub-case; copied back on completion</td><td><em>set by</em> the call step</td></tr>
+<tr><td><strong>Form-only values</strong></td><td>Calculated fields and read-only displays on a form are derived on the screen; a calculated field <em>is</em> submitted (it is a data field), a display is not.</td><td>the form</td><td>Variables panel of the form designer</td></tr>
+<tr><td><strong>Records</strong></td><td>An autocomplete with <em>Store the whole record</em> keeps <code>{ value, label, …every field of the source }</code>; later steps read <code>counterparty.country</code>. Files are records too: <code>{ fileId, name, size, contentType, url }</code>.</td><td>the whole case</td><td>shown as a structure; dotted paths in rules, templates and the Data panel</td></tr></tbody></table></div>
+<p>Conventions: <code>camelCase</code> names; one meaning per name across the process (<code>riskGrade</code> is always the
+table&#39;s grade); rules table outputs named like the variable they become; codes in <code>UPPER_SNAKE</code>
+(<code>APPROVE</code>, <code>CREDIT_COMMITTEE</code>). Case data is kept for the life of the case and in history afterwards
+(Dashboard → the case → <em>Data</em>); the engine&#39;s history endpoint <code>GET /api/processes/{key}/variables</code>
+shows what real cases carried, which the Data panel uses as sample values.</p>
+<h3 id="s-313-expressions-feel-in-rules-and-forms-in-the-process">3.13 Expressions: FEEL in rules and forms, <code>${…}</code> in the process</h3>
+<p>Two small languages appear, in different places, and the screens write both for you.</p>
+<div class="table-scroll"><table><thead><tr><th>Where</th><th>Language</th><th>Written by</th><th>Example</th></tr></thead><tbody><tr><td>Rules table cells</td><td><strong>FEEL</strong> (unary tests)</td><td>you, in the table</td><td><code>&quot;AAA&quot;,&quot;AA&quot;,&quot;A&quot;</code> · <code>&gt;= 50000000</code> · <code>[10000000..50000000)</code> · <code>-</code></td></tr>
+<tr><td>Form rules (visible / required / read-only / disabled) and calculated fields</td><td><strong>FEEL</strong> (expressions)</td><td>the rule builder, or typed</td><td><code>creditDecision = &quot;REQUEST_INFO&quot;</code> · <code>sum(facilities.limit)</code> · <code>requestedAmount &gt; currentExposure * 2</code></td></tr>
+<tr><td>Path conditions, queues, priorities, due dates, Set case data</td><td><strong>JUEL</strong> <code>${…}</code></td><td>the condition builder, the Set case data kinds, the pickers</td><td><code>${withinAppetite}</code> · <code>${approverLevel}</code> · <code>${riskRating == &#39;HIGH&#39; ? 80 : 50}</code></td></tr></tbody></table></div>
+<p>You rarely type <code>${…}</code> yourself. The <strong>condition builder</strong> turns <em>field · operator · value</em> into it; the
+<strong>queue</strong> field accepts <code>${variable}</code> when a rules table decides the queue; <strong>Set case data</strong> offers kinds
+in plain words and shows the expression behind them under <em>An expression (advanced)</em>:</p>
+<div class="table-scroll"><table><thead><tr><th>Kind</th><th>What you fill in</th><th>The expression it writes</th></tr></thead><tbody><tr><td>A fixed value</td><td><code>APPROVE</code>, <code>0</code>, <code>true</code></td><td><code>${execution.setVariable(&#39;x&#39;, &#39;APPROVE&#39;)}</code></td></tr>
+<tr><td>Copy from another field</td><td><code>seniorDecision</code></td><td><code>${execution.setVariable(&#39;kycDecision&#39;, seniorDecision)}</code></td></tr>
+<tr><td>Generate a reference</td><td>prefix <code>CR-</code></td><td><code>${execution.setVariable(&#39;caseReference&#39;, &#39;CR-&#39;.concat(execution.getProcessInstanceId().substring(0, 8).toUpperCase()))}</code> → <code>CR-3F2A9C1B</code></td></tr>
+<tr><td>Text with case values in it</td><td><code>Credit {{requestedAmount}} for {{counterparty.label}}</code></td><td><code>${execution.setVariable(&#39;subject&#39;, text.fill(&#39;Credit {{requestedAmount}} for {{counterparty.label}}&#39;, execution))}</code></td></tr>
+<tr><td>Today&#39;s date / the time now</td><td>-</td><td><code>${execution.setVariable(&#39;receivedOn&#39;, dates.today())}</code></td></tr>
+<tr><td>Append to a list</td><td><code>decisionComments</code></td><td><code>${execution.setVariable(&#39;notes&#39;, lists.append(execution.getVariable(&#39;notes&#39;), decisionComments))}</code></td></tr></tbody></table></div>
+<p><code>dates</code>, <code>text</code> and <code>lists</code> are small helpers in the engine (<code>expressions/ExpressionHelpers.java</code>); a
+developer can add more the same way (a Spring bean is visible to expressions by its name). Rules of
+thumb: compare codes with <code>==</code> and quotes (<code>${kycDecision == &#39;APPROVE&#39;}</code>); a yes/no field stands alone
+(<code>${withinAppetite}</code>); <code>&amp;&amp;</code> and <code>||</code> combine; paths into records use dots (<code>${counterparty.country}</code>).
+Check warns when an expression names a field nothing in the process sets, which is almost always a typo.</p>
+<h3 id="s-314-connectors-and-data-sources-calling-other-systems">3.14 Connectors and data sources: calling other systems</h3>
+<p>Two things call APIs, for two different moments:</p>
+<div class="table-scroll"><table><thead><tr><th></th><th><strong>Connector</strong></th><th><strong>Data source</strong></th></tr></thead><tbody><tr><td>Runs</td><td>as a <strong>step of the process</strong>, in the engine, when the case reaches it</td><td>when a <strong>form control</strong> needs options, or when an <strong>action button</strong> is pressed; the browser asks the engine, the engine calls the API</td></tr>
+<tr><td>Reads</td><td>case data (<code>{clientId}</code> in the URL, headers or body)</td><td>the text typed (<code>{q}</code>), a parent entry (<code>{parent}</code>), fields of the form (<code>{clientId}</code>)</td></tr>
+<tr><td>Writes</td><td>case data, field by field from the reply (<code>crmSector = [0].sector</code>)</td><td>the options of the control; with an action button, fields of the form; with <em>Store the whole record</em>, the record</td></tr>
+<tr><td>Fails</td><td>raises an error the model can catch (an error event on the step → a fallback path), or carries on if the definition says <em>skip</em></td><td>the control shows no options</td></tr>
+<tr><td>Defined</td><td><strong>Data → Connectors</strong> (HTTP, no code) or in Java by developers (<code>connectors/*.java</code>, listed read-only)</td><td><strong>Data → Data sources</strong> (REST or a static list) or <code>platform.lookups</code> in <code>application.yml</code></td></tr>
+<tr><td>Audited</td><td>yes: the step appears in the case&#39;s timeline with its outcome</td><td>no: it is a read, nothing is stored</td></tr></tbody></table></div>
+<p>Both kinds are configured the same way: a URL template, headers (<code>Authorization: Bearer {env:CRM_TOKEN}</code>
+reads a secret from the engine&#39;s environment, so nothing secret sits in a definition), an optional JSON
+body, and <strong>Try it</strong>, which calls the real API with sample values and shows the reply so you can pick the
+fields to map by clicking them. <code>{self}</code> is this engine (the mock systems, for demos). Credentials never
+reach the browser: every call is made by the engine.</p>
+<p>When to use which: the process needs the result to decide or to record it → connector (it is part of the
+case and of its audit trail). A person needs to pick from, or refresh, master data while filling a form →
+data source, or an action button calling it. A connector can also <em>push</em> (POST a booking); a data source
+only reads.</p>
+<p>Developers: a Java connector extends <code>RestConnector</code> (label, reads, writes, request, response); it is
+listed automatically. Use one when the call needs logic an HTTP template cannot express (signing,
+pagination, several calls). Everything else is an HTTP connector defined in the UI; both end up as a
+service task with <code>flowable:delegateExpression</code> (<code>${name}</code> for Java, <code>${httpConnector}</code> plus a field
+<code>connector</code> naming the definition for HTTP).</p>
+<h3 id="s-315-people-queues-and-groups">3.15 People, queues and groups</h3>
+<p>A <strong>queue</strong> is a group: a human task says which group may pick it up (<em>Queue (group)</em>), and the inbox of
+everyone in that group shows the task. <strong>Pick up</strong> takes the task for yourself (it shows <em>yours</em> for you
+and <em>Chen is on it</em> for the others, who can still complete it or ask); <strong>Put back in the queue</strong> releases
+it. A task can instead be <strong>assigned to one person</strong>: someone from the directory, <code>${initiator}</code>
+(whoever started the case) or <code>${variable}</code> holding a user id. A queue set to <code>${approverLevel}</code> is
+decided by a rules table.</p>
+<p>Groups and people come from the <strong>directory</strong> (<code>platform.directory</code> in <code>application.yml</code> for now; a
+corporate directory, Keycloak or Active Directory, later). The panel shows what a group does and who is in
+it, so you see the task will reach someone. The persona switcher at the top right lists the directory&#39;s
+users; the engine records the current user as the case&#39;s initiator and as the assignee on pick up.</p>
+<p><strong>Queues vs Active Directory groups.</strong> Keep queues as a small, stable set of <strong>roles</strong> (ten to thirty:
+<em>Credit analysts</em>, <em>Directors</em>, <em>Settlement operations</em>), each mapped to one AD group in the directory
+sync. Do not create one AD group per process step: steps change weekly, AD groups take tickets and weeks,
+and routing then happens by renaming groups instead of by rules. Dynamic routing belongs in rules tables
+(<code>${approverLevel}</code>), personal assignment in <code>${initiator}</code> and &quot;same analyst&quot; patterns, and four-eyes in
+a rule (&quot;the confirmer is not the recommender&quot;). The mock here keeps the mapping in a yaml file; in an
+enterprise the same table lives in the directory sync.</p>
+<h3 id="s-316-what-the-modeller-supports-and-what-not-yet">3.16 What the modeller supports, and what not yet</h3>
+<p>Supported (panel, Check and the guide): start and end (plain, timer start, end with error); human task;
+rules task; connector (Java and HTTP); AI agent task; Set case data; call process; group of steps
+(sub-process), each repeatable for each item of a list; decision, parallel and inclusive gateways; timer,
+error and message events on steps and in the flow; conditions and the otherwise path; documentation notes.</p>
+<p>Not yet: signal, escalation, compensation, conditional and link events; message start / throw / end
+events; event-based and complex gateways; event sub-processes, transactions and ad-hoc sub-processes;
+script, send, receive, manual and plain tasks; pools and lanes. The standard palette can still draw them
+and the engine may run them, so <strong>Check</strong> warns: &quot;not supported by the platform yet; the panel cannot
+configure it and Check does not look at it&quot;. Each becomes supported when a use case needs it.</p>
 <h2 id="s-4-repository-structure">4. Repository structure</h2>
 <pre><code>orchestration-platform/
 ├── engine-service/               Spring Boot 4 + Flowable 8, platform API, connectors, mocks, tests
@@ -708,13 +843,17 @@ cd agents        &amp;&amp; python settlement_repair_agent.py # optional: settle
 <p>To let a language model write the agents&#39; summaries, set <code>ANTHROPIC_API_KEY</code> (and <code>pip install anthropic</code>)
 or <code>OLLAMA_URL=http://localhost:11434</code> before starting them.</p>
 <h3 id="s-run-the-tests">Run the tests</h3>
-<pre><code class="language-bash">cd engine-service &amp;&amp; ./mvnw test        # 42 tests: translator, registry, credit / onboarding / settlement end to end
-cd platform-ui    &amp;&amp; npm test           # editor extension, conditions, durations, element model, validation
+<pre><code class="language-bash">cd engine-service &amp;&amp; ./mvnw test        # translator, registry, lookups, files, HTTP connectors, cases (initiator, claim, messages), expression helpers, three use cases end to end
+cd platform-ui    &amp;&amp; npm test           # editor extension, conditions, durations, set-data kinds, element model, validation, form model, variable catalogue
 cd agents         &amp;&amp; python -m unittest # agent logic
 cd platform-ui    &amp;&amp; npm run check:editor            # drives the process editor in a headless browser (engine and UI running)
 cd platform-ui    &amp;&amp; npm run check:cases             # drives the case monitor: start, open, act, complete (engine and UI running)
 cd platform-ui    &amp;&amp; npm run check:authoring         # new process from a template, draft, reload, deploy, start; new table; import, export, upload
-cd platform-ui    &amp;&amp; npm run check:forms             # build a form with a conditional field, preview, draft, publish, use it on a task, complete it
+cd platform-ui    &amp;&amp; npm run check:forms             # build a form with a conditional field, every control (upload, link, action button), data sources, preview, draft, publish, inbox, pick up
+cd platform-ui    &amp;&amp; npm run check:pickers           # model lists: newest first, searchable, deletable; unsaved-changes guard
+cd platform-ui    &amp;&amp; npm run check:rules-inputs      # Check flags a rules task whose table reads data nothing provides (needs the credit limit request deployed)
+cd platform-ui    &amp;&amp; npm run check:connectors        # define an HTTP connector from a reply, use it on a step, run a case through it
+cd platform-ui    &amp;&amp; npm run clean:tests -- --yes    # remove what earlier check runs left in the registry
 cd platform-ui    &amp;&amp; npm run validate -- ../usecases/client-onboarding/bpmn/kyc-review.bpmn20.xml   # validate any BPMN file
 </code></pre>
 <h3 id="s-useful-addresses">Useful addresses</h3>

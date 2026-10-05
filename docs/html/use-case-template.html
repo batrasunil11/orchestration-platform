@@ -113,6 +113,7 @@ blockquote { margin: 0 0 14px; padding: 6px 16px; border-left: 3px solid var(--a
 <li class="h3"><a href="#s-14-run-it-start-inbox-persona-dashboard-case-monitor-overview-form-data">1.4 Run it — <strong>Start</strong> → <strong>Inbox</strong> (persona) → <strong>Dashboard</strong> (case monitor: Overview, Form, Data)</a></li>
 <li class="h2"><a href="#s-phase-2">Phase 2 — <one new concept></a></li>
 <li class="h2"><a href="#s-phase-3">Phase 3 — …</a></li>
+<li class="h2"><a href="#s-checklist-of-platform-capabilities-a-use-case-can-show">Checklist of platform capabilities a use case can show</a></li>
 <li class="h2"><a href="#s-keeping-the-files">Keeping the files</a></li></ol></nav>
   <article><h1 id="s-playbook">Playbook: <use case name></h1>
 <p>&lt;One paragraph: what the workflow does and for whom. Each phase below ends with a process you can start,
@@ -158,6 +159,22 @@ keys <code>camelCase</code>, outputs = variable names; codes <code>UPPER_SNAKE</
 <p>Same shape: forms → rules → process → check &amp; deploy → run → verify → exit checklist.</p>
 <h2 id="s-phase-3">Phase 3 — …</h2>
 <hr>
+<h2 id="s-checklist-of-platform-capabilities-a-use-case-can-show">Checklist of platform capabilities a use case can show</h2>
+<p>Tick the ones the use case uses, so demos and tutorials cover the platform evenly:</p>
+<ul>
+<li>Forms: tabs and sections · rules (visible / required / read-only) · calculated fields · tables with
+totals · repeating group · rich text · autocomplete from a data source with the whole record ·
+dependent drop-down · <strong>file upload</strong> · <strong>link</strong> with case values · <strong>action button</strong> (call a data
+source and fill fields) · decision buttons · full-page form</li>
+<li>Process: rules tasks and <code>${variable}</code> queues · decision with otherwise path · parallel split and join ·
+<strong>repeat for each item</strong> (sub-process over a list) · timer escalation (keep the step) · error fallback
+(merge with a decision before a parallel join) · <strong>message</strong> pause / resume · call process · AI agent
+with timer fallback · Set case data kinds (<strong>generated reference</strong>, text with values, append to list)</li>
+<li>Integration: Java connector · <strong>HTTP connector defined under Data</strong> (Try it, reply mapping, error
+setting) · data source from an API · <code>{env:NAME}</code> secrets</li>
+<li>People: queues from the <strong>directory</strong> · pick up / put back · <code>${initiator}</code> · four-eyes</li>
+<li>Operations: Dashboard timeline and data · send a message · suspend / resume · Check warnings</li>
+</ul>
 <h2 id="s-keeping-the-files">Keeping the files</h2>
 <p>Export → <code>usecases/&lt;use-case&gt;/{bpmn,dmn,forms,tests}/</code> → register in <code>platform-ui/src/usecases/catalog.ts</code>
 and <code>platform-ui/src/modeler/validate.test.ts</code> → <code>npm run validate</code>, <code>npm test</code>, <code>./mvnw test</code> → commit.</p>

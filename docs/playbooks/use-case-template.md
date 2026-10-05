@@ -78,6 +78,23 @@ Same shape: forms → rules → process → check & deploy → run → verify �
 
 ---
 
+## Checklist of platform capabilities a use case can show
+
+Tick the ones the use case uses, so demos and tutorials cover the platform evenly:
+
+- Forms: tabs and sections · rules (visible / required / read-only) · calculated fields · tables with
+  totals · repeating group · rich text · autocomplete from a data source with the whole record ·
+  dependent drop-down · **file upload** · **link** with case values · **action button** (call a data
+  source and fill fields) · decision buttons · full-page form
+- Process: rules tasks and `${variable}` queues · decision with otherwise path · parallel split and join ·
+  **repeat for each item** (sub-process over a list) · timer escalation (keep the step) · error fallback
+  (merge with a decision before a parallel join) · **message** pause / resume · call process · AI agent
+  with timer fallback · Set case data kinds (**generated reference**, text with values, append to list)
+- Integration: Java connector · **HTTP connector defined under Data** (Try it, reply mapping, error
+  setting) · data source from an API · `{env:NAME}` secrets
+- People: queues from the **directory** · pick up / put back · `${initiator}` · four-eyes
+- Operations: Dashboard timeline and data · send a message · suspend / resume · Check warnings
+
 ## Keeping the files
 
 Export → `usecases/<use-case>/{bpmn,dmn,forms,tests}/` → register in `platform-ui/src/usecases/catalog.ts`
