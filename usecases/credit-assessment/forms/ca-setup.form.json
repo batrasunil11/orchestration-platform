@@ -1,0 +1,248 @@
+{
+  "key": "ca-setup",
+  "title": "New credit assessment",
+  "context": [],
+  "schema": {
+    "type": "object",
+    "properties": {
+      "counterparty": {
+        "type": "object",
+        "title": "Borrower"
+      },
+      "clientId": {
+        "type": "string",
+        "title": "Client id"
+      },
+      "legalName": {
+        "type": "string",
+        "title": "Legal name"
+      },
+      "sector": {
+        "type": "string",
+        "title": "Sector"
+      },
+      "currentExposure": {
+        "type": "number",
+        "title": "Current exposure"
+      },
+      "facilityType": {
+        "type": "string",
+        "title": "Facility type",
+        "oneOf": [
+          {
+            "const": "REVOLVER",
+            "title": "Revolving credit"
+          },
+          {
+            "const": "TERM",
+            "title": "Term loan"
+          },
+          {
+            "const": "GUARANTEE",
+            "title": "Guarantee"
+          }
+        ]
+      },
+      "requestedExposure": {
+        "type": "number",
+        "title": "Requested exposure",
+        "minimum": 1
+      },
+      "tenorMonths": {
+        "type": "number",
+        "title": "Tenor (months)",
+        "minimum": 1,
+        "maximum": 360
+      },
+      "documents": {
+        "type": "array",
+        "title": "Financial documents",
+        "items": {
+          "type": "object",
+          "properties": {
+            "fileId": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "size": {
+              "type": "number"
+            },
+            "contentType": {
+              "type": "string"
+            },
+            "url": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "fileId",
+            "name"
+          ]
+        }
+      },
+      "purpose": {
+        "type": "string",
+        "title": "Purpose of the facility"
+      }
+    },
+    "required": [
+      "counterparty",
+      "facilityType",
+      "requestedExposure",
+      "documents"
+    ]
+  },
+  "uiSchema": {
+    "counterparty": {
+      "ui:field": "autocomplete",
+      "ui:options": {
+        "source": "lookup",
+        "lookup": "crmClients",
+        "storeRecord": true
+      }
+    },
+    "clientId": {
+      "ui:widget": "calculated",
+      "ui:readonly": true,
+      "ui:options": {
+        "expression": "counterparty.value"
+      }
+    },
+    "legalName": {
+      "ui:widget": "calculated",
+      "ui:readonly": true,
+      "ui:options": {
+        "expression": "counterparty.label"
+      }
+    },
+    "sector": {
+      "ui:widget": "calculated",
+      "ui:readonly": true,
+      "ui:options": {
+        "expression": "counterparty.sector"
+      }
+    },
+    "currentExposure": {
+      "ui:widget": "calculated",
+      "ui:readonly": true,
+      "ui:options": {
+        "expression": "counterparty.currentExposure",
+        "format": "amount"
+      }
+    },
+    "requestedExposure": {
+      "ui:widget": "amount",
+      "ui:options": {
+        "currency": "USD"
+      }
+    },
+    "documents": {
+      "ui:field": "fileUpload",
+      "ui:help": "Annual accounts, management accounts, the information memorandum.",
+      "ui:options": {
+        "multiple": true,
+        "accept": ".pdf,.xlsx,.docx,.txt",
+        "maxSizeMb": 25,
+        "hint": "Annual accounts, management accounts, the information memorandum."
+      }
+    },
+    "purpose": {
+      "ui:widget": "textarea",
+      "ui:options": {
+        "rows": 3
+      }
+    },
+    "ui:layout": {
+      "version": 2,
+      "blocks": [
+        {
+          "row": [
+            {
+              "text": "Pick the borrower, attach the financial documents and describe the facility. The platform extracts the documents, pulls market and financial data, and drafts each section of the assessment for you to review.",
+              "span": 12
+            }
+          ]
+        },
+        {
+          "row": [
+            {
+              "field": "counterparty",
+              "span": 6
+            },
+            {
+              "link": "Open in the CRM",
+              "href": "https://crm.example.com/clients/{{counterparty.value}}",
+              "button": true,
+              "icon": "openInNew",
+              "span": 3
+            },
+            {
+              "field": "clientId",
+              "span": 3
+            }
+          ]
+        },
+        {
+          "row": [
+            {
+              "field": "legalName",
+              "span": 4
+            },
+            {
+              "field": "sector",
+              "span": 4
+            },
+            {
+              "field": "currentExposure",
+              "span": 4
+            }
+          ]
+        },
+        {
+          "row": [
+            {
+              "field": "facilityType",
+              "span": 4
+            },
+            {
+              "field": "requestedExposure",
+              "span": 4
+            },
+            {
+              "field": "tenorMonths",
+              "span": 4
+            }
+          ]
+        },
+        {
+          "row": [
+            {
+              "field": "documents",
+              "span": 12
+            }
+          ]
+        },
+        {
+          "row": [
+            {
+              "field": "purpose",
+              "span": 12
+            }
+          ]
+        },
+        {
+          "row": [
+            {
+              "callout": "Cases with a weak leverage profile or a requested exposure of 50,000,000 or more are reviewed by the credit committee or the managing director.",
+              "severity": "info",
+              "span": 12
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "processKey": "creditAssessment"
+}

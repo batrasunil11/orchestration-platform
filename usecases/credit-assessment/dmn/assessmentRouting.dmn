@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/" xmlns:dmndi="https://www.omg.org/spec/DMN/20191111/DMNDI/" xmlns:dc="http://www.omg.org/spec/DMN/20180521/DC/" id="assessmentRoutingDefs" name="Assessment routing" namespace="http://orchestration.platform/dmn">
+  <decision id="assessmentRouting" name="Assessment routing">
+    <decisionTable id="dt1" hitPolicy="FIRST">
+      <input id="in1" label="Overall band">
+        <inputExpression id="ie1" typeRef="string">
+          <text>overallBand</text>
+        </inputExpression>
+      </input>
+      <input id="in2" label="Committee required">
+        <inputExpression id="ie2" typeRef="boolean">
+          <text>committeeRequired</text>
+        </inputExpression>
+      </input>
+      <input id="in3" label="Requested exposure">
+        <inputExpression id="ie3" typeRef="number">
+          <text>requestedExposure</text>
+        </inputExpression>
+      </input>
+      <output id="out1" label="Review queue" name="reviewQueue" typeRef="string" />
+      <output id="out2" label="Review due in" name="reviewDue" typeRef="string" />
+      <rule id="r1">
+        <inputEntry id="r1i1"><text>-</text></inputEntry>
+        <inputEntry id="r1i2"><text>true</text></inputEntry>
+        <inputEntry id="r1i3"><text>-</text></inputEntry>
+        <outputEntry id="r1o1"><text>"CREDIT_COMMITTEE"</text></outputEntry>
+        <outputEntry id="r1o2"><text>"P5D"</text></outputEntry>
+      </rule>
+      <rule id="r2">
+        <inputEntry id="r2i1"><text>-</text></inputEntry>
+        <inputEntry id="r2i2"><text>-</text></inputEntry>
+        <inputEntry id="r2i3"><text>&gt;= 50000000</text></inputEntry>
+        <outputEntry id="r2o1"><text>"MANAGING_DIRECTOR"</text></outputEntry>
+        <outputEntry id="r2o2"><text>"P3D"</text></outputEntry>
+      </rule>
+      <rule id="r3">
+        <inputEntry id="r3i1"><text>"STRONG","GOOD"</text></inputEntry>
+        <inputEntry id="r3i2"><text>-</text></inputEntry>
+        <inputEntry id="r3i3"><text>&lt; 10000000</text></inputEntry>
+        <outputEntry id="r3o1"><text>"CREDIT_ANALYST"</text></outputEntry>
+        <outputEntry id="r3o2"><text>"P2D"</text></outputEntry>
+      </rule>
+      <rule id="r4">
+        <inputEntry id="r4i1"><text>-</text></inputEntry>
+        <inputEntry id="r4i2"><text>-</text></inputEntry>
+        <inputEntry id="r4i3"><text>-</text></inputEntry>
+        <outputEntry id="r4o1"><text>"DIRECTOR"</text></outputEntry>
+        <outputEntry id="r4o2"><text>"P3D"</text></outputEntry>
+      </rule>
+    </decisionTable>
+  </decision>
+</definitions>

@@ -239,6 +239,8 @@ public class HttpConnectorService {
         if (node.isNumber()) {
             return node.asDouble();
         }
-        return mapper.treeToValue(node, Object.class);
+        // Objects and lists stay JSON nodes: the engine stores them as JSON variables (readable in the monitor and by
+        // forms, iterable by a repeated step), not as Java-serialised blobs
+        return node;
     }
 }

@@ -38,6 +38,7 @@ $parts = [ordered]@{
     'ui'              = @{ Group = 'ui'; Dir = 'platform-ui'; Command = 'npm run dev'; Port = 5173; Url = $uiUrl; Wait = 60 }
     'agent-documents' = @{ Group = 'agents'; Dir = 'agents'; Command = 'python document_review_agent.py'; Script = 'document_review_agent.py'; Port = 0; Url = $null; Wait = 0 }
     'agent-settlement' = @{ Group = 'agents'; Dir = 'agents'; Command = 'python settlement_repair_agent.py'; Script = 'settlement_repair_agent.py'; Port = 0; Url = $null; Wait = 0 }
+    'agent-assessment' = @{ Group = 'agents'; Dir = 'agents'; Command = 'python assessment_draft_agent.py'; Script = 'assessment_draft_agent.py'; Port = 0; Url = $null; Wait = 0 }
 }
 
 function Select-Parts {

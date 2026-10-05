@@ -9,7 +9,7 @@ const moddle = new BpmnModdle({ flowable: flowableModdle });
 const usecases = resolve(__dirname, '../../../usecases');
 
 const ctx: ValidationContext = {
-  decisionKeys: new Set(['approvalAuthority', 'countryRisk', 'kycRiskRating', 'settlementBreakRouting']),
+  decisionKeys: new Set(['approvalAuthority', 'countryRisk', 'kycRiskRating', 'settlementBreakRouting', 'assessmentBand', 'assessmentRouting']),
   processKeys: new Set(['creditApproval', 'kycReview', 'clientOnboarding', 'settlementException']),
   connectorNames: new Set([
     'sanctionsScreeningConnector',
@@ -18,9 +18,14 @@ const ctx: ValidationContext = {
     'crmConnector',
     'tradingLimitsConnector',
     'tradeMatchingConnector',
-    'settlementInstructionsConnector'
+    'settlementInstructionsConnector',
+    'assessmentCriteria',
+    'extractDocuments',
+    'marketOutlook',
+    'financialRatios',
+    'bookAssessment'
   ]),
-  agentTopics: new Set(['ai-document-review', 'ai-settlement-repair']),
+  agentTopics: new Set(['ai-document-review', 'ai-settlement-repair', 'ai-draft-section']),
   formKeys: new Set()
 };
 
@@ -35,7 +40,8 @@ describe('process validation', () => {
       'credit-approval-routing/bpmn/credit-approval.bpmn20.xml',
       'client-onboarding/bpmn/kyc-review.bpmn20.xml',
       'client-onboarding/bpmn/client-onboarding.bpmn20.xml',
-      'trade-settlement/bpmn/settlement-exception.bpmn20.xml'
+      'trade-settlement/bpmn/settlement-exception.bpmn20.xml',
+      'credit-assessment/bpmn/credit-assessment.bpmn20.xml'
     ]) {
       const problems = await validateFile(file);
       expect(problems.filter((p) => p.level === 'error'), file).toEqual([]);

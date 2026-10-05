@@ -1,0 +1,124 @@
+{
+  "key": "ca-more-info",
+  "title": "More information for the assessment",
+  "context": [],
+  "schema": {
+    "type": "object",
+    "properties": {
+      "additionalInformation": {
+        "type": "string",
+        "title": "Additional information"
+      },
+      "additionalDocuments": {
+        "type": "array",
+        "title": "More documents (optional)",
+        "items": {
+          "type": "object",
+          "properties": {
+            "fileId": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "size": {
+              "type": "number"
+            },
+            "contentType": {
+              "type": "string"
+            },
+            "url": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "fileId",
+            "name"
+          ]
+        }
+      },
+      "moreInfoSent": {
+        "type": "string",
+        "title": "Send",
+        "oneOf": [
+          {
+            "const": "RESUBMIT",
+            "title": "Send back to the analyst"
+          }
+        ]
+      }
+    },
+    "required": [
+      "additionalInformation"
+    ]
+  },
+  "uiSchema": {
+    "additionalInformation": {
+      "ui:widget": "textarea",
+      "ui:options": {
+        "rows": 4
+      }
+    },
+    "additionalDocuments": {
+      "ui:field": "fileUpload",
+      "ui:options": {
+        "multiple": true,
+        "accept": ".pdf,.xlsx,.docx,.txt"
+      }
+    },
+    "moreInfoSent": {
+      "ui:widget": "decisionButtons"
+    },
+    "ui:layout": {
+      "version": 2,
+      "blocks": [
+        {
+          "row": [
+            {
+              "caseDetails": [
+                "caseReference",
+                "legalName",
+                "requestedExposure"
+              ],
+              "title": "Case details",
+              "span": 12
+            }
+          ]
+        },
+        {
+          "row": [
+            {
+              "display": "reviewComments",
+              "label": "What the analyst asked for",
+              "span": 12
+            }
+          ]
+        },
+        {
+          "row": [
+            {
+              "field": "additionalInformation",
+              "span": 12
+            }
+          ]
+        },
+        {
+          "row": [
+            {
+              "field": "additionalDocuments",
+              "span": 12
+            }
+          ]
+        },
+        {
+          "row": [
+            {
+              "field": "moreInfoSent",
+              "span": 12
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

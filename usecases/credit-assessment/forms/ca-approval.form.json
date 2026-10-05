@@ -1,0 +1,514 @@
+{
+  "key": "ca-approval",
+  "title": "Credit assessment approval",
+  "context": [],
+  "schema": {
+    "type": "object",
+    "properties": {
+      "summary": {
+        "type": "string",
+        "title": "Summary and recommendation"
+      },
+      "narrativeBusinessProfile": {
+        "type": "string",
+        "title": "Narrative"
+      },
+      "evidenceBusinessProfile": {
+        "type": "array",
+        "title": "Citations",
+        "items": {
+          "type": "object",
+          "properties": {
+            "n": {
+              "type": "number",
+              "title": "#"
+            },
+            "source": {
+              "type": "string",
+              "title": "Source"
+            },
+            "page": {
+              "type": "string",
+              "title": "Page / as of"
+            },
+            "excerpt": {
+              "type": "string",
+              "title": "Excerpt"
+            }
+          }
+        }
+      },
+      "narrativeIndustryOutlook": {
+        "type": "string",
+        "title": "Narrative"
+      },
+      "evidenceIndustryOutlook": {
+        "type": "array",
+        "title": "Citations",
+        "items": {
+          "type": "object",
+          "properties": {
+            "n": {
+              "type": "number",
+              "title": "#"
+            },
+            "source": {
+              "type": "string",
+              "title": "Source"
+            },
+            "page": {
+              "type": "string",
+              "title": "Page / as of"
+            },
+            "excerpt": {
+              "type": "string",
+              "title": "Excerpt"
+            }
+          }
+        }
+      },
+      "narrativeFinancialStrength": {
+        "type": "string",
+        "title": "Narrative"
+      },
+      "evidenceFinancialStrength": {
+        "type": "array",
+        "title": "Citations",
+        "items": {
+          "type": "object",
+          "properties": {
+            "n": {
+              "type": "number",
+              "title": "#"
+            },
+            "source": {
+              "type": "string",
+              "title": "Source"
+            },
+            "page": {
+              "type": "string",
+              "title": "Page / as of"
+            },
+            "excerpt": {
+              "type": "string",
+              "title": "Excerpt"
+            }
+          }
+        }
+      },
+      "narrativeCashFlowLeverage": {
+        "type": "string",
+        "title": "Narrative"
+      },
+      "evidenceCashFlowLeverage": {
+        "type": "array",
+        "title": "Citations",
+        "items": {
+          "type": "object",
+          "properties": {
+            "n": {
+              "type": "number",
+              "title": "#"
+            },
+            "source": {
+              "type": "string",
+              "title": "Source"
+            },
+            "page": {
+              "type": "string",
+              "title": "Page / as of"
+            },
+            "excerpt": {
+              "type": "string",
+              "title": "Excerpt"
+            }
+          }
+        }
+      },
+      "narrativeManagementGovernance": {
+        "type": "string",
+        "title": "Narrative"
+      },
+      "evidenceManagementGovernance": {
+        "type": "array",
+        "title": "Citations",
+        "items": {
+          "type": "object",
+          "properties": {
+            "n": {
+              "type": "number",
+              "title": "#"
+            },
+            "source": {
+              "type": "string",
+              "title": "Source"
+            },
+            "page": {
+              "type": "string",
+              "title": "Page / as of"
+            },
+            "excerpt": {
+              "type": "string",
+              "title": "Excerpt"
+            }
+          }
+        }
+      },
+      "narrativeFacilityStructure": {
+        "type": "string",
+        "title": "Narrative"
+      },
+      "evidenceFacilityStructure": {
+        "type": "array",
+        "title": "Citations",
+        "items": {
+          "type": "object",
+          "properties": {
+            "n": {
+              "type": "number",
+              "title": "#"
+            },
+            "source": {
+              "type": "string",
+              "title": "Source"
+            },
+            "page": {
+              "type": "string",
+              "title": "Page / as of"
+            },
+            "excerpt": {
+              "type": "string",
+              "title": "Excerpt"
+            }
+          }
+        }
+      },
+      "approvalComments": {
+        "type": "string",
+        "title": "Comments"
+      },
+      "approvalDecision": {
+        "type": "string",
+        "title": "Decision",
+        "oneOf": [
+          {
+            "const": "APPROVE",
+            "title": "Approve"
+          },
+          {
+            "const": "DECLINE",
+            "title": "Decline"
+          }
+        ]
+      }
+    }
+  },
+  "uiSchema": {
+    "summary": {
+      "ui:widget": "richText",
+      "ui:readonly": true
+    },
+    "narrativeBusinessProfile": {
+      "ui:widget": "richText",
+      "ui:readonly": true
+    },
+    "evidenceBusinessProfile": {
+      "ui:field": "grid",
+      "ui:readonly": true
+    },
+    "narrativeIndustryOutlook": {
+      "ui:widget": "richText",
+      "ui:readonly": true
+    },
+    "evidenceIndustryOutlook": {
+      "ui:field": "grid",
+      "ui:readonly": true
+    },
+    "narrativeFinancialStrength": {
+      "ui:widget": "richText",
+      "ui:readonly": true
+    },
+    "evidenceFinancialStrength": {
+      "ui:field": "grid",
+      "ui:readonly": true
+    },
+    "narrativeCashFlowLeverage": {
+      "ui:widget": "richText",
+      "ui:readonly": true
+    },
+    "evidenceCashFlowLeverage": {
+      "ui:field": "grid",
+      "ui:readonly": true
+    },
+    "narrativeManagementGovernance": {
+      "ui:widget": "richText",
+      "ui:readonly": true
+    },
+    "evidenceManagementGovernance": {
+      "ui:field": "grid",
+      "ui:readonly": true
+    },
+    "narrativeFacilityStructure": {
+      "ui:widget": "richText",
+      "ui:readonly": true
+    },
+    "evidenceFacilityStructure": {
+      "ui:field": "grid",
+      "ui:readonly": true
+    },
+    "approvalComments": {
+      "ui:widget": "textarea",
+      "ui:options": {
+        "rows": 3
+      }
+    },
+    "approvalDecision": {
+      "ui:widget": "decisionButtons",
+      "ui:options": {
+        "colours": {
+          "APPROVE": "success",
+          "DECLINE": "error"
+        }
+      }
+    },
+    "ui:layout": {
+      "version": 2,
+      "blocks": [
+        {
+          "row": [
+            {
+              "caseDetails": [
+                "caseReference",
+                "legalName",
+                "requestedExposure",
+                "overallBand",
+                "weightedScore",
+                "committeeRequired"
+              ],
+              "title": "Case details",
+              "span": 12
+            }
+          ]
+        },
+        {
+          "row": [
+            {
+              "callout": "An E on cash flow and leverage made the committee mandatory.",
+              "severity": "warning",
+              "span": 12,
+              "rules": {
+                "visible": "ratingCashFlowLeverage = \"E\""
+              }
+            }
+          ]
+        },
+        {
+          "section": "The analyst’s assessment",
+          "blocks": [
+            {
+              "row": [
+                {
+                  "field": "summary",
+                  "span": 12
+                }
+              ]
+            },
+            {
+              "row": [
+                {
+                  "display": "ratingBusinessProfile",
+                  "label": "Business profile",
+                  "span": 4
+                },
+                {
+                  "display": "ratingIndustryOutlook",
+                  "label": "Industry outlook",
+                  "span": 4
+                },
+                {
+                  "display": "ratingFinancialStrength",
+                  "label": "Financial strength",
+                  "span": 4
+                }
+              ]
+            },
+            {
+              "row": [
+                {
+                  "display": "ratingCashFlowLeverage",
+                  "label": "Cash flow and leverage",
+                  "span": 4
+                },
+                {
+                  "display": "ratingManagementGovernance",
+                  "label": "Management and governance",
+                  "span": 4
+                },
+                {
+                  "display": "ratingFacilityStructure",
+                  "label": "Facility structure",
+                  "span": 4
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "section": "Business profile",
+          "blocks": [
+            {
+              "row": [
+                {
+                  "field": "narrativeBusinessProfile",
+                  "span": 12
+                }
+              ]
+            },
+            {
+              "row": [
+                {
+                  "field": "evidenceBusinessProfile",
+                  "span": 12
+                }
+              ]
+            }
+          ],
+          "collapsible": true,
+          "collapsed": true
+        },
+        {
+          "section": "Industry outlook",
+          "blocks": [
+            {
+              "row": [
+                {
+                  "field": "narrativeIndustryOutlook",
+                  "span": 12
+                }
+              ]
+            },
+            {
+              "row": [
+                {
+                  "field": "evidenceIndustryOutlook",
+                  "span": 12
+                }
+              ]
+            }
+          ],
+          "collapsible": true,
+          "collapsed": true
+        },
+        {
+          "section": "Financial strength",
+          "blocks": [
+            {
+              "row": [
+                {
+                  "field": "narrativeFinancialStrength",
+                  "span": 12
+                }
+              ]
+            },
+            {
+              "row": [
+                {
+                  "field": "evidenceFinancialStrength",
+                  "span": 12
+                }
+              ]
+            }
+          ],
+          "collapsible": true,
+          "collapsed": true
+        },
+        {
+          "section": "Cash flow and leverage",
+          "blocks": [
+            {
+              "row": [
+                {
+                  "field": "narrativeCashFlowLeverage",
+                  "span": 12
+                }
+              ]
+            },
+            {
+              "row": [
+                {
+                  "field": "evidenceCashFlowLeverage",
+                  "span": 12
+                }
+              ]
+            }
+          ],
+          "collapsible": true,
+          "collapsed": true
+        },
+        {
+          "section": "Management and governance",
+          "blocks": [
+            {
+              "row": [
+                {
+                  "field": "narrativeManagementGovernance",
+                  "span": 12
+                }
+              ]
+            },
+            {
+              "row": [
+                {
+                  "field": "evidenceManagementGovernance",
+                  "span": 12
+                }
+              ]
+            }
+          ],
+          "collapsible": true,
+          "collapsed": true
+        },
+        {
+          "section": "Facility structure",
+          "blocks": [
+            {
+              "row": [
+                {
+                  "field": "narrativeFacilityStructure",
+                  "span": 12
+                }
+              ]
+            },
+            {
+              "row": [
+                {
+                  "field": "evidenceFacilityStructure",
+                  "span": 12
+                }
+              ]
+            }
+          ],
+          "collapsible": true,
+          "collapsed": true
+        },
+        {
+          "row": [
+            {
+              "field": "approvalComments",
+              "span": 12
+            }
+          ]
+        },
+        {
+          "row": [
+            {
+              "field": "approvalDecision",
+              "span": 12
+            }
+          ]
+        }
+      ]
+    },
+    "ui:openAs": "page"
+  }
+}

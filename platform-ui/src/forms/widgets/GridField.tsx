@@ -136,27 +136,34 @@ export function GridField({ schema, uiSchema, formData, onChange, required, disa
                 {c.title}
               </TableCell>
             ))}
-            <TableCell width={40} />
+            {!locked && <TableCell width={40} />}
           </TableRow>
         </TableHead>
         <TableBody>
           {rows.map((row, i) => (
             <TableRow key={i}>
               {columns.map((c) => (
-                <TableCell key={c.name} sx={{ p: 0.5 }}>
-                  <CellEditor column={c} value={row[c.name]} locked={locked} ariaLabel={`${c.title} row ${i + 1}`} onChange={(value) => update(rows.map((r, j) => (j === i ? { ...r, [c.name]: value } : r)))} />
+                <TableCell key={c.name} sx={{ p: locked ? 1 : 0.5, verticalAlign: 'top', whiteSpace: locked ? 'pre-wrap' : undefined }} align={locked && (c.type === 'number' || c.type === 'amount') ? 'right' : 'left'}>
+                  {locked ? (
+                    // read-only: plain text, so a table of evidence or of the analyst's work reads like a report
+                    formatValue(row[c.name], c.type === 'amount' ? 'amount' : c.type === 'yesNo' ? 'yesNo' : c.type === 'date' ? 'date' : 'text')
+                  ) : (
+                    <CellEditor column={c} value={row[c.name]} locked={locked} ariaLabel={`${c.title} row ${i + 1}`} onChange={(value) => update(rows.map((r, j) => (j === i ? { ...r, [c.name]: value } : r)))} />
+                  )}
                 </TableCell>
               ))}
-              <TableCell sx={{ p: 0.5 }}>
-                <IconButton size="small" aria-label={`remove row ${i + 1}`} disabled={locked || rows.length <= min} onClick={() => update(rows.filter((_, j) => j !== i))}>
-                  <DeleteOutlineIcon fontSize="small" />
-                </IconButton>
-              </TableCell>
+              {!locked && (
+                <TableCell sx={{ p: 0.5 }}>
+                  <IconButton size="small" aria-label={`remove row ${i + 1}`} disabled={rows.length <= min} onClick={() => update(rows.filter((_, j) => j !== i))}>
+                    <DeleteOutlineIcon fontSize="small" />
+                  </IconButton>
+                </TableCell>
+              )}
             </TableRow>
           ))}
           {rows.length === 0 && (
             <TableRow>
-              <TableCell colSpan={columns.length + 1} sx={{ color: 'text.secondary' }}>
+              <TableCell colSpan={columns.length + (locked ? 0 : 1)} sx={{ color: 'text.secondary' }}>
                 No rows yet.
               </TableCell>
             </TableRow>
@@ -170,15 +177,17 @@ export function GridField({ schema, uiSchema, formData, onChange, required, disa
                   {totals.includes(c.name) ? formatValue(sum(c.name), c.type === 'amount' ? 'amount' : 'text') : i === 0 ? 'Total' : ''}
                 </TableCell>
               ))}
-              <TableCell />
+              {!locked && <TableCell />}
             </TableRow>
           </TableFooter>
         )}
       </Table>
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mt: 0.5 }}>
-        <Button size="small" disabled={locked || rows.length >= max} onClick={() => update([...rows, {}])}>
-          Add row
-        </Button>
+        {!locked && (
+          <Button size="small" disabled={rows.length >= max} onClick={() => update([...rows, {}])}>
+            Add row
+          </Button>
+        )}
         {(min > 0 || max < Infinity) && (
           <Typography variant="caption" color="text.secondary">
             {min > 0 && max < Infinity ? `${min} to ${max} rows` : min > 0 ? `at least ${min} ${min === 1 ? 'row' : 'rows'}` : `at most ${max} rows`}

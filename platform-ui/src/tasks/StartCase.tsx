@@ -4,6 +4,7 @@ import { startProcess } from '../api/engine';
 import { listStartForms, type StartForm } from '../api/models';
 import { START_FORMS, type FormDefinition } from '../usecases/catalog';
 import { TaskForm } from '../forms';
+import { columnsOf } from '../forms/layout';
 import { useForms } from '../forms/formsStore';
 
 // A morning's worth of trades with a deliberate mix of outcomes for the demo matching system
@@ -106,7 +107,7 @@ export function StartCase() {
   }
 
   return (
-    <Stack spacing={2} sx={{ maxWidth: 720 }}>
+    <Stack spacing={2} sx={{ maxWidth: columnsOf(option.form.uiSchema) >= 3 ? 1200 : columnsOf(option.form.uiSchema) === 2 ? 960 : 720 }}>
       <Typography variant="h6">Start a case</Typography>
       <Tabs value={Math.min(index, options.length - 1)} onChange={(_, v) => setIndex(v)} variant="scrollable">
         {options.map((o) => (

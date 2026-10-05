@@ -48,6 +48,11 @@ platform:
       description: Proposes how to repair a settlement break from the match details.
       reads: [tradeId, matchStatus, matchDetails, counterparty, notional, currency]
       writes: [repairSuggestion, repairConfidence]
+    - topic: ai-draft-section
+      label: AI draft of an assessment section
+      description: Drafts one criteria section of a credit assessment from the extracted documents, the ratios and the sector outlook, with a suggested rating and citations.
+      reads: [section, extractedDocuments, ratios, outlook, legalName]
+      writes: [narrative<Section>, rating<Section>, ratingDraft<Section>, evidence<Section>]
   # Data sources (lookups) form controls can pick from, besides the built-in lists and those saved from
   # the UI (Data sources screen). A REST one is a URL template: {q} is the text typed so far, {parent} a
   # hierarchy's parent, any other {name} a parameter the control fills from the case; {self} is this
@@ -91,6 +96,46 @@ platform:
         crmRating: "[0].internalRating"
         crmExposure: "[0].currentExposure"
       onError: skip
+    - name: assessmentCriteria
+      label: Load the assessment criteria
+      description: The six criteria of the assessment framework, as a list the sections are drafted for (mock).
+      method: GET
+      url: "{self}/mock/credit/criteria"
+      writes:
+        sections: "."
+    - name: extractDocuments
+      label: Extract text from the uploaded documents
+      description: Sends the uploaded files to the document service and brings back the passages per document (mock).
+      method: POST
+      url: "{self}/mock/docs/extract"
+      body: '{"files": {documents}, "legalName": "{legalName}"}'
+      writes:
+        extractedDocuments: "documents"
+      onError: skip
+    - name: marketOutlook
+      label: Fetch the sector outlook
+      description: Market data service, sector outlook and score (mock).
+      method: GET
+      url: "{self}/mock/market/outlook?sector={sector}"
+      writes:
+        outlook: "."
+      onError: skip
+    - name: financialRatios
+      label: Fetch the financial ratios
+      description: Financial data service, key ratios of the borrower (mock).
+      method: GET
+      url: "{self}/mock/financials/ratios?clientId={clientId}"
+      writes:
+        ratios: "."
+      onError: skip
+    - name: bookAssessment
+      label: Book the assessment in the core credit system
+      method: POST
+      url: "{self}/mock/credit/book"
+      body: '{"clientId": "{clientId}", "caseReference": "{caseReference}", "overallBand": "{overallBand}", "weightedScore": {weightedScore}}'
+      writes:
+        assessmentId: "assessmentId"
+        assessmentValidUntil: "validUntil"
   lookups:
     - name: crmClients
       label: CRM clients

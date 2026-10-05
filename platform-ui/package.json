@@ -14,6 +14,7 @@
     "check:pickers": "node scripts/check-pickers.mjs",
     "check:rules-inputs": "node scripts/check-rules-inputs.mjs",
     "check:connectors": "node scripts/check-connectors.mjs",
+    "check:assessment": "node scripts/check-assessment.mjs",
     "clean:tests": "node scripts/clean-test-models.mjs",
     "validate": "node scripts/validate-model.mjs",
     "diagrams": "node scripts/render-diagrams.mjs",

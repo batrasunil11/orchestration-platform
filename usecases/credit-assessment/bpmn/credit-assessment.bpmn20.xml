@@ -1,0 +1,171 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:flowable="http://flowable.org/bpmn" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" targetNamespace="http://orchestration.platform/bpmn">
+  <message id="Message_cancelGeneration" name="cancelGeneration" />
+  <process id="creditAssessment" name="Credit assessment generator" isExecutable="true">
+    <documentation>An analyst sets up an assessment, the platform gathers the evidence and the AI drafts each criteria section, the analyst reviews, a senior approves, the assessment is booked. Synthetic.</documentation>
+    <startEvent id="start" name="Assessment requested" flowable:formKey="ca-setup" flowable:initiator="startedBy" />
+    <sequenceFlow id="f_start" sourceRef="start" targetRef="setRef" />
+
+    <serviceTask id="setRef" name="Give the case a reference" flowable:expression="${execution.setVariable('caseReference', 'CA-'.concat(execution.getProcessInstanceId().substring(0, 8).toUpperCase()))}" />
+    <sequenceFlow id="f_ref" sourceRef="setRef" targetRef="loadCriteria" />
+
+    <serviceTask id="loadCriteria" name="Load the assessment criteria" flowable:delegateExpression="${httpConnector}">
+      <extensionElements><flowable:field name="connector"><flowable:string>assessmentCriteria</flowable:string></flowable:field></extensionElements>
+    </serviceTask>
+    <sequenceFlow id="f_criteria" sourceRef="loadCriteria" targetRef="gather" />
+
+    <parallelGateway id="gather" name="Gather the evidence" />
+    <sequenceFlow id="f_g1" sourceRef="gather" targetRef="extract" />
+    <sequenceFlow id="f_g2" sourceRef="gather" targetRef="outlook" />
+    <sequenceFlow id="f_g3" sourceRef="gather" targetRef="ratios" />
+    <serviceTask id="extract" name="Extract text from the documents" flowable:delegateExpression="${httpConnector}">
+      <extensionElements><flowable:field name="connector"><flowable:string>extractDocuments</flowable:string></flowable:field></extensionElements>
+    </serviceTask>
+    <serviceTask id="outlook" name="Fetch the sector outlook" flowable:delegateExpression="${httpConnector}">
+      <extensionElements><flowable:field name="connector"><flowable:string>marketOutlook</flowable:string></flowable:field></extensionElements>
+    </serviceTask>
+    <serviceTask id="ratios" name="Fetch the financial ratios" flowable:delegateExpression="${httpConnector}">
+      <extensionElements><flowable:field name="connector"><flowable:string>financialRatios</flowable:string></flowable:field></extensionElements>
+    </serviceTask>
+    <sequenceFlow id="f_j1" sourceRef="extract" targetRef="gathered" />
+    <sequenceFlow id="f_j2" sourceRef="outlook" targetRef="gathered" />
+    <sequenceFlow id="f_j3" sourceRef="ratios" targetRef="gathered" />
+    <parallelGateway id="gathered" name="Evidence gathered" />
+    <sequenceFlow id="f_gathered" sourceRef="gathered" targetRef="draftSections" />
+
+    <subProcess id="draftSections" name="Draft each section">
+      <multiInstanceLoopCharacteristics isSequential="false" flowable:collection="sections" flowable:elementVariable="section" />
+      <startEvent id="ds_start" />
+      <sequenceFlow id="ds_f1" sourceRef="ds_start" targetRef="draft" />
+      <serviceTask id="draft" name="AI drafts the section" flowable:type="external-worker" flowable:topic="ai-draft-section" flowable:exclusive="false" />
+      <boundaryEvent id="draftTimeout" name="No draft in time" attachedToRef="draft" cancelActivity="true">
+        <timerEventDefinition><timeDuration>PT90S</timeDuration></timerEventDefinition>
+      </boundaryEvent>
+      <sequenceFlow id="ds_f2" sourceRef="draft" targetRef="ds_end" />
+      <sequenceFlow id="ds_f3" sourceRef="draftTimeout" targetRef="noDraft" />
+      <serviceTask id="noDraft" name="Note the missing draft" flowable:expression="${execution.setVariable('draftsIncomplete', true)}" />
+      <sequenceFlow id="ds_f4" sourceRef="noDraft" targetRef="ds_end" />
+      <endEvent id="ds_end" />
+    </subProcess>
+    <boundaryEvent id="cancelGeneration" name="Generation cancelled" attachedToRef="draftSections" cancelActivity="true">
+      <messageEventDefinition messageRef="Message_cancelGeneration" />
+    </boundaryEvent>
+    <sequenceFlow id="f_cancelled" sourceRef="cancelGeneration" targetRef="review" />
+    <sequenceFlow id="f_drafted" sourceRef="draftSections" targetRef="review" />
+
+    <userTask id="review" name="Review the assessment" flowable:candidateGroups="CREDIT_ANALYST" flowable:formKey="ca-review" flowable:dueDate="P2D" flowable:priority="50" />
+    <boundaryEvent id="reviewOverdue" name="Overdue" attachedToRef="review" cancelActivity="false">
+      <timerEventDefinition><timeDuration>PT3M</timeDuration></timerEventDefinition>
+    </boundaryEvent>
+    <sequenceFlow id="f_overdue" sourceRef="reviewOverdue" targetRef="chase" />
+    <userTask id="chase" name="Chase the overdue review" flowable:candidateGroups="DIRECTOR" flowable:formKey="ca-overdue" flowable:priority="90" />
+    <sequenceFlow id="f_chased" sourceRef="chase" targetRef="endChased" />
+    <endEvent id="endChased" name="Chased" />
+
+    <sequenceFlow id="f_reviewed" sourceRef="review" targetRef="outcome" />
+    <exclusiveGateway id="outcome" name="Outcome?" default="f_recommend" />
+    <sequenceFlow id="f_regenerate" name="Regenerate" sourceRef="outcome" targetRef="draftSections">
+      <conditionExpression xsi:type="tFormalExpression">${reviewDecision == 'REGENERATE'}</conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="f_askRm" name="Ask the RM" sourceRef="outcome" targetRef="moreInfo">
+      <conditionExpression xsi:type="tFormalExpression">${reviewDecision == 'REQUEST_INFO'}</conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="f_decline" name="Decline" sourceRef="outcome" targetRef="endDeclined">
+      <conditionExpression xsi:type="tFormalExpression">${reviewDecision == 'DECLINE'}</conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="f_recommend" name="Recommend" sourceRef="outcome" targetRef="band" />
+
+    <userTask id="moreInfo" name="Provide more information" flowable:assignee="${initiator}" flowable:formKey="ca-more-info" flowable:priority="60" />
+    <sequenceFlow id="f_moreInfo" sourceRef="moreInfo" targetRef="review" />
+
+    <serviceTask id="band" name="Decide the band" flowable:type="dmn">
+      <extensionElements><flowable:field name="decisionTableReferenceKey"><flowable:string>assessmentBand</flowable:string></flowable:field></extensionElements>
+    </serviceTask>
+    <sequenceFlow id="f_band" sourceRef="band" targetRef="routing" />
+    <serviceTask id="routing" name="Decide who approves" flowable:type="dmn">
+      <extensionElements><flowable:field name="decisionTableReferenceKey"><flowable:string>assessmentRouting</flowable:string></flowable:field></extensionElements>
+    </serviceTask>
+    <sequenceFlow id="f_routing" sourceRef="routing" targetRef="approve" />
+
+    <userTask id="approve" name="Approve the assessment" flowable:candidateGroups="${reviewQueue}" flowable:formKey="ca-approval" flowable:dueDate="${reviewDue}" flowable:priority="${committeeRequired ? 80 : 50}" />
+    <sequenceFlow id="f_approved" sourceRef="approve" targetRef="approved" />
+    <exclusiveGateway id="approved" name="Approved?" default="f_notApproved" />
+    <sequenceFlow id="f_yes" name="Approved" sourceRef="approved" targetRef="book">
+      <conditionExpression xsi:type="tFormalExpression">${approvalDecision == 'APPROVE'}</conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="f_notApproved" name="Declined" sourceRef="approved" targetRef="endDeclined" />
+
+    <serviceTask id="book" name="Book the assessment" flowable:delegateExpression="${httpConnector}">
+      <extensionElements><flowable:field name="connector"><flowable:string>bookAssessment</flowable:string></flowable:field></extensionElements>
+    </serviceTask>
+    <sequenceFlow id="f_booked" sourceRef="book" targetRef="ack" />
+    <userTask id="ack" name="Confirm with the client" flowable:assignee="${initiator}" flowable:formKey="ca-booked" flowable:priority="50" />
+    <sequenceFlow id="f_ack" sourceRef="ack" targetRef="endApproved" />
+    <endEvent id="endApproved" name="Approved and booked" />
+    <endEvent id="endDeclined" name="Declined" />
+  </process>
+  <bpmndi:BPMNDiagram id="d_creditAssessment">
+    <bpmndi:BPMNPlane id="p_creditAssessment" bpmnElement="creditAssessment">
+      <bpmndi:BPMNShape id="s_start" bpmnElement="start"><dc:Bounds x="60" y="282" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="20" y="322" width="120" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_setRef" bpmnElement="setRef"><dc:Bounds x="150" y="260" width="130" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_loadCriteria" bpmnElement="loadCriteria"><dc:Bounds x="330" y="260" width="130" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_gather" bpmnElement="gather"><dc:Bounds x="510" y="275" width="50" height="50" /><bpmndi:BPMNLabel><dc:Bounds x="480" y="245" width="110" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_extract" bpmnElement="extract"><dc:Bounds x="620" y="130" width="150" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_outlook" bpmnElement="outlook"><dc:Bounds x="620" y="260" width="150" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_ratios" bpmnElement="ratios"><dc:Bounds x="620" y="390" width="150" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_gathered" bpmnElement="gathered"><dc:Bounds x="830" y="275" width="50" height="50" /><bpmndi:BPMNLabel><dc:Bounds x="800" y="332" width="110" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_draftSections" bpmnElement="draftSections" isExpanded="true"><dc:Bounds x="940" y="190" width="520" height="230" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_ds_start" bpmnElement="ds_start"><dc:Bounds x="970" y="282" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_draft" bpmnElement="draft"><dc:Bounds x="1060" y="260" width="150" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_draftTimeout" bpmnElement="draftTimeout"><dc:Bounds x="1180" y="322" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="1220" y="350" width="90" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_noDraft" bpmnElement="noDraft"><dc:Bounds x="1260" y="370" width="140" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_ds_end" bpmnElement="ds_end"><dc:Bounds x="1380" y="282" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_cancelGeneration" bpmnElement="cancelGeneration"><dc:Bounds x="1360" y="402" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="1310" y="442" width="130" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_review" bpmnElement="review"><dc:Bounds x="1530" y="260" width="150" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_reviewOverdue" bpmnElement="reviewOverdue"><dc:Bounds x="1635" y="322" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="1680" y="345" width="50" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_chase" bpmnElement="chase"><dc:Bounds x="1530" y="430" width="150" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_endChased" bpmnElement="endChased"><dc:Bounds x="1730" y="452" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="1720" y="494" width="60" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_outcome" bpmnElement="outcome" isMarkerVisible="true"><dc:Bounds x="1760" y="275" width="50" height="50" /><bpmndi:BPMNLabel><dc:Bounds x="1755" y="245" width="60" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_moreInfo" bpmnElement="moreInfo"><dc:Bounds x="1690" y="80" width="150" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_band" bpmnElement="band"><dc:Bounds x="1870" y="260" width="130" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_routing" bpmnElement="routing"><dc:Bounds x="2050" y="260" width="130" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_approve" bpmnElement="approve"><dc:Bounds x="2230" y="260" width="150" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_approved" bpmnElement="approved" isMarkerVisible="true"><dc:Bounds x="2430" y="275" width="50" height="50" /><bpmndi:BPMNLabel><dc:Bounds x="2420" y="245" width="70" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_book" bpmnElement="book"><dc:Bounds x="2530" y="260" width="140" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_ack" bpmnElement="ack"><dc:Bounds x="2720" y="260" width="150" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_endApproved" bpmnElement="endApproved"><dc:Bounds x="2920" y="282" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="2880" y="324" width="120" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_endDeclined" bpmnElement="endDeclined"><dc:Bounds x="2437" y="452" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="2430" y="494" width="50" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="e_f_start" bpmnElement="f_start"><di:waypoint x="96" y="300" /><di:waypoint x="150" y="300" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_f_ref" bpmnElement="f_ref"><di:waypoint x="280" y="300" /><di:waypoint x="330" y="300" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_f_criteria" bpmnElement="f_criteria"><di:waypoint x="460" y="300" /><di:waypoint x="510" y="300" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_f_g1" bpmnElement="f_g1"><di:waypoint x="535" y="275" /><di:waypoint x="535" y="170" /><di:waypoint x="620" y="170" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_f_g2" bpmnElement="f_g2"><di:waypoint x="560" y="300" /><di:waypoint x="620" y="300" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_f_g3" bpmnElement="f_g3"><di:waypoint x="535" y="325" /><di:waypoint x="535" y="430" /><di:waypoint x="620" y="430" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_f_j1" bpmnElement="f_j1"><di:waypoint x="770" y="170" /><di:waypoint x="855" y="170" /><di:waypoint x="855" y="275" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_f_j2" bpmnElement="f_j2"><di:waypoint x="770" y="300" /><di:waypoint x="830" y="300" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_f_j3" bpmnElement="f_j3"><di:waypoint x="770" y="430" /><di:waypoint x="855" y="430" /><di:waypoint x="855" y="325" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_f_gathered" bpmnElement="f_gathered"><di:waypoint x="880" y="300" /><di:waypoint x="940" y="300" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_ds_f1" bpmnElement="ds_f1"><di:waypoint x="1006" y="300" /><di:waypoint x="1060" y="300" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_ds_f2" bpmnElement="ds_f2"><di:waypoint x="1210" y="300" /><di:waypoint x="1380" y="300" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_ds_f3" bpmnElement="ds_f3"><di:waypoint x="1198" y="358" /><di:waypoint x="1198" y="395" /><di:waypoint x="1260" y="395" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_ds_f4" bpmnElement="ds_f4"><di:waypoint x="1400" y="395" /><di:waypoint x="1398" y="395" /><di:waypoint x="1398" y="318" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_f_drafted" bpmnElement="f_drafted"><di:waypoint x="1460" y="300" /><di:waypoint x="1530" y="300" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_f_cancelled" bpmnElement="f_cancelled"><di:waypoint x="1378" y="438" /><di:waypoint x="1378" y="470" /><di:waypoint x="1605" y="470" /><di:waypoint x="1605" y="340" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_f_overdue" bpmnElement="f_overdue"><di:waypoint x="1653" y="358" /><di:waypoint x="1653" y="430" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_f_chased" bpmnElement="f_chased"><di:waypoint x="1680" y="470" /><di:waypoint x="1730" y="470" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_f_reviewed" bpmnElement="f_reviewed"><di:waypoint x="1680" y="300" /><di:waypoint x="1760" y="300" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_f_regenerate" bpmnElement="f_regenerate"><di:waypoint x="1785" y="275" /><di:waypoint x="1785" y="40" /><di:waypoint x="1200.0" y="40" /><di:waypoint x="1200.0" y="190" /><bpmndi:BPMNLabel><dc:Bounds x="1210.0" y="20" width="70" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_f_askRm" bpmnElement="f_askRm"><di:waypoint x="1785" y="275" /><di:waypoint x="1785" y="120" /><di:waypoint x="1840" y="120" /><bpmndi:BPMNLabel><dc:Bounds x="1792" y="180" width="70" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_f_moreInfo" bpmnElement="f_moreInfo"><di:waypoint x="1690" y="120" /><di:waypoint x="1605" y="120" /><di:waypoint x="1605" y="260" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_f_decline" bpmnElement="f_decline"><di:waypoint x="1785" y="325" /><di:waypoint x="1785" y="470" /><di:waypoint x="2437" y="470" /><bpmndi:BPMNLabel><dc:Bounds x="1792" y="400" width="50" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_f_recommend" bpmnElement="f_recommend"><di:waypoint x="1810" y="300" /><di:waypoint x="1870" y="300" /><bpmndi:BPMNLabel><dc:Bounds x="1813" y="280" width="70" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_f_band" bpmnElement="f_band"><di:waypoint x="2000" y="300" /><di:waypoint x="2050" y="300" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_f_routing" bpmnElement="f_routing"><di:waypoint x="2180" y="300" /><di:waypoint x="2230" y="300" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_f_approved" bpmnElement="f_approved"><di:waypoint x="2380" y="300" /><di:waypoint x="2430" y="300" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_f_yes" bpmnElement="f_yes"><di:waypoint x="2480" y="300" /><di:waypoint x="2530" y="300" /><bpmndi:BPMNLabel><dc:Bounds x="2482" y="280" width="60" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_f_notApproved" bpmnElement="f_notApproved"><di:waypoint x="2455" y="325" /><di:waypoint x="2455" y="452" /><bpmndi:BPMNLabel><dc:Bounds x="2462" y="380" width="50" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_f_booked" bpmnElement="f_booked"><di:waypoint x="2670" y="300" /><di:waypoint x="2720" y="300" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_f_ack" bpmnElement="f_ack"><di:waypoint x="2870" y="300" /><di:waypoint x="2920" y="300" /></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</definitions>

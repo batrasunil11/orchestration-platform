@@ -9,8 +9,9 @@ own; it can only inform a rule or a person.
 |---|---|---|
 | `document_review_agent.py` | `ai-document-review` | KYC review (client onboarding) |
 | `settlement_repair_agent.py` | `ai-settlement-repair` | Trade settlement exceptions |
+| `assessment_draft_agent.py` | `ai-draft-section` | Credit assessment generator (one copy per criteria section) |
 
-Both are built on `flowable_worker.py`, a 100-line external-worker client. A new agent is a function
+All are built on `flowable_worker.py`, a 100-line external-worker client. A new agent is a function
 from job variables to result variables plus one line to register its topic.
 
 ## Run
@@ -21,6 +22,7 @@ Python 3.10+, no dependencies for the deterministic mode.
 cd agents
 python document_review_agent.py            # polls http://localhost:8080 until stopped
 python settlement_repair_agent.py          # second agent, same pattern
+python assessment_draft_agent.py           # drafts assessment sections
 python document_review_agent.py --once     # handle one waiting job and exit
 python -m unittest                         # tests
 ```

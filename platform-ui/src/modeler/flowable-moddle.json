@@ -142,6 +142,12 @@
           "isAttr": true,
           "type": "Boolean",
           "default": false
+        },
+        {
+          "name": "exclusive",
+          "isAttr": true,
+          "type": "Boolean",
+          "default": true
         }
       ]
     },

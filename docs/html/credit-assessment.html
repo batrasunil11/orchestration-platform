@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Playbook: Credit assessment generator</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Serif:wght@500&family=IBM+Plex+Mono:wght@400&display=swap">
+<style>
+:root {
+  --ground: #f4f6f9; --surface: #ffffff; --paper: #ffffff;
+  --ink: #16202b; --body: #2c3847; --muted: #5f6c7b;
+  --accent: #005daa; --accent-ink: #004a88; --accent-soft: #e7f0fa;
+  --rule: #d9e0e8; --code-bg: #eef2f7; --code-ink: #1f2a37;
+  --toc-w: 264px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ground: #0f141a; --surface: #151b23; --paper: #f7f8fa;
+    --ink: #e9eef4; --body: #c9d1db; --muted: #8d99a8;
+    --accent: #6fb1ee; --accent-ink: #9cc8f3; --accent-soft: #1a2a3c;
+    --rule: #28323e; --code-bg: #1b232d; --code-ink: #dbe3ec;
+  }
+}
+:root[data-theme="dark"] {
+  --ground: #0f141a; --surface: #151b23; --paper: #f7f8fa;
+  --ink: #e9eef4; --body: #c9d1db; --muted: #8d99a8;
+  --accent: #6fb1ee; --accent-ink: #9cc8f3; --accent-soft: #1a2a3c;
+  --rule: #28323e; --code-bg: #1b232d; --code-ink: #dbe3ec;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--ground); color: var(--body); font: 16px/1.6 "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; }
+a { color: var(--accent-ink); text-decoration-color: color-mix(in srgb, var(--accent) 40%, transparent); }
+a:hover { text-decoration-color: var(--accent); }
+.masthead { background: var(--surface); border-bottom: 1px solid var(--rule); }
+.masthead-inner { max-width: 1240px; margin: 0 auto; padding: 40px 24px 28px; }
+.eyebrow { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent-ink); font-weight: 600; margin: 0 0 10px; }
+.masthead h1 { font: 500 2.1rem/1.15 "IBM Plex Serif", Georgia, serif; color: var(--ink); margin: 0 0 8px; text-wrap: balance; letter-spacing: -0.01em; }
+.subtitle { margin: 0; color: var(--muted); font-size: 1.05rem; max-width: 70ch; }
+.meta { margin: 14px 0 0; font-size: 13px; color: var(--muted); display: flex; gap: 18px; flex-wrap: wrap; }
+.layout { max-width: 1240px; margin: 0 auto; padding: 32px 24px 80px; display: grid; grid-template-columns: var(--toc-w) minmax(0, 1fr); gap: 40px; align-items: start; }
+.toc { position: sticky; top: calc(16px + env(safe-area-inset-top, 0px)); max-height: calc(100vh - 32px); overflow: auto; font-size: 13.5px; padding-right: 8px; }
+.toc-title { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; font-weight: 600; }
+.toc ol { list-style: none; margin: 0; padding: 0; }
+.toc li { margin: 0; }
+.toc a { display: block; padding: 4px 0 4px 10px; border-left: 2px solid var(--rule); color: var(--body); text-decoration: none; line-height: 1.35; }
+.toc a:hover { border-left-color: var(--accent); color: var(--accent-ink); }
+.toc li.h3 a { padding-left: 22px; color: var(--muted); font-size: 12.5px; }
+article { background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 8px 40px 40px; min-width: 0; }
+article > h1 { display: none; }
+article h2 { font: 500 1.55rem/1.25 "IBM Plex Serif", Georgia, serif; color: var(--ink); margin: 48px 0 14px; padding-top: 28px; border-top: 1px solid var(--rule); text-wrap: balance; }
+article h2:first-of-type { border-top: 0; padding-top: 0; margin-top: 24px; }
+article h3 { font: 600 1.1rem/1.3 "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; color: var(--ink); margin: 32px 0 8px; text-wrap: balance; }
+article p, article li { max-width: 74ch; }
+article p { margin: 0 0 14px; }
+article ul, article ol { padding-left: 24px; margin: 0 0 14px; }
+article li { margin: 4px 0; }
+article li > p { margin: 0 0 6px; }
+article hr { border: 0; height: 0; margin: 0; }
+article strong { color: var(--ink); font-weight: 600; }
+article code { font: 0.88em/1.5 "IBM Plex Mono", Consolas, monospace; background: var(--code-bg); color: var(--code-ink); padding: 1px 5px; border-radius: 4px; }
+article pre { background: var(--code-bg); color: var(--code-ink); border: 1px solid var(--rule); border-radius: 6px; padding: 14px 16px; overflow-x: auto; font: 13px/1.55 "IBM Plex Mono", Consolas, monospace; margin: 0 0 16px; }
+article pre code { background: none; padding: 0; font: inherit; }
+.table-scroll { overflow-x: auto; margin: 0 0 18px; border: 1px solid var(--rule); border-radius: 6px; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; vertical-align: top; padding: 8px 12px; border-bottom: 1px solid var(--rule); }
+th { background: var(--accent-soft); color: var(--ink); font-weight: 600; font-size: 12.5px; letter-spacing: .02em; }
+tr:last-child td { border-bottom: 0; }
+td code { white-space: nowrap; }
+td { font-variant-numeric: tabular-nums; }
+figure { margin: 8px 0 22px; }
+figure.diagram { background: var(--paper); border: 1px solid var(--rule); border-radius: 6px; padding: 12px; }
+.diagram-scroll { overflow-x: auto; }
+.diagram-scroll svg { display: block; width: 100%; min-width: 640px; height: auto; max-width: 100%; }
+figcaption { font-size: 12.5px; color: var(--muted); margin-top: 8px; text-align: center; }
+blockquote { margin: 0 0 14px; padding: 6px 16px; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 0 6px 6px 0; }
+.footer { max-width: 1240px; margin: 0 auto; padding: 0 24px 40px; font-size: 13px; color: var(--muted); }
+@media (max-width: 1000px) {
+  .layout { grid-template-columns: 1fr; gap: 24px; padding: 20px 16px 60px; }
+  .toc { position: static; max-height: none; background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 14px 16px; }
+  .toc li.h3 { display: none; }
+  article { padding: 4px 18px 24px; }
+  .masthead-inner { padding: 28px 16px 20px; }
+  .masthead h1 { font-size: 1.6rem; }
+}
+@media print {
+  body { background: #fff; }
+  .toc, .masthead .meta { display: none; }
+  .layout { display: block; padding: 0; }
+  article { border: 0; padding: 0; }
+  article h2 { break-before: page; }
+  article h2:first-of-type { break-before: auto; }
+  figure.diagram, .table-scroll, pre { break-inside: avoid; }
+}
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+</style>
+</head>
+<body>
+<header class="masthead"><div class="masthead-inner">
+  <p class="eyebrow">Orchestration Platform</p>
+  <h1>Playbook: Credit assessment generator</h1>
+  
+  <p class="meta"><span>Built 2026-10-05</span><span>Flowable 8 · bpmn.io · React MUI</span><span>All data synthetic</span></p>
+</div></header>
+<div class="layout">
+  <nav class="toc" aria-label="Contents"><p class="toc-title">Contents</p><ol><li class="h2"><a href="#s-title-playbook---credit-assessment-generator-ai-drafted-analyst-reviewed-subtitle-a-full-use-case-that-shows-nearly-every-capability-of-the-platform-shipped-ready-to-run-and-to-rebuild">title: Playbook - Credit assessment generator (AI-drafted, analyst-reviewed)
+subtitle: A full use case that shows nearly every capability of the platform, shipped ready to run and to rebuild</a></li>
+<li class="h2"><a href="#s-0-the-use-case-card">0. The use case card</a></li>
+<li class="h3"><a href="#s-variable-dictionary">Variable dictionary</a></li>
+<li class="h2"><a href="#s-1-run-it-ten-minutes">1. Run it (ten minutes)</a></li>
+<li class="h2"><a href="#s-2-what-it-shows-and-where">2. What it shows, and where</a></li>
+<li class="h2"><a href="#s-3-rebuild-it-by-hand-learning-path">3. Rebuild it by hand (learning path)</a></li>
+<li class="h2"><a href="#s-4-keeping-the-files">4. Keeping the files</a></li></ol></nav>
+  <article><hr>
+<h2 id="s-title-playbook---credit-assessment-generator-ai-drafted-analyst-reviewed-subtitle-a-full-use-case-that-shows-nearly-every-capability-of-the-platform-shipped-ready-to-run-and-to-rebuild">title: Playbook - Credit assessment generator (AI-drafted, analyst-reviewed)
+subtitle: A full use case that shows nearly every capability of the platform, shipped ready to run and to rebuild</h2>
+<h1 id="s-playbook-credit-assessment-generator">Playbook: Credit assessment generator</h1>
+<p>A credit analyst sets up an assessment for a borrower and attaches the financial documents. The platform
+extracts the documents, pulls the sector outlook and the financial ratios from two systems, loads the
+assessment framework&#39;s six criteria, and hands <strong>one section to the AI agent per criterion, all at the
+same time</strong>. The analyst reviews the drafts in a full-page workspace: edits each narrative, keeps the
+<code>[n]</code> citations that point at the evidence, confirms or overrides the suggested rating (saying why),
+and recommends. Rules decide the band and who approves; a second person approves; the assessment is
+booked in the core credit system and the relationship manager is told. Everything is <strong>synthetic</strong>: the
+criteria, the companies, the numbers and the &quot;AI&quot; (a deterministic agent that an optional model can
+reword).</p>
+<p>Unlike the first playbook, this one ships <strong>built</strong>: deploy it and run it in ten minutes (section 1), then
+rebuild any part of it by hand to learn the platform (section 3). The capability checklist of the template
+is fully ticked; the tutorial videos use this case.</p>
+<p>Conventions: <strong>Tab</strong> names are the tabs of the application; <em>Button</em> and <em>field labels</em> are in italics;
+values to type are in <code>code</code>.</p>
+<h2 id="s-0-the-use-case-card">0. The use case card</h2>
+<div class="table-scroll"><table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td><strong>Goal</strong></td><td>Produce a cited, rated credit assessment of a borrower in a fraction of the time, with the analyst in control of every word and every rating.</td></tr>
+<tr><td><strong>Trigger</strong></td><td><em>New credit assessment</em> on the <strong>Start</strong> tab (form <code>ca-setup</code>).</td></tr>
+<tr><td><strong>Actors and queues</strong></td><td>Dana, relationship manager (<code>RELATIONSHIP_MANAGER</code>, starts it, answers questions, is told the outcome); Omar, credit analyst (<code>CREDIT_ANALYST</code>, reviews); Chen, director (<code>DIRECTOR</code>); Aisha, MD (<code>MANAGING_DIRECTOR</code>); the committee (<code>CREDIT_COMMITTEE</code>).</td></tr>
+<tr><td><strong>Outcomes</strong></td><td><em>Approved and booked</em> (reference from the core system), <em>Declined</em>, <em>Chased</em> (escalation).</td></tr>
+<tr><td><strong>Systems</strong></td><td>HTTP connectors defined in <code>application.yml</code> (visible under <strong>Data → Connectors</strong>): <code>assessmentCriteria</code>, <code>extractDocuments</code>, <code>marketOutlook</code>, <code>financialRatios</code>, <code>bookAssessment</code>, all against the mock systems of the engine. Data source <strong>CRM clients</strong>. AI agent <code>ai-draft-section</code> (<code>agents/assessment_draft_agent.py</code>).</td></tr>
+<tr><td><strong>Rules</strong></td><td><code>assessmentBand</code> (weighted score + cash-flow rating → band, committee flag), <code>assessmentRouting</code> (band, committee, exposure → approval queue and due date).</td></tr>
+<tr><td><strong>SLAs</strong></td><td>Review due in 2 days (3 minutes in the demo for the escalation), approval due per the routing table.</td></tr>
+<tr><td><strong>Process key</strong></td><td><code>creditAssessment</code></td></tr></tbody></table></div>
+<h3 id="s-variable-dictionary">Variable dictionary</h3>
+<div class="table-scroll"><table><thead><tr><th>Variable</th><th>Type</th><th>Set by</th><th>Read by</th></tr></thead><tbody><tr><td><code>counterparty</code></td><td>record from the CRM source</td><td>start form</td><td>derived fields, links</td></tr>
+<tr><td><code>clientId</code>, <code>legalName</code>, <code>sector</code>, <code>currentExposure</code></td><td>text / number</td><td>calculated on the start form</td><td>connectors, forms</td></tr>
+<tr><td><code>facilityType</code>, <code>requestedExposure</code>, <code>tenorMonths</code>, <code>purpose</code>, <code>documents</code></td><td>choice, amount, number, text, list of files</td><td>start form</td><td>connectors, review, routing</td></tr>
+<tr><td><code>initiator</code></td><td>user id</td><td>the engine (who started the case)</td><td><em>Provide more information</em>, <em>Confirm with the client</em></td></tr>
+<tr><td><code>caseReference</code></td><td>text <code>CA-XXXXXXXX</code></td><td>Set case data (generated reference)</td><td>every form, booking</td></tr>
+<tr><td><code>sections</code></td><td>list of 6 criteria <code>{id, label, weight, description}</code></td><td>connector <code>assessmentCriteria</code> (the whole reply)</td><td>the repeated sub-process</td></tr>
+<tr><td><code>extractedDocuments</code>, <code>outlook</code>, <code>ratios</code></td><td>structures</td><td>connectors</td><td>the agent, the review&#39;s Overview tab</td></tr>
+<tr><td><code>section</code></td><td>one criterion</td><td>the engine, inside the repeated sub-process</td><td>the agent</td></tr>
+<tr><td><code>narrative&lt;Section&gt;</code>, <code>rating&lt;Section&gt;</code>, <code>ratingDraft&lt;Section&gt;</code>, <code>evidence&lt;Section&gt;</code></td><td>text, A–E, A–E, table</td><td>the agent (one set per section)</td><td>the review (prefilled, editable), the approval (read-only)</td></tr>
+<tr><td><code>draftsIncomplete</code></td><td>yes/no</td><td>the timer fallback inside the sub-process</td><td>review note</td></tr>
+<tr><td><code>override&lt;Section&gt;</code>, <code>summary</code>, <code>weightedScore</code>, <code>indicativeBand</code>, <code>reviewComments</code>, <code>reviewDecision</code></td><td>text, rich text, number, text, text, code</td><td>the review form</td><td>rules, routing, approval</td></tr>
+<tr><td><code>additionalInformation</code>, <code>additionalDocuments</code></td><td>text, files</td><td><em>Provide more information</em></td><td>the review&#39;s Overview tab</td></tr>
+<tr><td><code>overallBand</code>, <code>committeeRequired</code></td><td>text, yes/no</td><td>rules <code>assessmentBand</code></td><td>routing, approval form</td></tr>
+<tr><td><code>reviewQueue</code>, <code>reviewDue</code></td><td>text</td><td>rules <code>assessmentRouting</code></td><td>the approval task&#39;s queue and due date</td></tr>
+<tr><td><code>approvalDecision</code>, <code>approvalComments</code></td><td>code, text</td><td>approval form</td><td>the <em>Approved?</em> decision</td></tr>
+<tr><td><code>assessmentId</code>, <code>assessmentValidUntil</code></td><td>text</td><td>connector <code>bookAssessment</code></td><td><em>Confirm with the client</em></td></tr></tbody></table></div>
+<h2 id="s-1-run-it-ten-minutes">1. Run it (ten minutes)</h2>
+<ol>
+<li>Start the platform: <code>.\scripts\dev.ps1 start</code> (engine, UI and the three agents, including the
+drafting agent). <strong>Models</strong> → <em>Deploy all demo models</em> (the use case is registered: its six forms, two
+tables and the process deploy with the rest).</li>
+<li><strong>Data → Connectors</strong>: the five connectors of the case are listed under <em>Defined here or in
+application.yml</em>. Open <em>Fetch the financial ratios</em>, type <code>CL-100003</code> as <code>clientId</code>, <em>Try it</em>: the
+reply and the fields it writes (<code>ratios</code> = the whole reply) appear. This is what the process step calls.</li>
+<li>As <strong>Dana</strong>, <strong>Start</strong> → <em>New credit assessment</em>: <em>Borrower</em> <code>Thames</code> (pick it; sector, exposure and
+the <em>Open in the CRM</em> link fill themselves), <em>Facility type</em> <code>Term loan</code>, <em>Requested exposure</em>
+<code>3000000</code>, <em>Tenor</em> <code>36</code>, drop two files into <em>Financial documents</em> (any PDF or text file), <em>Purpose</em>,
+<em>Submit</em>. ✔ &quot;Started new credit assessment (case …)&quot;.</li>
+<li><strong>Dashboard</strong> → the case: the diagram shows the parallel gather, then <em>Draft each section</em> with six
+copies running; a few seconds later the review task. <em>Data</em> lists <code>sections</code>, <code>extractedDocuments</code>,
+<code>outlook</code>, <code>ratios</code>, and six <code>narrative…</code> / <code>rating…</code> / <code>evidence…</code> sets.</li>
+<li>As <strong>Omar</strong>, <strong>Inbox</strong> → <em>Review the assessment</em> → <em>Pick up</em>. One tab per criterion: the narrative
+(editable rich text with the <code>[n]</code> markers), the suggested rating pre-selected, the <em>Evidence</em> table.
+Change <em>Cash flow and leverage</em> from A to B: <em>Why the rating differs from the draft</em> appears. The
+<em>Summary</em> tab shows the <strong>weighted score</strong> and the <strong>indicative band</strong> follow your ratings. Fill the
+summary, <em>Decision</em> → <em>Recommend for approval</em>.</li>
+<li>Rules run: the band and the approver are decided (<code>GOOD</code>, <code>CREDIT_ANALYST</code> for this case; a Shipping
+borrower with weak ratios goes to the committee). <em>Approve the assessment</em> appears in that queue, with
+the analyst&#39;s summary, ratings and narratives read-only. <em>Approve</em>.</li>
+<li>The booking connector returns <code>ASMT-…</code>; as <strong>Dana</strong>, <em>Confirm with the client</em> shows it. <em>Done</em>.
+<strong>Dashboard</strong> → <em>Status: Completed</em> → the case&#39;s timeline.</li>
+<li>Try the branches: <em>Ask the relationship manager</em> sends a task <strong>to whoever started the case</strong>
+(<code>${initiator}</code>) and comes back to the review with the answer on the Overview tab; <em>Regenerate the
+drafts</em> runs the sub-process again; leaving the review for 3 minutes creates <em>Chase the overdue review</em>
+for a director while the review stays open; <strong>Dashboard → Actions → Send &quot;cancelGeneration&quot;</strong> while the
+drafts are being written abandons them and goes straight to the review.</li>
+</ol>
+<h2 id="s-2-what-it-shows-and-where">2. What it shows, and where</h2>
+<div class="table-scroll"><table><thead><tr><th>Capability</th><th>Where to look</th></tr></thead><tbody><tr><td>Autocomplete from a data source with the whole record; calculated fields reading into it</td><td>start form: <em>Borrower</em>, <em>Sector</em>, <em>Current exposure</em></td></tr>
+<tr><td><strong>File upload</strong> (several files, accepted types, size limit); files shown as links later</td><td>start form <em>Financial documents</em>; the review&#39;s Overview</td></tr>
+<tr><td><strong>Link</strong> with case values, <strong>action button</strong> calling a data source</td><td><em>Open in the CRM</em>; <em>Refresh client record</em> on the Overview tab</td></tr>
+<tr><td>Generated reference</td><td><em>Give the case a reference</em> (Set case data → Generate a reference, prefix <code>CA-</code>)</td></tr>
+<tr><td><strong>HTTP connectors defined without code</strong>, whole-reply mapping (<code>sections = .</code>), skip-on-error</td><td>the five connectors; <em>Fetch the sector outlook</em> carries on if the market service is down</td></tr>
+<tr><td>Parallel gather</td><td>the + gateways around the three connectors</td></tr>
+<tr><td><strong>Repeat for each item</strong> (sub-process over <code>sections</code>, all at once), AI agent per item, timer fallback</td><td><em>Draft each section</em>; the badge <em>for each section</em>; <em>No draft in time</em></td></tr>
+<tr><td><strong>Message event</strong> on a step</td><td><em>Generation cancelled</em> on the sub-process; Dashboard → <em>Send &quot;cancelGeneration&quot;</em></td></tr>
+<tr><td>Full-page form with tabs, rich text, toggle-button ratings, read-only tables, rules (visible / required)</td><td>the review</td></tr>
+<tr><td>Calculated score with FEEL over six fields, indicative band with <code>if … then … else</code></td><td>the Summary tab</td></tr>
+<tr><td>Decision buttons, loop back to the requester (<code>${initiator}</code>), regeneration loop</td><td><em>Outcome?</em></td></tr>
+<tr><td>Rules tables with saved tests; <code>${reviewQueue}</code> as the queue, <code>${reviewDue}</code> as the due date, a priority expression</td><td><strong>Rules</strong> → <em>Assessment band</em>, <em>Assessment routing</em> → <em>Run tests</em>; <em>Approve the assessment</em></td></tr>
+<tr><td>Four-eyes approval with the analyst&#39;s work read-only</td><td>the approval form</td></tr>
+<tr><td>Booking connector with a JSON body built from case data</td><td><em>Book the assessment</em></td></tr>
+<tr><td>Timer escalation that keeps the step</td><td><em>Overdue</em> → <em>Chase the overdue review</em></td></tr>
+<tr><td>Pick up / put back, &quot;yours&quot; and &quot;Omar is on it&quot;</td><td>the inbox</td></tr></tbody></table></div>
+<h2 id="s-3-rebuild-it-by-hand-learning-path">3. Rebuild it by hand (learning path)</h2>
+<p>Each step can be done in the browser and compared with the shipped version (open the shipped model next to
+yours; export both and diff if you like). Do them in order; each is independent of the others.</p>
+<ol>
+<li><strong>A connector from an API</strong> — <strong>Data → Connectors → New</strong>: name <code>myRatios</code>, URL
+<code>{self}/mock/financials/ratios?clientId={clientId}</code>, <em>Try it</em> with <code>CL-100003</code>, click <code>netDebtToEbitda</code>
+and <code>interestCover</code> in the reply to map them, <em>Save</em>. In the process, click <em>Fetch the financial
+ratios</em>, pick <code>myRatios</code>: <em>Reads</em> and <em>Writes</em> change.</li>
+<li><strong>The start form</strong> — <strong>Forms → New</strong> <code>My assessment setup</code>: follow the ca-setup layout (section 2 of
+<code>ca-setup.form.json</code> is readable); the <em>File upload</em> control is in the <em>Rich</em> group; the <em>Link</em> and the
+<em>Action button</em> in <em>Display</em>. <em>Test</em>: pick a borrower, upload a file, see the record.</li>
+<li><strong>The repeated sub-process</strong> — <strong>Process → New</strong> from <em>Empty</em>; palette <em>Group of steps</em>; inside it an
+<em>AI agent task</em> with topic <code>ai-draft-section</code> and a 90-second timer fallback; on the group, <em>Repeat for
+each item of a list</em>: list <code>sections</code>, item <code>section</code>. <em>Check</em> tells you the list is not provided until a
+connector step before the group writes it.</li>
+<li><strong>The review form</strong> — one tab per section: <em>Rich text</em> <code>narrativeBusinessProfile</code>, <em>Choice</em>
+<code>ratingBusinessProfile</code> shown as buttons with options <code>A</code>…<code>E</code>, <em>Long text</em> <code>overrideBusinessProfile</code>
+visible when <code>ratingBusinessProfile != ratingDraftBusinessProfile</code>, a collapsible <em>Section</em> with a
+read-only <em>Table</em> <code>evidenceBusinessProfile</code> (<code>n | # | number</code>, <code>source | Source</code>, <code>page | Page / as of</code>,
+<code>excerpt | Excerpt</code>). The <em>Summary</em> tab&#39;s <em>Calculated</em> <code>weightedScore</code>:
+<code>(100 - 20 * string length(substring before(&quot;ABCDE&quot;, ratingBusinessProfile))) * 0.15 + …</code> (six terms).</li>
+<li><strong>The rules</strong> — <strong>Rules → New</strong> <code>My band</code>: inputs <code>weightedScore</code> (number), <code>ratingCashFlowLeverage</code>
+(string); outputs <code>overallBand</code> (string), <code>committeeRequired</code> (boolean); rows as in section 0 of
+<code>assessmentBand.dmn</code>. <em>Run tests</em> with the shipped test file loaded from <em>File → Import</em>.</li>
+<li><strong>The routing and the four-eyes</strong> — a <em>Decision</em> after the review; <em>Approve the assessment</em> with
+<em>Queue</em> <code>${reviewQueue}</code>, <em>Due in</em> an expression <code>${reviewDue}</code>, <em>Priority</em>
+<code>${committeeRequired ? 80 : 50}</code>.</li>
+<li><strong>Messages</strong> — an <em>intermediate event</em> on the border of the group, wrench → <em>Message boundary event</em>,
+name <code>cancelGeneration</code>; start a case and send it from the Dashboard.</li>
+</ol>
+<h2 id="s-4-keeping-the-files">4. Keeping the files</h2>
+<p><code>usecases/credit-assessment/{bpmn,dmn,forms,tests}</code> are the source of truth. The six forms are generated
+through the form model by <code>platform-ui/src/forms/creditAssessmentForms.gen.test.ts</code> (<code>GENERATE=1 npx vitest run src/forms/creditAssessmentForms.gen.test.ts</code>), which guarantees they open in the designer; edit them there or
+in the designer and export. They they are registered in
+<code>platform-ui/src/usecases/catalog.ts</code> and checked by <code>npm test</code> (form round-trips, validation),
+<code>./mvnw test</code> (<code>CreditAssessmentIT</code>: six drafts in parallel, the RM loop, routing, booking; the
+cancellation message) and <code>npm run check:assessment</code> (the screens, with the agent running). The agent&#39;s
+unit tests: <code>cd agents &amp;&amp; python -m unittest test_assessment_draft_agent</code>.</p>
+</article>
+</div>
+<p class="footer">Generated from <code>docs/credit-assessment.md</code> by <code>npm run docs</code>. Diagrams rendered from the deployed BPMN models.</p>
+</body>
+</html>

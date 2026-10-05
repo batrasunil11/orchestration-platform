@@ -1,0 +1,62 @@
+{
+  "key": "ca-booked",
+  "title": "Assessment booked",
+  "context": [],
+  "schema": {
+    "type": "object",
+    "properties": {
+      "bookingAcknowledged": {
+        "type": "string",
+        "title": "Acknowledge",
+        "oneOf": [
+          {
+            "const": "DONE",
+            "title": "Done"
+          }
+        ]
+      }
+    }
+  },
+  "uiSchema": {
+    "bookingAcknowledged": {
+      "ui:widget": "decisionButtons"
+    },
+    "ui:layout": {
+      "version": 2,
+      "blocks": [
+        {
+          "row": [
+            {
+              "caseDetails": [
+                "caseReference",
+                "legalName",
+                "overallBand",
+                "assessmentId",
+                "assessmentValidUntil"
+              ],
+              "title": "Case details",
+              "span": 12
+            }
+          ]
+        },
+        {
+          "row": [
+            {
+              "callout": "The assessment is booked in the core credit system under {{assessmentId}}, valid until {{assessmentValidUntil}}.",
+              "severity": "success",
+              "span": 12
+            }
+          ]
+        },
+        {
+          "row": [
+            {
+              "field": "bookingAcknowledged",
+              "span": 12
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

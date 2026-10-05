@@ -1,0 +1,949 @@
+{
+  "key": "ca-review",
+  "title": "Credit assessment review",
+  "context": [],
+  "schema": {
+    "type": "object",
+    "properties": {
+      "narrativeBusinessProfile": {
+        "type": "string",
+        "title": "Narrative"
+      },
+      "ratingBusinessProfile": {
+        "type": "string",
+        "title": "Rating",
+        "enum": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "E"
+        ]
+      },
+      "overrideBusinessProfile": {
+        "type": "string",
+        "title": "Why the rating differs from the draft"
+      },
+      "evidenceBusinessProfile": {
+        "type": "array",
+        "title": "Citations",
+        "items": {
+          "type": "object",
+          "properties": {
+            "n": {
+              "type": "number",
+              "title": "#"
+            },
+            "source": {
+              "type": "string",
+              "title": "Source"
+            },
+            "page": {
+              "type": "string",
+              "title": "Page / as of"
+            },
+            "excerpt": {
+              "type": "string",
+              "title": "Excerpt"
+            }
+          }
+        }
+      },
+      "narrativeIndustryOutlook": {
+        "type": "string",
+        "title": "Narrative"
+      },
+      "ratingIndustryOutlook": {
+        "type": "string",
+        "title": "Rating",
+        "enum": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "E"
+        ]
+      },
+      "overrideIndustryOutlook": {
+        "type": "string",
+        "title": "Why the rating differs from the draft"
+      },
+      "evidenceIndustryOutlook": {
+        "type": "array",
+        "title": "Citations",
+        "items": {
+          "type": "object",
+          "properties": {
+            "n": {
+              "type": "number",
+              "title": "#"
+            },
+            "source": {
+              "type": "string",
+              "title": "Source"
+            },
+            "page": {
+              "type": "string",
+              "title": "Page / as of"
+            },
+            "excerpt": {
+              "type": "string",
+              "title": "Excerpt"
+            }
+          }
+        }
+      },
+      "narrativeFinancialStrength": {
+        "type": "string",
+        "title": "Narrative"
+      },
+      "ratingFinancialStrength": {
+        "type": "string",
+        "title": "Rating",
+        "enum": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "E"
+        ]
+      },
+      "overrideFinancialStrength": {
+        "type": "string",
+        "title": "Why the rating differs from the draft"
+      },
+      "evidenceFinancialStrength": {
+        "type": "array",
+        "title": "Citations",
+        "items": {
+          "type": "object",
+          "properties": {
+            "n": {
+              "type": "number",
+              "title": "#"
+            },
+            "source": {
+              "type": "string",
+              "title": "Source"
+            },
+            "page": {
+              "type": "string",
+              "title": "Page / as of"
+            },
+            "excerpt": {
+              "type": "string",
+              "title": "Excerpt"
+            }
+          }
+        }
+      },
+      "narrativeCashFlowLeverage": {
+        "type": "string",
+        "title": "Narrative"
+      },
+      "ratingCashFlowLeverage": {
+        "type": "string",
+        "title": "Rating",
+        "enum": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "E"
+        ]
+      },
+      "overrideCashFlowLeverage": {
+        "type": "string",
+        "title": "Why the rating differs from the draft"
+      },
+      "evidenceCashFlowLeverage": {
+        "type": "array",
+        "title": "Citations",
+        "items": {
+          "type": "object",
+          "properties": {
+            "n": {
+              "type": "number",
+              "title": "#"
+            },
+            "source": {
+              "type": "string",
+              "title": "Source"
+            },
+            "page": {
+              "type": "string",
+              "title": "Page / as of"
+            },
+            "excerpt": {
+              "type": "string",
+              "title": "Excerpt"
+            }
+          }
+        }
+      },
+      "narrativeManagementGovernance": {
+        "type": "string",
+        "title": "Narrative"
+      },
+      "ratingManagementGovernance": {
+        "type": "string",
+        "title": "Rating",
+        "enum": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "E"
+        ]
+      },
+      "overrideManagementGovernance": {
+        "type": "string",
+        "title": "Why the rating differs from the draft"
+      },
+      "evidenceManagementGovernance": {
+        "type": "array",
+        "title": "Citations",
+        "items": {
+          "type": "object",
+          "properties": {
+            "n": {
+              "type": "number",
+              "title": "#"
+            },
+            "source": {
+              "type": "string",
+              "title": "Source"
+            },
+            "page": {
+              "type": "string",
+              "title": "Page / as of"
+            },
+            "excerpt": {
+              "type": "string",
+              "title": "Excerpt"
+            }
+          }
+        }
+      },
+      "narrativeFacilityStructure": {
+        "type": "string",
+        "title": "Narrative"
+      },
+      "ratingFacilityStructure": {
+        "type": "string",
+        "title": "Rating",
+        "enum": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "E"
+        ]
+      },
+      "overrideFacilityStructure": {
+        "type": "string",
+        "title": "Why the rating differs from the draft"
+      },
+      "evidenceFacilityStructure": {
+        "type": "array",
+        "title": "Citations",
+        "items": {
+          "type": "object",
+          "properties": {
+            "n": {
+              "type": "number",
+              "title": "#"
+            },
+            "source": {
+              "type": "string",
+              "title": "Source"
+            },
+            "page": {
+              "type": "string",
+              "title": "Page / as of"
+            },
+            "excerpt": {
+              "type": "string",
+              "title": "Excerpt"
+            }
+          }
+        }
+      },
+      "weightedScore": {
+        "type": "number",
+        "title": "Weighted score"
+      },
+      "indicativeBand": {
+        "type": "string",
+        "title": "Indicative band"
+      },
+      "summary": {
+        "type": "string",
+        "title": "Summary and recommendation"
+      },
+      "reviewComments": {
+        "type": "string",
+        "title": "Comments"
+      },
+      "reviewDecision": {
+        "type": "string",
+        "title": "Decision",
+        "oneOf": [
+          {
+            "const": "RECOMMEND",
+            "title": "Recommend for approval"
+          },
+          {
+            "const": "REGENERATE",
+            "title": "Regenerate the drafts"
+          },
+          {
+            "const": "REQUEST_INFO",
+            "title": "Ask the relationship manager"
+          },
+          {
+            "const": "DECLINE",
+            "title": "Decline"
+          }
+        ]
+      }
+    },
+    "required": [
+      "narrativeBusinessProfile",
+      "ratingBusinessProfile",
+      "narrativeIndustryOutlook",
+      "ratingIndustryOutlook",
+      "narrativeFinancialStrength",
+      "ratingFinancialStrength",
+      "narrativeCashFlowLeverage",
+      "ratingCashFlowLeverage",
+      "narrativeManagementGovernance",
+      "ratingManagementGovernance",
+      "narrativeFacilityStructure",
+      "ratingFacilityStructure",
+      "summary"
+    ]
+  },
+  "uiSchema": {
+    "narrativeBusinessProfile": {
+      "ui:widget": "richText"
+    },
+    "ratingBusinessProfile": {
+      "ui:widget": "toggleButtons"
+    },
+    "overrideBusinessProfile": {
+      "ui:widget": "textarea",
+      "ui:options": {
+        "rows": 2
+      },
+      "ui:rules": {
+        "visible": "ratingBusinessProfile != ratingDraftBusinessProfile"
+      }
+    },
+    "evidenceBusinessProfile": {
+      "ui:field": "grid",
+      "ui:readonly": true
+    },
+    "narrativeIndustryOutlook": {
+      "ui:widget": "richText"
+    },
+    "ratingIndustryOutlook": {
+      "ui:widget": "toggleButtons"
+    },
+    "overrideIndustryOutlook": {
+      "ui:widget": "textarea",
+      "ui:options": {
+        "rows": 2
+      },
+      "ui:rules": {
+        "visible": "ratingIndustryOutlook != ratingDraftIndustryOutlook"
+      }
+    },
+    "evidenceIndustryOutlook": {
+      "ui:field": "grid",
+      "ui:readonly": true
+    },
+    "narrativeFinancialStrength": {
+      "ui:widget": "richText"
+    },
+    "ratingFinancialStrength": {
+      "ui:widget": "toggleButtons"
+    },
+    "overrideFinancialStrength": {
+      "ui:widget": "textarea",
+      "ui:options": {
+        "rows": 2
+      },
+      "ui:rules": {
+        "visible": "ratingFinancialStrength != ratingDraftFinancialStrength"
+      }
+    },
+    "evidenceFinancialStrength": {
+      "ui:field": "grid",
+      "ui:readonly": true
+    },
+    "narrativeCashFlowLeverage": {
+      "ui:widget": "richText"
+    },
+    "ratingCashFlowLeverage": {
+      "ui:widget": "toggleButtons"
+    },
+    "overrideCashFlowLeverage": {
+      "ui:widget": "textarea",
+      "ui:options": {
+        "rows": 2
+      },
+      "ui:rules": {
+        "visible": "ratingCashFlowLeverage != ratingDraftCashFlowLeverage"
+      }
+    },
+    "evidenceCashFlowLeverage": {
+      "ui:field": "grid",
+      "ui:readonly": true
+    },
+    "narrativeManagementGovernance": {
+      "ui:widget": "richText"
+    },
+    "ratingManagementGovernance": {
+      "ui:widget": "toggleButtons"
+    },
+    "overrideManagementGovernance": {
+      "ui:widget": "textarea",
+      "ui:options": {
+        "rows": 2
+      },
+      "ui:rules": {
+        "visible": "ratingManagementGovernance != ratingDraftManagementGovernance"
+      }
+    },
+    "evidenceManagementGovernance": {
+      "ui:field": "grid",
+      "ui:readonly": true
+    },
+    "narrativeFacilityStructure": {
+      "ui:widget": "richText"
+    },
+    "ratingFacilityStructure": {
+      "ui:widget": "toggleButtons"
+    },
+    "overrideFacilityStructure": {
+      "ui:widget": "textarea",
+      "ui:options": {
+        "rows": 2
+      },
+      "ui:rules": {
+        "visible": "ratingFacilityStructure != ratingDraftFacilityStructure"
+      }
+    },
+    "evidenceFacilityStructure": {
+      "ui:field": "grid",
+      "ui:readonly": true
+    },
+    "weightedScore": {
+      "ui:widget": "calculated",
+      "ui:readonly": true,
+      "ui:options": {
+        "expression": "(100 - 20 * string length(substring before(\"ABCDE\", ratingBusinessProfile))) * 0.15 + (100 - 20 * string length(substring before(\"ABCDE\", ratingIndustryOutlook))) * 0.15 + (100 - 20 * string length(substring before(\"ABCDE\", ratingFinancialStrength))) * 0.25 + (100 - 20 * string length(substring before(\"ABCDE\", ratingCashFlowLeverage))) * 0.25 + (100 - 20 * string length(substring before(\"ABCDE\", ratingManagementGovernance))) * 0.1 + (100 - 20 * string length(substring before(\"ABCDE\", ratingFacilityStructure))) * 0.1"
+      }
+    },
+    "indicativeBand": {
+      "ui:widget": "calculated",
+      "ui:readonly": true,
+      "ui:options": {
+        "expression": "if weightedScore >= 85 then \"STRONG\" else if weightedScore >= 70 then \"GOOD\" else if weightedScore >= 55 then \"ADEQUATE\" else if weightedScore >= 40 then \"WEAK\" else \"POOR\""
+      }
+    },
+    "summary": {
+      "ui:widget": "richText"
+    },
+    "reviewComments": {
+      "ui:widget": "textarea",
+      "ui:options": {
+        "rows": 3
+      },
+      "ui:rules": {
+        "required": "reviewDecision in [\"REQUEST_INFO\", \"REGENERATE\"]"
+      }
+    },
+    "reviewDecision": {
+      "ui:widget": "decisionButtons",
+      "ui:options": {
+        "colours": {
+          "RECOMMEND": "success",
+          "REGENERATE": "warning",
+          "DECLINE": "error"
+        }
+      }
+    },
+    "ui:layout": {
+      "version": 2,
+      "blocks": [
+        {
+          "row": [
+            {
+              "caseDetails": [
+                "caseReference",
+                "legalName",
+                "facilityType",
+                "requestedExposure",
+                "tenorMonths",
+                "currentExposure"
+              ],
+              "title": "Case details",
+              "span": 12
+            }
+          ]
+        },
+        {
+          "tabs": [
+            {
+              "label": "Overview",
+              "blocks": [
+                {
+                  "row": [
+                    {
+                      "display": "counterparty.label",
+                      "label": "Borrower",
+                      "span": 3
+                    },
+                    {
+                      "display": "counterparty.country",
+                      "label": "Country",
+                      "span": 3
+                    },
+                    {
+                      "display": "sector",
+                      "label": "Sector",
+                      "span": 3
+                    },
+                    {
+                      "display": "counterparty.internalRating",
+                      "label": "Internal rating",
+                      "span": 3
+                    }
+                  ]
+                },
+                {
+                  "row": [
+                    {
+                      "display": "outlook.outlook",
+                      "label": "Sector outlook",
+                      "span": 3
+                    },
+                    {
+                      "display": "outlook.score",
+                      "label": "Outlook score",
+                      "span": 3
+                    },
+                    {
+                      "display": "ratios.netDebtToEbitda",
+                      "label": "Net debt / EBITDA",
+                      "span": 3
+                    },
+                    {
+                      "display": "ratios.interestCover",
+                      "label": "Interest cover",
+                      "span": 3
+                    }
+                  ]
+                },
+                {
+                  "row": [
+                    {
+                      "display": "documents",
+                      "label": "Documents",
+                      "span": 6
+                    },
+                    {
+                      "action": "callSource",
+                      "label": "Refresh client record",
+                      "span": 3,
+                      "icon": "refresh",
+                      "lookup": "crmClients",
+                      "query": "clientId",
+                      "writes": {
+                        "currentExposure": "currentExposure"
+                      }
+                    },
+                    {
+                      "link": "Open in the CRM",
+                      "href": "https://crm.example.com/clients/{{clientId}}",
+                      "button": true,
+                      "icon": "openInNew",
+                      "span": 3
+                    }
+                  ]
+                },
+                {
+                  "row": [
+                    {
+                      "display": "purpose",
+                      "label": "Purpose",
+                      "span": 12
+                    }
+                  ]
+                },
+                {
+                  "row": [
+                    {
+                      "display": "additionalInformation",
+                      "label": "Additional information from the relationship manager",
+                      "span": 12,
+                      "rules": {
+                        "visible": "additionalInformation != null"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "label": "Business profile",
+              "blocks": [
+                {
+                  "row": [
+                    {
+                      "text": "**Business profile** · weight 15%. The draft below was written by the AI agent from the documents and the data pulled in; edit it, keep the [n] markers that point at the evidence, and confirm or change the rating.",
+                      "span": 12
+                    }
+                  ]
+                },
+                {
+                  "row": [
+                    {
+                      "field": "narrativeBusinessProfile",
+                      "span": 12
+                    }
+                  ]
+                },
+                {
+                  "row": [
+                    {
+                      "field": "ratingBusinessProfile",
+                      "span": 6
+                    },
+                    {
+                      "field": "overrideBusinessProfile",
+                      "span": 6
+                    }
+                  ]
+                },
+                {
+                  "section": "Evidence",
+                  "blocks": [
+                    {
+                      "row": [
+                        {
+                          "field": "evidenceBusinessProfile",
+                          "span": 12
+                        }
+                      ]
+                    }
+                  ],
+                  "collapsible": true
+                }
+              ]
+            },
+            {
+              "label": "Industry outlook",
+              "blocks": [
+                {
+                  "row": [
+                    {
+                      "text": "**Industry outlook** · weight 15%. The draft below was written by the AI agent from the documents and the data pulled in; edit it, keep the [n] markers that point at the evidence, and confirm or change the rating.",
+                      "span": 12
+                    }
+                  ]
+                },
+                {
+                  "row": [
+                    {
+                      "field": "narrativeIndustryOutlook",
+                      "span": 12
+                    }
+                  ]
+                },
+                {
+                  "row": [
+                    {
+                      "field": "ratingIndustryOutlook",
+                      "span": 6
+                    },
+                    {
+                      "field": "overrideIndustryOutlook",
+                      "span": 6
+                    }
+                  ]
+                },
+                {
+                  "section": "Evidence",
+                  "blocks": [
+                    {
+                      "row": [
+                        {
+                          "field": "evidenceIndustryOutlook",
+                          "span": 12
+                        }
+                      ]
+                    }
+                  ],
+                  "collapsible": true
+                }
+              ]
+            },
+            {
+              "label": "Financial strength",
+              "blocks": [
+                {
+                  "row": [
+                    {
+                      "text": "**Financial strength** · weight 25%. The draft below was written by the AI agent from the documents and the data pulled in; edit it, keep the [n] markers that point at the evidence, and confirm or change the rating.",
+                      "span": 12
+                    }
+                  ]
+                },
+                {
+                  "row": [
+                    {
+                      "field": "narrativeFinancialStrength",
+                      "span": 12
+                    }
+                  ]
+                },
+                {
+                  "row": [
+                    {
+                      "field": "ratingFinancialStrength",
+                      "span": 6
+                    },
+                    {
+                      "field": "overrideFinancialStrength",
+                      "span": 6
+                    }
+                  ]
+                },
+                {
+                  "section": "Evidence",
+                  "blocks": [
+                    {
+                      "row": [
+                        {
+                          "field": "evidenceFinancialStrength",
+                          "span": 12
+                        }
+                      ]
+                    }
+                  ],
+                  "collapsible": true
+                }
+              ]
+            },
+            {
+              "label": "Cash flow and leverage",
+              "blocks": [
+                {
+                  "row": [
+                    {
+                      "text": "**Cash flow and leverage** · weight 25%. The draft below was written by the AI agent from the documents and the data pulled in; edit it, keep the [n] markers that point at the evidence, and confirm or change the rating.",
+                      "span": 12
+                    }
+                  ]
+                },
+                {
+                  "row": [
+                    {
+                      "field": "narrativeCashFlowLeverage",
+                      "span": 12
+                    }
+                  ]
+                },
+                {
+                  "row": [
+                    {
+                      "field": "ratingCashFlowLeverage",
+                      "span": 6
+                    },
+                    {
+                      "field": "overrideCashFlowLeverage",
+                      "span": 6
+                    }
+                  ]
+                },
+                {
+                  "section": "Evidence",
+                  "blocks": [
+                    {
+                      "row": [
+                        {
+                          "field": "evidenceCashFlowLeverage",
+                          "span": 12
+                        }
+                      ]
+                    }
+                  ],
+                  "collapsible": true
+                }
+              ]
+            },
+            {
+              "label": "Management and governance",
+              "blocks": [
+                {
+                  "row": [
+                    {
+                      "text": "**Management and governance** · weight 10%. The draft below was written by the AI agent from the documents and the data pulled in; edit it, keep the [n] markers that point at the evidence, and confirm or change the rating.",
+                      "span": 12
+                    }
+                  ]
+                },
+                {
+                  "row": [
+                    {
+                      "field": "narrativeManagementGovernance",
+                      "span": 12
+                    }
+                  ]
+                },
+                {
+                  "row": [
+                    {
+                      "field": "ratingManagementGovernance",
+                      "span": 6
+                    },
+                    {
+                      "field": "overrideManagementGovernance",
+                      "span": 6
+                    }
+                  ]
+                },
+                {
+                  "section": "Evidence",
+                  "blocks": [
+                    {
+                      "row": [
+                        {
+                          "field": "evidenceManagementGovernance",
+                          "span": 12
+                        }
+                      ]
+                    }
+                  ],
+                  "collapsible": true
+                }
+              ]
+            },
+            {
+              "label": "Facility structure",
+              "blocks": [
+                {
+                  "row": [
+                    {
+                      "text": "**Facility structure** · weight 10%. The draft below was written by the AI agent from the documents and the data pulled in; edit it, keep the [n] markers that point at the evidence, and confirm or change the rating.",
+                      "span": 12
+                    }
+                  ]
+                },
+                {
+                  "row": [
+                    {
+                      "field": "narrativeFacilityStructure",
+                      "span": 12
+                    }
+                  ]
+                },
+                {
+                  "row": [
+                    {
+                      "field": "ratingFacilityStructure",
+                      "span": 6
+                    },
+                    {
+                      "field": "overrideFacilityStructure",
+                      "span": 6
+                    }
+                  ]
+                },
+                {
+                  "section": "Evidence",
+                  "blocks": [
+                    {
+                      "row": [
+                        {
+                          "field": "evidenceFacilityStructure",
+                          "span": 12
+                        }
+                      ]
+                    }
+                  ],
+                  "collapsible": true
+                }
+              ]
+            },
+            {
+              "label": "Summary",
+              "blocks": [
+                {
+                  "row": [
+                    {
+                      "field": "weightedScore",
+                      "span": 4
+                    },
+                    {
+                      "field": "indicativeBand",
+                      "span": 4
+                    },
+                    {
+                      "display": "requestedExposure",
+                      "label": "Requested exposure",
+                      "format": "amount",
+                      "span": 4
+                    }
+                  ]
+                },
+                {
+                  "row": [
+                    {
+                      "callout": "The final band and the review route are decided by the rules tables after you submit: an E on cash flow and leverage, or a score under 55, needs the credit committee.",
+                      "severity": "info",
+                      "span": 12
+                    }
+                  ]
+                },
+                {
+                  "row": [
+                    {
+                      "field": "summary",
+                      "span": 12
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "label": "Decision",
+              "blocks": [
+                {
+                  "row": [
+                    {
+                      "field": "reviewComments",
+                      "span": 12
+                    }
+                  ]
+                },
+                {
+                  "row": [
+                    {
+                      "field": "reviewDecision",
+                      "span": 12
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "ui:openAs": "page"
+  }
+}

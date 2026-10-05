@@ -1066,6 +1066,17 @@ escalation, and live operational metrics.
 
 ---
 
+## 8b. Use case 4: Credit assessment generator
+
+Shipped ready to run and documented in its own playbook, `docs/playbooks/credit-assessment.md`: a
+credit analyst sets up an assessment with the financial documents; HTTP connectors defined under Data
+extract the documents and pull the sector outlook and the ratios; a sub-process repeated for each of the
+six criteria hands one section to the AI agent at a time, all in parallel, with a timer fallback and a
+cancellation message; the analyst reviews the drafts in a full-page form (narratives with citations,
+ratings, evidence tables, a calculated weighted score), can ask the relationship manager (the case's
+initiator) for more or regenerate; rules decide the band and the approver; a second person approves; the
+assessment is booked and the relationship manager is told. It is the reference for the tutorial videos.
+
 ## 9. Routing logic: patterns and how to build them
 
 Routing (who or what handles the next step, and how urgently) is where most process change happens,

@@ -31,6 +31,17 @@ import cutoffEscalationForm from '../../../usecases/trade-settlement/forms/cutof
 import galleryTradeTicketForm from '../../../usecases/form-gallery/forms/trade-ticket.form.json';
 import galleryOnboardingFullForm from '../../../usecases/form-gallery/forms/onboarding-full.form.json';
 import galleryCreditMemoForm from '../../../usecases/form-gallery/forms/credit-memo.form.json';
+import creditAssessmentBpmn from '../../../usecases/credit-assessment/bpmn/credit-assessment.bpmn20.xml?raw';
+import assessmentBandDmn from '../../../usecases/credit-assessment/dmn/assessmentBand.dmn?raw';
+import assessmentRoutingDmn from '../../../usecases/credit-assessment/dmn/assessmentRouting.dmn?raw';
+import assessmentBandTests from '../../../usecases/credit-assessment/tests/assessmentBand.tests.json';
+import assessmentRoutingTests from '../../../usecases/credit-assessment/tests/assessmentRouting.tests.json';
+import caSetupForm from '../../../usecases/credit-assessment/forms/ca-setup.form.json';
+import caReviewForm from '../../../usecases/credit-assessment/forms/ca-review.form.json';
+import caMoreInfoForm from '../../../usecases/credit-assessment/forms/ca-more-info.form.json';
+import caApprovalForm from '../../../usecases/credit-assessment/forms/ca-approval.form.json';
+import caBookedForm from '../../../usecases/credit-assessment/forms/ca-booked.form.json';
+import caOverdueForm from '../../../usecases/credit-assessment/forms/ca-overdue.form.json';
 
 import type { DecisionTestCase } from '../api/models';
 
@@ -172,6 +183,39 @@ export const USE_CASES: UseCase[] = [
       }
     ],
     forms: [asForm(tradeFeedForm), asForm(settlementBreakForm), asForm(cutoffEscalationForm)]
+  },
+  {
+    id: 'credit-assessment',
+    name: 'Credit assessment generator',
+    summary: 'An analyst sets up an assessment with the documents; the platform gathers evidence through HTTP connectors, the AI drafts each criteria section in parallel, the analyst reviews and rates, rules decide the band and the approver, the assessment is booked.',
+    processes: [
+      {
+        key: 'creditAssessment',
+        name: 'Credit assessment generator',
+        fileName: 'credit-assessment.bpmn20.xml',
+        xml: creditAssessmentBpmn,
+        hint: 'Uses almost everything: a generated reference, HTTP connectors defined under Data, a parallel gather, a repeated sub-process with an AI agent per section and a timer fallback, a cancellation message, a review loop back to the relationship manager (the initiator), rules for band and routing, a four-eyes approval, booking, escalation.'
+      }
+    ],
+    decisions: [
+      {
+        key: 'assessmentBand',
+        name: 'Assessment band',
+        fileName: 'assessmentBand.dmn',
+        xml: assessmentBandDmn,
+        tests: asTests(assessmentBandTests),
+        hint: 'The weighted score and the cash flow rating decide the band and whether the committee is needed.'
+      },
+      {
+        key: 'assessmentRouting',
+        name: 'Assessment routing',
+        fileName: 'assessmentRouting.dmn',
+        xml: assessmentRoutingDmn,
+        tests: asTests(assessmentRoutingTests),
+        hint: 'Band, committee flag and exposure decide the approval queue and its due date.'
+      }
+    ],
+    forms: [asForm(caSetupForm), asForm(caReviewForm), asForm(caMoreInfoForm), asForm(caApprovalForm), asForm(caBookedForm), asForm(caOverdueForm)]
   },
   {
     id: 'form-gallery',

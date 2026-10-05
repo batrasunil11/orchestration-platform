@@ -147,6 +147,7 @@ subtitle: Terminology, architecture, how to run it, and the use cases it covers<
 <li class="h2"><a href="#s-6-use-case-1-credit-approval-routing">6. Use case 1: Credit approval routing</a></li>
 <li class="h2"><a href="#s-7-use-case-2-corporate-client-onboarding-with-kyc">7. Use case 2: Corporate client onboarding with KYC</a></li>
 <li class="h2"><a href="#s-8-use-case-3-trade-settlement-exception-handling">8. Use case 3: Trade settlement exception handling</a></li>
+<li class="h2"><a href="#s-8b-use-case-4-credit-assessment-generator">8b. Use case 4: Credit assessment generator</a></li>
 <li class="h2"><a href="#s-9-routing-logic-patterns-and-how-to-build-them">9. Routing logic: patterns and how to build them</a></li>
 <li class="h3"><a href="#s-91-the-mechanics">9.1 The mechanics</a></li>
 <li class="h3"><a href="#s-92-patterns-already-implemented">9.2 Patterns already implemented</a></li>
@@ -1020,6 +1021,15 @@ Settlement cutoff at risk (escalation action).</p>
 possible, rules-driven work distribution, automatic repair, AI assistance for the human cases, cutoff
 escalation, and live operational metrics.</p>
 <hr>
+<h2 id="s-8b-use-case-4-credit-assessment-generator">8b. Use case 4: Credit assessment generator</h2>
+<p>Shipped ready to run and documented in its own playbook, <code>docs/playbooks/credit-assessment.md</code>: a
+credit analyst sets up an assessment with the financial documents; HTTP connectors defined under Data
+extract the documents and pull the sector outlook and the ratios; a sub-process repeated for each of the
+six criteria hands one section to the AI agent at a time, all in parallel, with a timer fallback and a
+cancellation message; the analyst reviews the drafts in a full-page form (narratives with citations,
+ratings, evidence tables, a calculated weighted score), can ask the relationship manager (the case&#39;s
+initiator) for more or regenerate; rules decide the band and the approver; a second person approves; the
+assessment is booked and the relationship manager is told. It is the reference for the tutorial videos.</p>
 <h2 id="s-9-routing-logic-patterns-and-how-to-build-them">9. Routing logic: patterns and how to build them</h2>
 <p>Routing (who or what handles the next step, and how urgently) is where most process change happens,
 so it deserves its own section. Every pattern below is a decision table plus one or two model

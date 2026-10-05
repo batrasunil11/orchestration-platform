@@ -1,0 +1,6 @@
+[
+  {"name": "Committee cases go to the committee", "inputs": {"overallBand": "WEAK", "committeeRequired": true, "requestedExposure": 5000000}, "expected": {"reviewQueue": "CREDIT_COMMITTEE", "reviewDue": "P5D"}},
+  {"name": "Very large exposures go to the MD", "inputs": {"overallBand": "STRONG", "committeeRequired": false, "requestedExposure": 60000000}, "expected": {"reviewQueue": "MANAGING_DIRECTOR", "reviewDue": "P3D"}},
+  {"name": "Small strong cases stay with a second analyst", "inputs": {"overallBand": "GOOD", "committeeRequired": false, "requestedExposure": 3000000}, "expected": {"reviewQueue": "CREDIT_ANALYST", "reviewDue": "P2D"}},
+  {"name": "Everything else is a director", "inputs": {"overallBand": "ADEQUATE", "committeeRequired": false, "requestedExposure": 20000000}, "expected": {"reviewQueue": "DIRECTOR", "reviewDue": "P3D"}}
+]

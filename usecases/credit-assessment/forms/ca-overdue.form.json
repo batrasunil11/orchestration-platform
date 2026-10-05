@@ -1,0 +1,61 @@
+{
+  "key": "ca-overdue",
+  "title": "Overdue assessment review",
+  "context": [],
+  "schema": {
+    "type": "object",
+    "properties": {
+      "overdueAcknowledged": {
+        "type": "string",
+        "title": "Acknowledge",
+        "oneOf": [
+          {
+            "const": "NOTED",
+            "title": "Noted"
+          }
+        ]
+      }
+    }
+  },
+  "uiSchema": {
+    "overdueAcknowledged": {
+      "ui:widget": "decisionButtons"
+    },
+    "ui:layout": {
+      "version": 2,
+      "blocks": [
+        {
+          "row": [
+            {
+              "caseDetails": [
+                "caseReference",
+                "legalName",
+                "requestedExposure",
+                "reviewQueue"
+              ],
+              "title": "Case details",
+              "span": 12
+            }
+          ]
+        },
+        {
+          "row": [
+            {
+              "callout": "The review of this assessment is overdue.",
+              "severity": "warning",
+              "span": 12
+            }
+          ]
+        },
+        {
+          "row": [
+            {
+              "field": "overdueAcknowledged",
+              "span": 12
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

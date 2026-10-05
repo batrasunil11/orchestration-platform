@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="https://www.omg.org/spec/DMN/20191111/MODEL/" xmlns:dmndi="https://www.omg.org/spec/DMN/20191111/DMNDI/" xmlns:dc="http://www.omg.org/spec/DMN/20180521/DC/" id="assessmentBandDefs" name="Assessment band" namespace="http://orchestration.platform/dmn">
+  <decision id="assessmentBand" name="Assessment band">
+    <decisionTable id="dt1" hitPolicy="FIRST">
+      <input id="in1" label="Weighted score">
+        <inputExpression id="ie1" typeRef="number">
+          <text>weightedScore</text>
+        </inputExpression>
+      </input>
+      <input id="in2" label="Cash flow and leverage rating">
+        <inputExpression id="ie2" typeRef="string">
+          <text>ratingCashFlowLeverage</text>
+        </inputExpression>
+      </input>
+      <output id="out1" label="Overall band" name="overallBand" typeRef="string" />
+      <output id="out2" label="Committee required" name="committeeRequired" typeRef="boolean" />
+      <rule id="r1">
+        <inputEntry id="r1i1"><text>-</text></inputEntry>
+        <inputEntry id="r1i2"><text>"E"</text></inputEntry>
+        <outputEntry id="r1o1"><text>"WEAK"</text></outputEntry>
+        <outputEntry id="r1o2"><text>true</text></outputEntry>
+      </rule>
+      <rule id="r2">
+        <inputEntry id="r2i1"><text>&gt;= 85</text></inputEntry>
+        <inputEntry id="r2i2"><text>-</text></inputEntry>
+        <outputEntry id="r2o1"><text>"STRONG"</text></outputEntry>
+        <outputEntry id="r2o2"><text>false</text></outputEntry>
+      </rule>
+      <rule id="r3">
+        <inputEntry id="r3i1"><text>[70..85)</text></inputEntry>
+        <inputEntry id="r3i2"><text>-</text></inputEntry>
+        <outputEntry id="r3o1"><text>"GOOD"</text></outputEntry>
+        <outputEntry id="r3o2"><text>false</text></outputEntry>
+      </rule>
+      <rule id="r4">
+        <inputEntry id="r4i1"><text>[55..70)</text></inputEntry>
+        <inputEntry id="r4i2"><text>-</text></inputEntry>
+        <outputEntry id="r4o1"><text>"ADEQUATE"</text></outputEntry>
+        <outputEntry id="r4o2"><text>false</text></outputEntry>
+      </rule>
+      <rule id="r5">
+        <inputEntry id="r5i1"><text>[40..55)</text></inputEntry>
+        <inputEntry id="r5i2"><text>-</text></inputEntry>
+        <outputEntry id="r5o1"><text>"WEAK"</text></outputEntry>
+        <outputEntry id="r5o2"><text>true</text></outputEntry>
+      </rule>
+      <rule id="r6">
+        <inputEntry id="r6i1"><text>&lt; 40</text></inputEntry>
+        <inputEntry id="r6i2"><text>-</text></inputEntry>
+        <outputEntry id="r6o1"><text>"POOR"</text></outputEntry>
+        <outputEntry id="r6o2"><text>true</text></outputEntry>
+      </rule>
+    </decisionTable>
+  </decision>
+</definitions>

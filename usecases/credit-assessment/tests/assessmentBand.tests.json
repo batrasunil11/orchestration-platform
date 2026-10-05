@@ -1,0 +1,7 @@
+[
+  {"name": "A high score is STRONG", "inputs": {"weightedScore": 88, "ratingCashFlowLeverage": "A"}, "expected": {"overallBand": "STRONG", "committeeRequired": false}},
+  {"name": "Seventy-something is GOOD", "inputs": {"weightedScore": 74, "ratingCashFlowLeverage": "B"}, "expected": {"overallBand": "GOOD", "committeeRequired": false}},
+  {"name": "Mid scores are ADEQUATE", "inputs": {"weightedScore": 60, "ratingCashFlowLeverage": "C"}, "expected": {"overallBand": "ADEQUATE", "committeeRequired": false}},
+  {"name": "An E on leverage is WEAK whatever the score, and needs the committee", "inputs": {"weightedScore": 80, "ratingCashFlowLeverage": "E"}, "expected": {"overallBand": "WEAK", "committeeRequired": true}},
+  {"name": "Under 40 is POOR", "inputs": {"weightedScore": 35, "ratingCashFlowLeverage": "D"}, "expected": {"overallBand": "POOR", "committeeRequired": true}}
+]
