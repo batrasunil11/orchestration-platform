@@ -22,8 +22,14 @@ public abstract class RestConnector implements JavaDelegate {
 
     private static final Logger log = LoggerFactory.getLogger(RestConnector.class);
 
-    /** What the editor shows for a connector: its bean name, a label and the variables it uses. */
-    public record ConnectorInfo(String name, String label, List<String> reads, List<String> writes) {
+    /**
+     * What the editor shows for a connector: its name, a label and the variables it uses. Java connectors
+     * are called by bean name (${name}); HTTP ones through ${httpConnector} with the definition's name in a field.
+     */
+    public record ConnectorInfo(String name, String label, List<String> reads, List<String> writes, String kind) {
+        public ConnectorInfo(String name, String label, List<String> reads, List<String> writes) {
+            this(name, label, reads, writes, "java");
+        }
     }
 
     private final RestClient rest;

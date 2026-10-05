@@ -26,6 +26,7 @@ interface PropertiesPanelProps {
   catalog: EditorCatalog;
   /** The data catalogue of the process as edited (what each step writes and reads) */
   dataCatalog?: ProcessCatalog | null;
+  refreshCatalog?: () => void;
   onOpenDecision?: (key: string) => void;
   onOpenForm?: (key: string) => void;
 }
@@ -52,7 +53,7 @@ function hintFor(element: DiagramElement): string {
   return '';
 }
 
-export function PropertiesPanel({ modeler, catalog, dataCatalog, onOpenDecision, onOpenForm }: PropertiesPanelProps) {
+export function PropertiesPanel({ modeler, catalog, dataCatalog, refreshCatalog, onOpenDecision, onOpenForm }: PropertiesPanelProps) {
   const [element, setElement] = useState<DiagramElement | null>(null);
   const [, setTick] = useState(0);
 
@@ -116,7 +117,7 @@ export function PropertiesPanel({ modeler, catalog, dataCatalog, onOpenDecision,
           </Typography>
         </Box>
         {!isProcess && <TextProp label="Name" value={b.name} onCommit={(v) => setProps(w, element, { name: v || undefined })} />}
-        <ElementSections element={element} w={w} catalog={catalog} definitions={definitions} variables={variables} onOpenDecision={onOpenDecision} onOpenForm={onOpenForm} />
+        <ElementSections element={element} w={w} catalog={catalog} definitions={definitions} variables={variables} refreshCatalog={refreshCatalog} onOpenDecision={onOpenDecision} onOpenForm={onOpenForm} />
         <TextProp label="Notes for the team" value={documentation(b)} multiline onCommit={(v) => setDocumentation(w, element, v)} />
         <AdvancedSection element={element} w={w} catalog={catalog} definitions={definitions} variables={variables} />
       </Stack>

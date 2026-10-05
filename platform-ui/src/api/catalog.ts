@@ -5,6 +5,8 @@ export interface ConnectorInfo {
   label: string;
   reads: string[];
   writes: string[];
+  /** java: a class provided by developers (called by bean name); http: defined under Data → Connectors */
+  kind?: 'java' | 'http';
 }
 
 export interface AgentInfo {

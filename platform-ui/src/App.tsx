@@ -7,7 +7,7 @@ import { RulesEditor } from './modeler/RulesEditor';
 import { FormsPage } from './forms/FormsPage';
 import { Dashboard } from './dashboard/Dashboard';
 import { ModelsPage } from './models/ModelsPage';
-import { LookupsPage } from './data/LookupsPage';
+import { DataPage } from './data/DataPage';
 import { PERSONAS } from './personas';
 
 const TABS = ['Inbox', 'Start', 'Process', 'Rules', 'Forms', 'Data', 'Dashboard', 'Models'];
@@ -75,7 +75,7 @@ export function App() {
         {tab === 4 && <FormsPage initialKey={formKey} />}
         {tab === 5 && (
           <Paper variant="outlined" sx={{ height: '100%', overflow: 'hidden' }}>
-            <LookupsPage />
+            <DataPage />
           </Paper>
         )}
         {tab === 6 && <Dashboard persona={persona} />}

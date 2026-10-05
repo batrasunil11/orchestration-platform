@@ -33,3 +33,10 @@ CREATE TABLE IF NOT EXISTS platform_file (
     uploaded_by  VARCHAR(255),
     uploaded_at  TIMESTAMP    NOT NULL
 );
+
+-- HTTP connectors defined from the UI (Data -> Connectors); configured ones (application.yml) are not stored here.
+CREATE TABLE IF NOT EXISTS platform_connector (
+    name        VARCHAR(128) PRIMARY KEY,
+    definition  TEXT         NOT NULL,   -- JSON, see HttpConnectorDefinition
+    updated_at  TIMESTAMP    NOT NULL
+);

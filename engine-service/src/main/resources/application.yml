@@ -53,6 +53,19 @@ platform:
   # hierarchy's parent, any other {name} a parameter the control fills from the case; {self} is this
   # service. Header values may say {env:NAME} to read a secret from the environment. These three call the mock systems of this
   # service and show the three common API shapes: a plain array, a dependent list, an enveloped reply.
+  # HTTP connectors defined without code: a process step calls the URL with case data filled into {field}
+  # placeholders and copies parts of the reply (dotted paths) into case data. More can be defined under Data.
+  connectors:
+    - name: crmClientRecord
+      label: Fetch the client record from the CRM
+      description: Looks a client up by id and brings back its sector, rating and current exposure (mock CRM).
+      method: GET
+      url: "{self}/mock/crm/clients?q={clientId}"
+      writes:
+        crmSector: "[0].sector"
+        crmRating: "[0].internalRating"
+        crmExposure: "[0].currentExposure"
+      onError: skip
   lookups:
     - name: crmClients
       label: CRM clients

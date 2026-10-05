@@ -37,9 +37,15 @@ export function fieldValue(businessObject: ModdleElement, name: string): string 
 
 export const decisionKey = (businessObject: ModdleElement) => fieldValue(businessObject, 'decisionTableReferenceKey');
 
+/**
+ * The connector a step calls: a Java connector is the bean in ${name}; an HTTP connector (defined under
+ * Data → Connectors) goes through ${httpConnector} and names its definition in the field "connector".
+ */
 export function connectorName(businessObject: ModdleElement): string | undefined {
   const m = /^\$\{\s*(\w+)\s*\}$/.exec(businessObject.get('flowable:delegateExpression') ?? '');
-  return m?.[1];
+  if (!m) return undefined;
+  if (m[1] === 'httpConnector') return fieldValue(businessObject, 'connector') || undefined;
+  return m[1];
 }
 
 export const agentTopic = (businessObject: ModdleElement): string | undefined => businessObject.get('flowable:topic') || undefined;
@@ -200,8 +206,20 @@ export function setServiceKind(w: Writer, element: DiagramElement, kind: Service
 export const setDecisionKey = (w: Writer, element: DiagramElement, key: string | null) =>
   setField(w, element, 'decisionTableReferenceKey', key);
 
-export const setConnector = (w: Writer, element: DiagramElement, name: string | null) =>
-  w.modeling.updateProperties(element, { 'flowable:delegateExpression': name ? `\${${name}}` : undefined });
+export function setConnector(w: Writer, element: DiagramElement, name: string | null, kind: 'java' | 'http' = 'java') {
+  if (!name) {
+    w.modeling.updateProperties(element, { 'flowable:delegateExpression': undefined });
+    setField(w, element, 'connector', null);
+    return;
+  }
+  if (kind === 'http') {
+    w.modeling.updateProperties(element, { 'flowable:delegateExpression': '${httpConnector}' });
+    setField(w, element, 'connector', name);
+  } else {
+    w.modeling.updateProperties(element, { 'flowable:delegateExpression': `\${${name}}` });
+    setField(w, element, 'connector', null);
+  }
+}
 
 export const setAgentTopic = (w: Writer, element: DiagramElement, topic: string | null) =>
   w.modeling.updateProperties(element, { 'flowable:topic': topic || undefined });

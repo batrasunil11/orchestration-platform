@@ -112,6 +112,8 @@ export function ProcessEditor({ onOpenDecision, onOpenForm, initialKey }: Proces
       additionalModules: [platformPaletteModule]
     });
     installBadges(instance);
+    // The check scripts and tutorials drive the diagram through this handle (dev server only)
+    if (import.meta.env.DEV) (window as unknown as { __bpmnModeler?: BpmnModeler }).__bpmnModeler = instance;
     const eventBus = service<EventBus>(instance, 'eventBus');
     eventBus.on('commandStack.changed', () => {
       if (!importing.current) setDirty(true);
@@ -446,7 +448,7 @@ export function ProcessEditor({ onOpenDecision, onOpenForm, initialKey }: Proces
     >
       <Box sx={{ display: 'flex', height: '100%' }}>
         <Box ref={container} sx={{ flex: 1, minWidth: 0 }} />
-        <PropertiesPanel modeler={modeler} catalog={catalog} dataCatalog={dataCatalog} onOpenDecision={onOpenDecision} onOpenForm={onOpenForm} />
+        <PropertiesPanel modeler={modeler} catalog={catalog} dataCatalog={dataCatalog} refreshCatalog={() => void loadCatalog().then(setCatalog)} onOpenDecision={onOpenDecision} onOpenForm={onOpenForm} />
       </Box>
       <NewModelDialog open={newOpen} kind="process" existingKeys={models.map((m) => m.key)} onClose={() => setNewOpen(false)} onCreate={create} />
     </EditorFrame>

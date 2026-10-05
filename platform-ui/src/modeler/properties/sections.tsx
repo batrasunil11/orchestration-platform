@@ -45,6 +45,7 @@ import {
 } from './elementModel';
 import { ChoiceProp, DurationProp, Section, SelectProp, SwitchProp, TextProp, VariableChips } from './fields';
 import type { EditorCatalog } from './PropertiesPanel';
+import { ConnectorsDialog } from '../../data/ConnectorsDialog';
 import { NO_VARIABLES, VariablePicker, type VariableContext } from './VariablePicker';
 import { describeSetData, formatSetData, parseSetData, SET_DATA_KINDS, type SetData, type SetDataKind } from './setData';
 
@@ -54,6 +55,8 @@ export interface SectionProps {
   catalog: EditorCatalog;
   definitions: ModdleElement;
   variables: VariableContext;
+  /** Connectors or data sources were defined meanwhile: reload the catalogue */
+  refreshCatalog?: () => void;
   onOpenDecision?: (key: string) => void;
   onOpenForm?: (key: string) => void;
 }
@@ -291,25 +294,42 @@ function RulesTaskFields({ element, w, catalog, onOpenDecision }: SectionProps) 
   );
 }
 
-function ConnectorFields({ element, w, catalog }: SectionProps) {
+function ConnectorFields({ element, w, catalog, refreshCatalog }: SectionProps) {
   const name = connectorName(bo(element));
   const info = catalog.connectors.find((c) => c.name === name);
+  const [manage, setManage] = useState(false);
   return (
     <>
-      <SelectProp
-        label="Connector"
-        value={name}
-        options={catalog.connectors.map((c) => ({ value: c.name, label: c.label, hint: c.name }))}
-        onChange={(v) => setConnector(w, element, v || null)}
-        error={!info}
-        helper="Connectors are provided by developers in the engine service."
-      />
+      <Stack direction="row" spacing={1} sx={{ alignItems: 'flex-start' }}>
+        <Box sx={{ flex: 1 }}>
+          <SelectProp
+            label="Connector"
+            value={name}
+            options={catalog.connectors.map((c) => ({ value: c.name, label: c.label, hint: `${c.kind === 'http' ? 'defined under Data' : 'provided in code'} · ${c.name}` }))}
+            onChange={(v) => setConnector(w, element, v || null, catalog.connectors.find((c) => c.name === v)?.kind === 'http' ? 'http' : 'java')}
+            error={!info}
+            helper={info?.kind === 'http' ? 'An HTTP connector defined under Data → Connectors; the engine makes the call.' : 'Connectors defined under Data call an API without code; the others are provided by developers.'}
+          />
+        </Box>
+        <Button size="small" variant="outlined" onClick={() => setManage(true)} sx={{ whiteSpace: 'nowrap', mt: 0.25 }}>
+          Connectors…
+        </Button>
+      </Stack>
       {info && (
         <Stack spacing={1}>
           <VariableChips title="Reads" names={info.reads} />
           <VariableChips title="Writes" names={info.writes} />
         </Stack>
       )}
+      <ConnectorsDialog
+        open={manage}
+        initialName={info?.kind === 'http' ? name : undefined}
+        onClose={(chosen) => {
+          setManage(false);
+          refreshCatalog?.();
+          if (chosen) setConnector(w, element, chosen, 'http');
+        }}
+      />
     </>
   );
 }
