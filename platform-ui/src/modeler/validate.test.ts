@@ -109,3 +109,31 @@ describe('parallel joins and failure paths', () => {
     expect(problems.some((p) => p.message.includes('only runs when a step fails'))).toBe(false);
   });
 });
+
+describe('what the platform does not model yet', () => {
+  it('warns on a script task and a signal event, asks for a message name, and stays quiet on supported elements', async () => {
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:flowable="http://flowable.org/bpmn" targetNamespace="t">
+  <message id="Message_pause" name="pause" />
+  <process id="p" isExecutable="true">
+    <startEvent id="start" /><sequenceFlow id="a" sourceRef="start" targetRef="script" />
+    <scriptTask id="script" name="Compute" scriptFormat="groovy"><script>x = 1</script></scriptTask>
+    <sequenceFlow id="b" sourceRef="script" targetRef="work" />
+    <userTask id="work" name="Work" flowable:candidateGroups="X" flowable:formKey="f" />
+    <boundaryEvent id="paused" attachedToRef="work"><messageEventDefinition messageRef="Message_pause" /></boundaryEvent>
+    <boundaryEvent id="unnamed" attachedToRef="work"><messageEventDefinition /></boundaryEvent>
+    <boundaryEvent id="sig" attachedToRef="work"><signalEventDefinition /></boundaryEvent>
+    <sequenceFlow id="c" sourceRef="work" targetRef="end" />
+    <sequenceFlow id="d" sourceRef="paused" targetRef="end" /><sequenceFlow id="e" sourceRef="unnamed" targetRef="end" /><sequenceFlow id="f" sourceRef="sig" targetRef="end" />
+    <endEvent id="end" />
+  </process>
+</definitions>`;
+    const problems = validateDefinitions((await moddle.fromXML(xml)).rootElement, ctx);
+    const messages = problems.map((p) => p.message);
+    expect(messages.some((m) => m.includes('a script task is not supported'))).toBe(true);
+    expect(messages.some((m) => m.includes('a signal event is not supported'))).toBe(true);
+    expect(messages.some((m) => m.includes('name the message this event waits for'))).toBe(true);
+    expect(problems.filter((p) => p.elementId === 'paused')).toEqual([]);
+    expect(problems.filter((p) => p.elementId === 'work')).toEqual([]);
+  });
+});

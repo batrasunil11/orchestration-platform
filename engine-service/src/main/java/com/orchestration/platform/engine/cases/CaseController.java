@@ -1,6 +1,7 @@
 package com.orchestration.platform.engine.cases;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import org.flowable.common.engine.impl.identity.Authentication;
 import org.flowable.engine.RuntimeService;
@@ -10,6 +11,8 @@ import org.flowable.task.api.Task;
 import tools.jackson.databind.ObjectMapper;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.flowable.eventsubscription.api.EventSubscription;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -60,6 +63,27 @@ public class CaseController {
         } finally {
             Authentication.setAuthenticatedUserId(null);
         }
+    }
+
+    /** The messages a case is waiting for right now (its message events), so the Dashboard can offer to send them */
+    @GetMapping("/{caseId}/messages")
+    public List<Map<String, String>> waitingFor(@PathVariable String caseId) {
+        return runtime.createEventSubscriptionQuery().processInstanceId(caseId).eventType("message").list().stream()
+                .map(s -> Map.of("name", s.getEventName(), "activityId", s.getActivityId() == null ? "" : s.getActivityId()))
+                .toList();
+    }
+
+    /** Delivers a message to a case: the matching message event fires (a pause, a resume, "documents received") */
+    @PostMapping("/{caseId}/messages/{name}")
+    public ResponseEntity<Map<String, Object>> message(@PathVariable String caseId, @PathVariable String name, @RequestBody(required = false) Map<String, Object> variables) {
+        List<EventSubscription> waiting = runtime.createEventSubscriptionQuery().processInstanceId(caseId).eventType("message").eventName(name).list();
+        if (waiting.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message", "The case is not waiting for a message named \"" + name + "\"."));
+        }
+        for (EventSubscription subscription : waiting) {
+            runtime.messageEventReceived(name, subscription.getExecutionId(), variables == null ? Map.of() : variables);
+        }
+        return ResponseEntity.ok(Map.of("delivered", waiting.size()));
     }
 
     /** Picks a task up: it leaves the queue view of everyone else and shows under the person's name */

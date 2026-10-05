@@ -264,6 +264,12 @@ export const updateTask = (taskId: string, changes: { assignee?: string | null; 
 export const suspendCase = (processInstanceId: string, suspend: boolean) =>
   put<ProcessInstance>(`/process-api/runtime/process-instances/${processInstanceId}`, { action: suspend ? 'suspend' : 'activate' });
 
+/** Messages a case is waiting for (its message events) */
+export const caseMessages = (processInstanceId: string) => get<{ name: string; activityId: string }[]>(`/api/cases/${processInstanceId}/messages`);
+
+/** Delivers a message to a case: the matching event fires */
+export const sendCaseMessage = (processInstanceId: string, name: string) => post<{ delivered: number }>(`/api/cases/${processInstanceId}/messages/${encodeURIComponent(name)}`, {});
+
 export const cancelCase = (processInstanceId: string, reason: string) =>
   del(`/process-api/runtime/process-instances/${processInstanceId}?deleteReason=${encodeURIComponent(reason)}`);
 

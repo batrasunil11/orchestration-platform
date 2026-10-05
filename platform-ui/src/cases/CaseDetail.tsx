@@ -22,6 +22,8 @@ import {
 import CloseIcon from '@mui/icons-material/Close';
 import {
   cancelCase,
+  caseMessages,
+  sendCaseMessage,
   caseActivities,
   completeTask,
   definitionXml,
@@ -272,6 +274,34 @@ function TaskPanel({
   );
 }
 
+/** The messages the case is waiting for: one button each (a pause, "documents received", a regeneration) */
+function MessagesPanel({ caseId, busy, run }: { caseId: string; busy: boolean; run: (done: string, action: () => Promise<unknown>) => void }) {
+  const [waiting, setWaiting] = useState<{ name: string; activityId: string }[]>([]);
+  useEffect(() => {
+    let cancelled = false;
+    caseMessages(caseId).then((m) => !cancelled && setWaiting(m)).catch(() => !cancelled && setWaiting([]));
+    return () => {
+      cancelled = true;
+    };
+  }, [caseId, busy]);
+  if (!waiting.length) return null;
+  return (
+    <Stack spacing={1} data-testid="case-messages">
+      <Typography variant="subtitle2">Messages the case is waiting for</Typography>
+      <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
+        {waiting.map((m) => (
+          <Button key={`${m.name}-${m.activityId}`} variant="outlined" disabled={busy} onClick={() => run(`Message "${m.name}" sent.`, () => sendCaseMessage(caseId, m.name))} data-testid={`send-message-${m.name}`}>
+            Send “{m.name}”
+          </Button>
+        ))}
+      </Stack>
+      <Typography variant="caption" color="text.secondary">
+        Other systems send the same with POST /api/cases/{'{'}id{'}'}/messages/{'{'}name{'}'}.
+      </Typography>
+    </Stack>
+  );
+}
+
 function ActionsPanel({
   row,
   persona,
@@ -326,6 +356,7 @@ function ActionsPanel({
           </Stack>
         </Stack>
       )}
+      <MessagesPanel caseId={row.id} busy={busy} run={run} />
       <Stack spacing={1}>
         <Typography variant="subtitle2">Case</Typography>
         <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>

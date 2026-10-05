@@ -20,6 +20,8 @@ import {
   decisionKey,
   errorCode,
   isDefaultFlow,
+  messageDefinition,
+  messageName,
   multiInstance,
   MULTI_INSTANCE_VARIABLES,
   outMappings,
@@ -32,6 +34,7 @@ import {
   setDefaultFlow,
   setErrorCode,
   setExpression,
+  setMessageName,
   setMultiInstance,
   setOutMappings,
   setProps,
@@ -684,9 +687,35 @@ function EventSection({ element, w, definitions }: SectionProps) {
       </Section>
     );
   }
+  if (messageDefinition(b)) {
+    return (
+      <Section>
+        <TextProp
+          label="Message name"
+          value={messageName(b)}
+          mono
+          onCommit={(v) => setMessageName(w, element, definitions, v.trim() || null)}
+          placeholder="documentsReceived"
+          error={!messageName(b)}
+          helper="The case waits here until this message arrives: from the Dashboard (Send a message), from another system (POST /api/cases/{id}/messages/{name}), or from a connector."
+        />
+        {boundary && (
+          <SelectProp
+            label="When the message arrives"
+            value={b.cancelActivity === false ? 'parallel' : 'interrupt'}
+            options={[
+              { value: 'interrupt', label: 'Stop the step and follow this path', hint: 'For a pause or a cancellation: the step is abandoned.' },
+              { value: 'parallel', label: 'Keep the step and also follow this path', hint: 'For a notification: the step continues.' }
+            ]}
+            onChange={(v) => setProps(w, element, { cancelActivity: v !== 'parallel' })}
+          />
+        )}
+      </Section>
+    );
+  }
   return (
     <Typography variant="body2" color="text.secondary">
-      Use the wrench on the element to make this a timer or an error event.
+      Use the wrench on the element to make this a timer, an error or a message event.
     </Typography>
   );
 }

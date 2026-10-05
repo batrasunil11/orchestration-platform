@@ -70,6 +70,12 @@ export const errorDefinition = (businessObject: ModdleElement): ModdleElement | 
 
 export const errorCode = (businessObject: ModdleElement): string | undefined => errorDefinition(businessObject)?.errorRef?.errorCode;
 
+export const messageDefinition = (businessObject: ModdleElement): ModdleElement | undefined =>
+  (businessObject.eventDefinitions ?? []).find((d: ModdleElement) => is(d, 'bpmn:MessageEventDefinition'));
+
+/** The name of the message an event waits for ("pause", "documentsReceived"); the bpmn:Message lives at definitions level */
+export const messageName = (businessObject: ModdleElement): string | undefined => messageDefinition(businessObject)?.messageRef?.name;
+
 export const conditionBody = (flow: ModdleElement): string | undefined => flow.conditionExpression?.body;
 
 /** "Do this for each item": a step repeated over a list held in case data */
@@ -145,9 +151,10 @@ export function elementLabel(businessObject: ModdleElement): string {
   if (is(businessObject, 'bpmn:BoundaryEvent')) {
     if (timerDefinition(businessObject)) return 'Timer on a step';
     if (errorDefinition(businessObject)) return 'Error on a step';
+    if (messageDefinition(businessObject)) return 'Message on a step';
     return 'Event on a step';
   }
-  if (is(businessObject, 'bpmn:IntermediateCatchEvent')) return timerDefinition(businessObject) ? 'Wait (timer)' : 'Wait for event';
+  if (is(businessObject, 'bpmn:IntermediateCatchEvent')) return timerDefinition(businessObject) ? 'Wait (timer)' : messageDefinition(businessObject) ? 'Wait for a message' : 'Wait for event';
   if (is(businessObject, 'bpmn:SequenceFlow')) return 'Path';
   if (is(businessObject, 'bpmn:Task')) return 'Task';
   if (is(businessObject, 'bpmn:TextAnnotation')) return 'Note';
@@ -274,6 +281,26 @@ export function setTimerDuration(w: Writer, element: DiagramElement, iso: string
   }
   const timeDuration = iso ? w.bpmnFactory.create('bpmn:FormalExpression', { body: iso }) : undefined;
   w.modeling.updateModdleProperties(element, definition, { timeDuration, timeDate: undefined, timeCycle: undefined });
+}
+
+/** Events that wait for a message: the bpmn:Message is created at definitions level when needed. */
+export function setMessageName(w: Writer, element: DiagramElement, definitions: ModdleElement, name: string | null) {
+  let definition = messageDefinition(bo(element));
+  if (!name) {
+    if (definition) w.modeling.updateModdleProperties(element, definition, { messageRef: undefined });
+    return;
+  }
+  if (!definition) {
+    definition = w.bpmnFactory.create('bpmn:MessageEventDefinition');
+    w.modeling.updateProperties(element, { eventDefinitions: [definition] });
+  }
+  let message = (definitions.rootElements ?? []).find((r: ModdleElement) => is(r, 'bpmn:Message') && r.name === name);
+  if (!message) {
+    message = w.bpmnFactory.create('bpmn:Message', { name, id: `Message_${name.replace(/[^A-Za-z0-9_]/g, '_')}` });
+    message.$parent = definitions;
+    w.modeling.updateModdleProperties(element, definitions, { rootElements: [...definitions.rootElements, message] });
+  }
+  w.modeling.updateModdleProperties(element, definition, { messageRef: message });
 }
 
 /** Ends (or boundary events) with an error code; the bpmn:Error is created at definitions level when needed. */

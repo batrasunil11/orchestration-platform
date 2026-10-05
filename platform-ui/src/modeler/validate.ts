@@ -8,6 +8,8 @@ import {
   connectorName,
   decisionKey,
   isDefaultFlow,
+  messageDefinition,
+  messageName,
   multiInstance,
   serviceKind,
   timerDefinition
@@ -29,6 +31,31 @@ export interface ValidationContext {
 }
 
 const label = (e: ModdleElement) => (e.name ? `"${e.name}"` : e.id);
+
+/** What the platform does not model yet (the guide keeps the same list) */
+function unsupportedKind(node: ModdleElement): string | null {
+  if (is(node, 'bpmn:ScriptTask')) return 'a script task';
+  if (is(node, 'bpmn:SendTask')) return 'a send task';
+  if (is(node, 'bpmn:ReceiveTask')) return 'a receive task';
+  if (is(node, 'bpmn:ManualTask')) return 'a manual task';
+  if (is(node, 'bpmn:BusinessRuleTask')) return 'a business rule task (use a Rules task from the palette instead)';
+  if (node.$type === 'bpmn:Task') return 'a plain task (choose Human task, Rules task or Connector)';
+  if (is(node, 'bpmn:EventBasedGateway')) return 'an event-based gateway';
+  if (is(node, 'bpmn:ComplexGateway')) return 'a complex gateway';
+  if (is(node, 'bpmn:SubProcess') && node.triggeredByEvent) return 'an event sub-process';
+  if (is(node, 'bpmn:Transaction')) return 'a transaction';
+  if (is(node, 'bpmn:AdHocSubProcess')) return 'an ad-hoc sub-process';
+  const definitions: ModdleElement[] = node.eventDefinitions ?? [];
+  if (definitions.some((d) => is(d, 'bpmn:SignalEventDefinition'))) return 'a signal event';
+  if (definitions.some((d) => is(d, 'bpmn:EscalationEventDefinition'))) return 'an escalation event';
+  if (definitions.some((d) => is(d, 'bpmn:CompensateEventDefinition'))) return 'a compensation event';
+  if (definitions.some((d) => is(d, 'bpmn:ConditionalEventDefinition'))) return 'a conditional event';
+  if (definitions.some((d) => is(d, 'bpmn:LinkEventDefinition'))) return 'a link event';
+  if ((is(node, 'bpmn:IntermediateThrowEvent') || is(node, 'bpmn:EndEvent') || is(node, 'bpmn:StartEvent')) && definitions.some((d) => is(d, 'bpmn:MessageEventDefinition'))) {
+    return 'a message start, throw or end event (messages are received on steps and waits)';
+  }
+  return null;
+}
 
 export function validateDefinitions(definitions: ModdleElement, ctx: ValidationContext): Problem[] {
   const problems: Problem[] = [];
@@ -147,6 +174,14 @@ function validateContainer(container: ModdleElement, processKey: string, ctx: Va
         }
       });
     }
+
+    if ((is(node, 'bpmn:BoundaryEvent') || is(node, 'bpmn:IntermediateCatchEvent')) && messageDefinition(node) && !messageName(node)) {
+      add('error', node, `${label(node)}: name the message this event waits for.`);
+    }
+
+    // Drawn, but not understood by the platform's panel and Check: say so instead of staying silent
+    const unknown = unsupportedKind(node);
+    if (unknown) add('warning', node, `${label(node)}: ${unknown} is not supported by the platform yet; the engine may run it, but the panel cannot configure it and Check does not look at it.`);
 
     if (is(node, 'bpmn:SubProcess')) {
       validateContainer(node, processKey, ctx, problems);

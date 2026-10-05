@@ -77,4 +77,35 @@ class CasesIT {
         assertThat(ack.getName()).isEqualTo("Acknowledge");
         assertThat(ack.getAssignee()).isEqualTo("rm");
     }
+
+    @Test
+    void aCaseWaitingForAMessageListsItAndMovesOnWhenItArrives() {
+        String process = """
+                <?xml version="1.0" encoding="UTF-8"?>
+                <definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:flowable="http://flowable.org/bpmn" targetNamespace="t">
+                  <message id="Message_documentsReceived" name="documentsReceived" />
+                  <message id="Message_pause" name="pause" />
+                  <process id="waitsForMessage" isExecutable="true">
+                    <startEvent id="start" />
+                    <sequenceFlow id="f1" sourceRef="start" targetRef="work" />
+                    <userTask id="work" name="Work" flowable:candidateGroups="CREDIT_ANALYST" />
+                    <boundaryEvent id="paused" attachedToRef="work" cancelActivity="true"><messageEventDefinition messageRef="Message_pause" /></boundaryEvent>
+                    <sequenceFlow id="f2" sourceRef="paused" targetRef="parked" />
+                    <userTask id="parked" name="Parked" flowable:candidateGroups="CREDIT_ANALYST" />
+                    <sequenceFlow id="f3" sourceRef="work" targetRef="wait" />
+                    <intermediateCatchEvent id="wait" name="Wait for documents"><messageEventDefinition messageRef="Message_documentsReceived" /></intermediateCatchEvent>
+                    <sequenceFlow id="f4" sourceRef="wait" targetRef="end" />
+                    <sequenceFlow id="f5" sourceRef="parked" targetRef="end" />
+                    <endEvent id="end" />
+                  </process>
+                </definitions>
+                """;
+        repository.createDeployment().addString("waitsForMessage.bpmn20.xml", process).deploy();
+        String id = (String) cases.start(new CaseController.StartRequest("waitsForMessage", Map.of()), "rm").getBody().get("id");
+
+        assertThat(cases.waitingFor(id)).extracting(m -> m.get("name")).containsExactly("pause");
+        assertThat(cases.message(id, "documentsReceived", null).getStatusCode().value()).isEqualTo(409);
+        assertThat(cases.message(id, "pause", null).getStatusCode().value()).isEqualTo(200);
+        assertThat(tasks.createTaskQuery().processInstanceId(id).singleResult().getName()).isEqualTo("Parked");
+    }
 }

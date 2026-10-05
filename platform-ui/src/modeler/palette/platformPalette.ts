@@ -49,6 +49,7 @@ const ENTRIES: Entry[] = [
   },
   { id: 'platform-parallel', type: 'bpmn:ParallelGateway', title: 'Parallel gateway: do several things at the same time (use one to split, one to join)', className: 'bpmn-icon-gateway-parallel', attrs: { name: '' } },
   { id: 'platform-decision', type: 'bpmn:ExclusiveGateway', title: 'Decision: follow one path, by a condition', className: 'bpmn-icon-gateway-xor', attrs: { name: '' } },
+  { id: 'platform-subprocess', type: 'bpmn:SubProcess', title: 'Group of steps (sub-process): draw steps inside it; repeat the group for each item of a list', className: 'bpmn-icon-subprocess-expanded', attrs: { name: 'Group of steps' } },
   { id: 'platform-call', type: 'bpmn:CallActivity', title: 'Call another process', className: 'bpmn-icon-call-activity', attrs: { name: 'Call process' } }
 ];
 
@@ -69,7 +70,7 @@ class PlatformPaletteProvider {
     ENTRIES.forEach((entry) => {
       const start = (event: Event) => {
         const businessObject = this.bpmnFactory.create(entry.type, entry.attrs);
-        const shape = this.elementFactory.createShape({ type: entry.type, businessObject });
+        const shape = this.elementFactory.createShape({ type: entry.type, businessObject, ...(entry.type === 'bpmn:SubProcess' ? { isExpanded: true } : {}) });
         this.create.start(event, shape);
       };
       entries[entry.id] = {
