@@ -66,6 +66,33 @@ export const errorCode = (businessObject: ModdleElement): string | undefined => 
 
 export const conditionBody = (flow: ModdleElement): string | undefined => flow.conditionExpression?.body;
 
+/** "Do this for each item": a step repeated over a list held in case data */
+export interface MultiInstance {
+  /** The case data field holding the list */
+  collection: string;
+  /** The name each item is known by inside the step */
+  elementVariable: string;
+  /** One after another instead of all at once */
+  sequential: boolean;
+  /** Stop early when this holds (JUEL), for example ${nrOfCompletedInstances >= 3} */
+  completionCondition?: string;
+}
+
+export function multiInstance(businessObject: ModdleElement): MultiInstance | null {
+  const lc = businessObject.loopCharacteristics;
+  if (!lc || !is(lc, 'bpmn:MultiInstanceLoopCharacteristics')) return null;
+  return {
+    collection: lc.get('flowable:collection') ?? '',
+    elementVariable: lc.get('flowable:elementVariable') ?? '',
+    sequential: lc.isSequential === true,
+    completionCondition: lc.completionCondition?.body || undefined
+  };
+}
+
+/** Variables the engine provides inside a repeated step, besides the element variable */
+export const MULTI_INSTANCE_VARIABLES = ['loopCounter', 'nrOfInstances', 'nrOfCompletedInstances', 'nrOfActiveInstances'];
+
+
 export const isDefaultFlow = (flow: ModdleElement): boolean => flow.sourceRef?.default === flow;
 
 /** "Set case data" tasks: ${execution.setVariable('name', value)} */
@@ -186,6 +213,20 @@ export function setOutMappings(w: Writer, element: DiagramElement, mappings: Map
     .filter((m) => m.source.trim())
     .map((m) => w.bpmnFactory.create('flowable:Out', { source: m.source.trim(), target: (m.target || m.source).trim() }));
   setExtensionValues(w, element, 'flowable:Out', values);
+}
+
+export function setMultiInstance(w: Writer, element: DiagramElement, mi: MultiInstance | null) {
+  if (!mi) {
+    w.modeling.updateProperties(element, { loopCharacteristics: undefined });
+    return;
+  }
+  const lc = w.bpmnFactory.create('bpmn:MultiInstanceLoopCharacteristics', {
+    isSequential: mi.sequential,
+    'flowable:collection': mi.collection || undefined,
+    'flowable:elementVariable': mi.elementVariable || undefined,
+    completionCondition: mi.completionCondition ? w.bpmnFactory.create('bpmn:FormalExpression', { body: mi.completionCondition }) : undefined
+  });
+  w.modeling.updateProperties(element, { loopCharacteristics: lc });
 }
 
 export function setCondition(w: Writer, flow: DiagramElement, body: string | null) {

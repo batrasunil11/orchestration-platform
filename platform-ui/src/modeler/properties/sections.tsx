@@ -21,6 +21,8 @@ import {
   errorCode,
   formatSetVariable,
   isDefaultFlow,
+  multiInstance,
+  MULTI_INSTANCE_VARIABLES,
   outMappings,
   parseSetVariable,
   SERVICE_KINDS,
@@ -32,6 +34,7 @@ import {
   setDefaultFlow,
   setErrorCode,
   setExpression,
+  setMultiInstance,
   setOutMappings,
   setProps,
   setServiceKind,
@@ -39,6 +42,7 @@ import {
   timerDefinition,
   timerDuration,
   type Mapping,
+  type MultiInstance,
   type ServiceKind
 } from './elementModel';
 import { ChoiceProp, DurationProp, Section, SelectProp, SwitchProp, TextProp, VariableChips } from './fields';
@@ -80,7 +84,60 @@ export function ElementSections(props: SectionProps) {
   if (is(b, 'bpmn:StartEvent')) return <StartSection {...props} />;
   if (is(b, 'bpmn:EndEvent')) return <EndSection {...props} />;
   if (is(b, 'bpmn:BoundaryEvent') || is(b, 'bpmn:IntermediateCatchEvent')) return <EventSection {...props} />;
+  if (is(b, 'bpmn:SubProcess')) return <SubProcessSection {...props} />;
   return null;
+}
+
+/** Steps that can be repeated for each item of a list */
+export const canRepeat = (b: ModdleElement) => is(b, 'bpmn:UserTask') || is(b, 'bpmn:ServiceTask') || is(b, 'bpmn:CallActivity') || is(b, 'bpmn:SubProcess');
+
+function SubProcessSection({ element, w }: SectionProps) {
+  return (
+    <Section>
+      <Typography variant="body2" color="text.secondary">
+        A group of steps with its own start and end. Draw the steps inside it; repeat the whole group for each item of a list below.
+      </Typography>
+      <RepeatSection element={element} w={w} />
+    </Section>
+  );
+}
+
+/** "Do this for each item": one copy of the step per item of a list, all at once or one after another */
+export function RepeatSection({ element, w }: { element: DiagramElement; w: Writer }) {
+  const b = bo(element);
+  const mi = multiInstance(b);
+  const update = (patch: Partial<MultiInstance>) => setMultiInstance(w, element, { collection: '', elementVariable: 'item', sequential: false, ...mi, ...patch });
+  return (
+    <Box sx={{ pt: 0.5 }} data-testid="repeat-section">
+      <SwitchProp
+        label="Repeat for each item of a list"
+        checked={mi !== null}
+        onChange={(on) => setMultiInstance(w, element, on ? { collection: '', elementVariable: 'item', sequential: false } : null)}
+        helper={mi ? undefined : 'For example one review per facility, or one draft per section.'}
+      />
+      {mi && (
+        <Stack spacing={1.5} sx={{ pl: 1, borderLeft: 2, borderColor: 'divider', mt: 1 }}>
+          <TextProp label="List (case data field)" value={mi.collection} onCommit={(collection) => update({ collection })} mono placeholder="facilities" helper="A list in the case data: a table field of a form, or what a connector returned." error={!mi.collection} />
+          <TextProp label="Each item is called" value={mi.elementVariable} onCommit={(elementVariable) => update({ elementVariable: elementVariable || 'item' })} mono helper={`Inside this step the current item is ${mi.elementVariable || 'item'} (use ${mi.elementVariable || 'item'}.name in forms and rules); the engine also sets ${MULTI_INSTANCE_VARIABLES.join(', ')}.`} />
+          <SelectProp
+            label="Run"
+            value={mi.sequential ? 'sequential' : 'parallel'}
+            options={[
+              { value: 'parallel', label: 'All at once', hint: 'Every copy starts immediately; the step is done when all are' },
+              { value: 'sequential', label: 'One after another', hint: 'The next copy starts when the previous one finishes' }
+            ]}
+            onChange={(v) => update({ sequential: v === 'sequential' })}
+          />
+          <TextProp label="Stop early when (optional)" value={mi.completionCondition} onCommit={(v) => update({ completionCondition: v.trim() || undefined })} mono placeholder="${nrOfCompletedInstances >= 2}" helper="Leave empty to wait for every item." />
+          <Alert severity="info" sx={{ py: 0 }}>
+            <Typography variant="caption">
+              What a repeated human task writes stays with its own copy. To keep results for the whole case, write them into a list with a Set case data step (Append to list), or read them in a sub-process that follows.
+            </Typography>
+          </Alert>
+        </Stack>
+      )}
+    </Box>
+  );
 }
 
 function ProcessSection({ element, w }: SectionProps) {
@@ -173,6 +230,7 @@ function UserTaskSection({ element, w, catalog, onOpenForm }: SectionProps) {
         onCommit={(v) => setProps(w, element, { 'flowable:assignee': v || undefined })}
         helper="A user id or ${initiator}; usually left empty so the queue picks the task up."
       />
+      <RepeatSection element={element} w={w} />
     </Section>
   );
 }
@@ -352,6 +410,7 @@ function ServiceTaskSection(props: SectionProps) {
       {kind === 'connector' && <ConnectorFields {...props} />}
       {kind === 'agent' && <AgentFields {...props} />}
       {kind === 'expression' && <SetDataFields {...props} />}
+      <RepeatSection element={element} w={w} />
     </Section>
   );
 }
@@ -412,6 +471,7 @@ function CallActivitySection({ element, w, catalog }: SectionProps) {
           </Stack>
         </Stack>
       </Box>
+      <RepeatSection element={element} w={w} />
     </Section>
   );
 }

@@ -217,6 +217,8 @@ interface Node {
   reads: { name: string; how: VariableReader['how'] }[];
   /** A rules task: the table and the case data its input columns read */
   rules?: { key: string; needs: string[] };
+  /** Repeated for each item of a list: the list it reads and the names available inside */
+  repeat?: { collection: string; inside: string[] };
 }
 
 const typeName = (el: ModdleElement): string => String(el.$type ?? '').replace(/^bpmn:/, '');
@@ -257,6 +259,13 @@ function scanProcess(process: ModdleElement, inputs: CatalogInputs): Scan {
       if (!el.id) return;
       const node: Node = { el, writes: [], reads: [] };
       const step = nameOf(el);
+      const lc = el.loopCharacteristics;
+      if (lc && typeName(lc) === 'MultiInstanceLoopCharacteristics') {
+        const collection = (lc.get?.('flowable:collection') as string | undefined) ?? '';
+        const item = (lc.get?.('flowable:elementVariable') as string | undefined) || 'item';
+        node.repeat = { collection, inside: [item, 'loopCounter', 'nrOfInstances', 'nrOfCompletedInstances', 'nrOfActiveInstances'] };
+        if (collection) node.reads.push({ name: collection.split('.')[0], how: 'input' });
+      }
       const formKey = el.get?.('flowable:formKey') as string | undefined;
 
       if (is(el, 'StartEvent')) {
@@ -391,10 +400,18 @@ function finish(scan: Scan, processName: string, inherited: Inherited[]): Proces
       if (set.size !== before) changed = true;
     });
   }
+  // Inside a repeated step the current item (and the counters) exist
+  nodes.forEach((node, id) => node.repeat?.inside.forEach((v) => available.get(id)!.add(v)));
   // A step inside a sub-process also sees what the sub-process itself saw
   nodes.forEach((node, id) => {
     const parent = node.el.$parent;
     if (parent && is(parent, 'SubProcess') && available.has(parent.id)) available.get(parent.id)!.forEach((v) => available.get(id)!.add(v));
+  });
+  nodes.forEach((node, id) => {
+    if (node.repeat) {
+      const item = node.repeat.inside[0];
+      record(item, 'unknown', { kind: 'engine', elementId: id, step: `Each item of ${node.repeat.collection || 'the list'} (${nameOf(node.el)})` });
+    }
   });
 
   nodes.forEach((node, id) =>
@@ -409,6 +426,9 @@ function finish(scan: Scan, processName: string, inherited: Inherited[]): Proces
   available.forEach((set, id) => (availableAt[id] = [...set].sort()));
   const problems: CatalogProblem[] = [];
   nodes.forEach((node, id) => {
+    if (node.repeat?.collection && !available.get(id)?.has(node.repeat.collection.split('.')[0])) {
+      problems.push({ elementId: id, step: nameOf(node.el), message: `"${nameOf(node.el)}" repeats for each item of ${node.repeat.collection}, but nothing earlier in this process provides that list.` });
+    }
     const missing = (node.rules?.needs ?? []).filter((name) => !available.get(id)?.has(name));
     if (node.rules && missing.length) {
       const step = nameOf(node.el);

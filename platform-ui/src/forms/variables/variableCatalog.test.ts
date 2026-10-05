@@ -140,3 +140,38 @@ describe('rules tasks and the data they need', () => {
     expect(right.availableAt.level).toEqual(expect.arrayContaining(['riskGrade', 'requestedAmount']));
   });
 });
+
+describe('repeated steps', () => {
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:flowable="http://flowable.org/bpmn" targetNamespace="x">
+  <process id="repeat" name="Repeat">
+    <startEvent id="start" flowable:formKey="limit-request" />
+    <sequenceFlow id="f1" sourceRef="start" targetRef="each" />
+    <subProcess id="each" name="Assess each section">
+      <multiInstanceLoopCharacteristics flowable:collection="sections" flowable:elementVariable="section" />
+      <startEvent id="s2" /><sequenceFlow id="f3" sourceRef="s2" targetRef="draft" />
+      <serviceTask id="draft" name="Draft" flowable:type="external-worker" flowable:topic="ai-draft" />
+      <sequenceFlow id="f4" sourceRef="draft" targetRef="e2" /><endEvent id="e2" />
+    </subProcess>
+    <sequenceFlow id="f2" sourceRef="each" targetRef="end" />
+    <endEvent id="end" />
+  </process>
+</definitions>`;
+  const withList = { key: 'limit-request', title: 'Limit request', schema: { type: 'object', properties: { sections: { type: 'array', items: { type: 'object' } } } }, uiSchema: {} } as unknown as FormDefinition;
+  const withoutList = { ...withList, schema: { type: 'object', properties: { other: { type: 'string' } } } } as unknown as FormDefinition;
+
+  it('makes the item and the counters available inside the repeated step and its children', async () => {
+    const catalog = (await buildCatalog({ ...inputs, forms: [...forms, withList], processes: [{ key: 'repeat', name: 'Repeat', xml }] })).get('repeat')!;
+    expect(catalog.availableAt.each).toEqual(expect.arrayContaining(['sections', 'section', 'loopCounter', 'nrOfInstances']));
+    expect(catalog.availableAt.draft).toEqual(expect.arrayContaining(['section', 'loopCounter']));
+    expect(catalog.availableAt.end).not.toContain('section');
+    expect(catalog.variables.find((v) => v.name === 'section')?.sources[0]).toMatchObject({ kind: 'engine', elementId: 'each' });
+    expect(catalog.problems).toEqual([]);
+  });
+
+  it('flags a list nothing provides', async () => {
+    const catalog = (await buildCatalog({ ...inputs, forms: [...forms, withoutList], processes: [{ key: 'repeat', name: 'Repeat', xml }] })).get('repeat')!;
+    expect(catalog.problems.map((p) => p.elementId)).toEqual(['each']);
+    expect(catalog.problems[0].message).toContain('sections');
+  });
+});

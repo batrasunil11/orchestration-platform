@@ -2,14 +2,20 @@
 // glance; Flowable expresses all of them as service tasks, which look identical otherwise.
 import type BpmnModeler from 'bpmn-js/lib/Modeler';
 import { is } from 'bpmn-js/lib/util/ModelUtil';
-import { service, type DiagramElement, type ElementRegistry, type EventBus, type Overlays } from './services';
-import { serviceKind } from './properties/elementModel';
+import { service, type DiagramElement, type ElementRegistry, type EventBus, type ModdleElement, type Overlays } from './services';
+import { multiInstance, serviceKind } from './properties/elementModel';
 
 const TYPE = 'platform-badge';
 
 export function badgeText(element: DiagramElement): string | null {
   const b = element.businessObject;
   if (!b || element.labelTarget) return null;
+  const repeat = multiInstance(b) ? `for each ${multiInstance(b)!.elementVariable || 'item'} · ` : '';
+  const text = kindText(b);
+  return repeat || text ? `${repeat}${text ?? ''}`.replace(/ · $/, '') : null;
+}
+
+function kindText(b: ModdleElement): string | null {
   if (is(b, 'bpmn:ServiceTask')) {
     switch (serviceKind(b)) {
       case 'rules':

@@ -84,6 +84,26 @@ await page.getByRole('button', { name: 'Check' }).click();
 await page.waitForTimeout(500);
 check((await page.getByTestId('problems').textContent()).includes('No problems found'), 'credit approval validates clean');
 
+// --- repeat for each item: switch on, the badge and Check follow, switch off again (nothing deployed)
+await panel().getByLabel('Repeat for each item of a list').check();
+await page.waitForTimeout(400);
+check((await page.locator('.platform-badge').allTextContents()).some((b) => b.startsWith('for each item')), 'a repeated step shows it on the diagram');
+await page.getByRole('button', { name: 'Check' }).click();
+await page.waitForTimeout(600);
+check((await page.getByTestId('problems').textContent()).includes('the list (case data field) is not chosen'), 'Check asks for the list');
+await panel().getByLabel('List (case data field)').fill('facilities');
+await panel().getByLabel('List (case data field)').press('Tab');
+await panel().getByLabel('Each item is called').fill('facility');
+await panel().getByLabel('Each item is called').press('Tab');
+await page.waitForTimeout(400);
+check((await page.locator('.platform-badge').allTextContents()).some((b) => b.startsWith('for each facility')), 'the badge names the item');
+await page.getByRole('button', { name: 'Check' }).click();
+await page.waitForTimeout(1200);
+check((await page.getByTestId('problems').textContent()).includes('nothing earlier in this process provides that list'), 'Check warns when nothing provides the list');
+await panel().getByLabel('Repeat for each item of a list').uncheck();
+await page.waitForTimeout(400);
+check(!(await page.locator('.platform-badge').allTextContents()).some((b) => b.startsWith('for each')), 'switching it off removes the repetition');
+
 // --- edit and deploy round trip: due in 2 -> 5 minutes, then back
 const setDue = async (minutes) => {
   const input = panel().getByLabel('Due in');

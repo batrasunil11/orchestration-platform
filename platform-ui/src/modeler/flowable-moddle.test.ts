@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { BpmnModdle } from 'bpmn-moddle';
 import flowableModdle from './flowable-moddle.json';
+import { multiInstance } from './properties/elementModel';
 
 const xml = readFileSync(
   resolve(__dirname, '../../../usecases/credit-approval-routing/bpmn/credit-approval.bpmn20.xml'),
@@ -65,5 +66,33 @@ describe('flowable moddle extension', () => {
     expect(outs[0].source).toBe('riskRating');
     const { xml: out } = await moddle.toXML(onboarding.rootElement, { format: true });
     expect(out).toContain('<flowable:out source="riskRating" target="riskRating" />');
+  });
+});
+
+describe('repeat for each item (multi-instance)', () => {
+  it('reads and writes the collection, the item name, the order and the stop condition the way the engine expects', async () => {
+    const moddle = new BpmnModdle({ flowable: flowableModdle });
+    const source = `<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:flowable="http://flowable.org/bpmn" targetNamespace="t">
+  <process id="p" isExecutable="true">
+    <userTask id="review" name="Review a facility" flowable:candidateGroups="CREDIT_ANALYST" flowable:formKey="facility-review">
+      <multiInstanceLoopCharacteristics isSequential="true" flowable:collection="facilities" flowable:elementVariable="facility">
+        <completionCondition>\${nrOfCompletedInstances >= 2}</completionCondition>
+      </multiInstanceLoopCharacteristics>
+    </userTask>
+  </process>
+</definitions>`;
+    const { rootElement, warnings } = await moddle.fromXML(source);
+    expect(warnings).toEqual([]);
+    const review = rootElement.rootElements[0].flowElements[0];
+    expect(multiInstance(review)).toEqual({ collection: 'facilities', elementVariable: 'facility', sequential: true, completionCondition: '${nrOfCompletedInstances >= 2}' });
+
+    // written from scratch
+    const lc = moddle.create('bpmn:MultiInstanceLoopCharacteristics', { isSequential: false, 'flowable:collection': 'sections', 'flowable:elementVariable': 'section' });
+    review.loopCharacteristics = lc;
+    const { xml: out } = await moddle.toXML(rootElement, { format: true });
+    expect(out).toContain('<multiInstanceLoopCharacteristics flowable:collection="sections" flowable:elementVariable="section"');
+    expect(out).not.toContain('completionCondition');
+    expect(multiInstance(review)).toEqual({ collection: 'sections', elementVariable: 'section', sequential: false, completionCondition: undefined });
   });
 });

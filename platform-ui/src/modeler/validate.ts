@@ -8,6 +8,7 @@ import {
   connectorName,
   decisionKey,
   isDefaultFlow,
+  multiInstance,
   serviceKind,
   timerDefinition
 } from './properties/elementModel';
@@ -104,6 +105,12 @@ function validateContainer(container: ModdleElement, processKey: string, ctx: Va
         default:
           add('error', node, `${label(node)}: choose what this step does (rules, connector, AI agent or set data).`);
       }
+    }
+
+    const mi = multiInstance(node);
+    if (mi) {
+      if (!mi.collection) add('error', node, `${label(node)}: repeated for each item, but the list (case data field) is not chosen.`);
+      if (!mi.elementVariable) add('error', node, `${label(node)}: repeated for each item, but the items have no name.`);
     }
 
     if (is(node, 'bpmn:CallActivity')) {
