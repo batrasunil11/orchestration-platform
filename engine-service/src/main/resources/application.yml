@@ -13,6 +13,10 @@ spring:
     init:
       # Create the platform's own tables (schema.sql) on every database, not only in-memory ones
       mode: always
+  servlet:
+    multipart:
+      max-file-size: 50MB
+      max-request-size: 60MB
 
 flowable:
   database-schema-update: true
@@ -28,6 +32,11 @@ management:
 
 # AI agents (Flowable external workers) the editor can offer. Each runs as its own process; see agents/.
 platform:
+  # Files attached through forms: kept on disk, metadata in platform_file. Empty allowedTypes accepts anything.
+  files:
+    directory: ./data/files
+    maxSizeMb: 25
+    allowedTypes: []
   agents:
     - topic: ai-document-review
       label: AI document review

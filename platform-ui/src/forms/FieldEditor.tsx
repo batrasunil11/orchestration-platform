@@ -388,6 +388,13 @@ export function FieldEditor({ field, variables, onChange, part, scope = {} }: Fi
           <TextField size="small" label="Decimals" type="number" value={field.decimals ?? 2} onChange={(e) => update({ decimals: Math.max(0, Math.min(6, Number(e.target.value) || 0)) })} sx={{ width: 110 }} />
         </Stack>
       )}
+      {field.type === 'fileUpload' && (
+        <>
+          <SwitchProp label="Several files" checked={Boolean(field.multiple)} onChange={(multiple) => update({ multiple: multiple || undefined })} />
+          <TextProp label="Accepted types" value={field.accept} onCommit={(v) => update({ accept: v.trim() || undefined })} placeholder=".pdf,.xlsx,.docx" helper="Comma-separated extensions or types; empty accepts anything. Example: .pdf,.xlsx or application/pdf,image/*" />
+          <TextField size="small" label="Largest file (MB)" type="number" value={field.maxSizeMb ?? 25} onChange={(e) => update({ maxSizeMb: Math.max(1, Math.min(50, Number(e.target.value) || 25)) })} sx={{ width: 160 }} helperText="The engine accepts up to 50 MB." />
+        </>
+      )}
       {field.type === 'percent' && <TextField size="small" label="Decimals" type="number" value={field.decimals ?? 2} onChange={(e) => update({ decimals: Math.max(0, Math.min(6, Number(e.target.value) || 0)) })} sx={{ width: 140 }} />}
       {field.type === 'calculated' && (
         <>
@@ -450,7 +457,7 @@ export function FieldEditor({ field, variables, onChange, part, scope = {} }: Fi
         </>
       )}
       {field.type === 'longText' && <TextField size="small" label="Rows" type="number" value={field.rows ?? 3} onChange={(e) => update({ rows: Math.max(1, Number(e.target.value) || 3) })} sx={{ width: 120 }} />}
-      {field.type === 'table' || field.type === 'dataGrid' || field.type === 'group' || field.type === 'calculated' || field.type === 'decision' ? null : field.type !== 'multiselect' && !((field.type === 'autocomplete' || field.type === 'tree') && field.multiple) ? (
+      {field.type === 'table' || field.type === 'dataGrid' || field.type === 'group' || field.type === 'calculated' || field.type === 'decision' || field.type === 'fileUpload' ? null : field.type !== 'multiselect' && !((field.type === 'autocomplete' || field.type === 'tree') && field.multiple) ? (
         <TextProp label="Default value" value={field.defaultValue} onCommit={(v) => update({ defaultValue: v || undefined })} helper={field.type === 'boolean' ? 'true or false' : field.type === 'select' ? 'One of the option values' : undefined} />
       ) : (
         <TextProp

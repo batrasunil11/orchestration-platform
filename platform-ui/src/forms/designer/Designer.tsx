@@ -26,6 +26,8 @@ interface DesignerProps {
   onChange: (spec: FormSpec) => void;
   /** Sample case variables the canvas and Test mode use */
   sampleContext: Record<string, unknown>;
+  /** Richer scope for the properties pane (sample values for the form's own fields too); defaults to sampleContext */
+  helperScope?: Record<string, unknown>;
   variables: VariableOption[];
   formSettings: ReactNode;
   /** Below the form settings when nothing is selected */
@@ -95,7 +97,7 @@ const uniqueName = (taken: Set<string>) => (name: string) => {
   return candidate;
 };
 
-export function Designer({ spec, definition, onChange, sampleContext, variables, formSettings, sidePanel, bottomPanel, bottomPanelLabel, bottomPanelOpen, onToggleBottomPanel }: DesignerProps) {
+export function Designer({ spec, definition, onChange, sampleContext, helperScope, variables, formSettings, sidePanel, bottomPanel, bottomPanelLabel, bottomPanelOpen, onToggleBottomPanel }: DesignerProps) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
   const [mode, setMode] = useState<'design' | 'test'>('design');
@@ -389,7 +391,7 @@ export function Designer({ spec, definition, onChange, sampleContext, variables,
             onChange={(next) => change(next)}
             onSelect={setSelectedId}
             variables={variables}
-            scope={scope}
+            scope={helperScope ?? scope}
             formSettings={
               <Stack spacing={2}>
                 {formSettings}

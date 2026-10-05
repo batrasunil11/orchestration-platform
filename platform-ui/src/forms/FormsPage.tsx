@@ -263,7 +263,8 @@ export function FormsPage({ initialKey }: FormsPageProps) {
     };
   }, [recordKey]);
 
-  // Sample case data for the canvas: what real cases carried, else a plausible value, else what the author typed
+  // Sample case data for the canvas: what real cases carried, else a plausible value, else what the author typed.
+  // The form's own fields are left empty, so Test mode starts like a real task would.
   const sample = useMemo(() => {
     if (!spec) return {};
     const own = new Set(allFields(spec.blocks).map((f) => f.name));
@@ -273,26 +274,35 @@ export function FormsPage({ initialKey }: FormsPageProps) {
     observed.forEach((o) => {
       if (!own.has(o.name) && o.sample !== undefined && o.sample !== null) generated[o.name] = o.sample;
     });
-    Object.entries(recordSamples).forEach(([k, v]) => (generated[k] = v));
-    // Numbers the person would type get a plausible value, so a total that adds two of them shows a result
-    allFields(spec.blocks)
-      .filter((f) => isDataField(f) && (f.type === 'number' || f.type === 'amount'))
-      .forEach((f) => {
-        const guess = sampleContext([f.name])[f.name];
-        if (typeof guess === 'number' && generated[f.name] === undefined) generated[f.name] = guess;
-      });
-    const typed = Object.fromEntries(Object.entries(sampleOverrides).filter(([, v]) => v !== undefined));
     Object.entries(sampleOverrides).forEach(([k, v]) => {
       if (v === undefined) delete generated[k];
       else generated[k] = v;
     });
-    // Calculated fields get their sample result too, so an expression that builds on one of them can be read
-    const calculated = applyCalculations(calculationsOf(definition), {}, generated);
-    Object.entries(calculated).forEach(([k, v]) => {
-      if (!(k in typed)) generated[k] = v;
-    });
     return generated;
-  }, [spec, definition, availableHere, catalog, observed, sampleOverrides, recordSamples]);
+  }, [spec, availableHere, catalog, observed, sampleOverrides]);
+
+  // What the properties pane evaluates expressions and rules against: the case data plus plausible values for
+  // the form's own fields (the first record of a data source, a number, the calculated results), so an author
+  // sees "With the sample values: 11,000,000" instead of "nothing" before anyone has filled the form
+  const helperScope = useMemo(() => {
+    if (!spec) return {};
+    const scope: Record<string, unknown> = { ...sample };
+    Object.entries(recordSamples).forEach(([k, v]) => (scope[k] = v));
+    allFields(spec.blocks)
+      .filter((f) => isDataField(f) && (f.type === 'number' || f.type === 'amount'))
+      .forEach((f) => {
+        const guess = sampleContext([f.name])[f.name];
+        if (typeof guess === 'number' && scope[f.name] === undefined) scope[f.name] = guess;
+      });
+    Object.entries(sampleOverrides).forEach(([k, v]) => {
+      if (v !== undefined) scope[k] = v;
+    });
+    const calculated = applyCalculations(calculationsOf(definition), {}, scope);
+    Object.entries(calculated).forEach(([k, v]) => {
+      if (sampleOverrides[k] === undefined) scope[k] = v;
+    });
+    return scope;
+  }, [spec, definition, sample, recordSamples, sampleOverrides]);
 
   const variables: VariableOption[] = useMemo(() => {
     if (!spec) return [];
@@ -455,6 +465,7 @@ export function FormsPage({ initialKey }: FormsPageProps) {
           definition={definition}
           onChange={change}
           sampleContext={sample}
+          helperScope={helperScope}
           variables={variables}
           formSettings={formSettings}
           bottomPanelLabel={`Variables${catalog ? ` (${catalog.variables.length})` : ''}`}

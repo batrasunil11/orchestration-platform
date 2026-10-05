@@ -15,6 +15,7 @@ import { RichTextWidget } from './richtext/index';
 import { DataGridField } from './DataGridField';
 import { TreeField } from './TreeField';
 import { DecisionButtonsWidget } from './DecisionButtonsWidget';
+import { FileUploadField } from './FileUploadField';
 
 export const PLATFORM_WIDGETS: RegistryWidgetsType = {
   richText: RichTextWidget,
@@ -37,5 +38,6 @@ export const PLATFORM_FIELDS: RegistryFieldsType = {
   autocomplete: AutocompleteField,
   choice: ChoiceField,
   dataGrid: DataGridField,
-  tree: TreeField
+  tree: TreeField,
+  fileUpload: FileUploadField
 };

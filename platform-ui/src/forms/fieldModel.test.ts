@@ -275,3 +275,36 @@ describe('form builder model: richer controls', () => {
     expect(toDefinition(back)).toEqual(def);
   });
 });
+
+describe('form builder model: file upload', () => {
+  it('round-trips a single and a multiple file upload, keeping the file record schema', () => {
+    const spec: FormSpec = {
+      key: 'docs',
+      title: 'Documents',
+      context: [],
+      blocks: [
+        {
+          kind: 'row',
+          id: 'r1',
+          cells: [
+            { id: 'a', name: 'financials', label: 'Financial statements', type: 'fileUpload', required: true, span: 6, multiple: true, accept: '.pdf,.xlsx', maxSizeMb: 10, minRows: 1 },
+            { id: 'b', name: 'mandate', label: 'Signed mandate', type: 'fileUpload', required: false, span: 6 }
+          ]
+        }
+      ]
+    };
+    const def = toDefinition(spec);
+    const props = (def.schema as { properties: Record<string, Record<string, unknown>> }).properties;
+    expect(props.financials.type).toBe('array');
+    expect(props.financials.minItems).toBe(1);
+    expect((props.financials.items as { properties: Record<string, unknown> }).properties).toHaveProperty('fileId');
+    expect(props.mandate.type).toBe('object');
+    expect(def.uiSchema.financials).toEqual({ 'ui:field': 'fileUpload', 'ui:options': { multiple: true, accept: '.pdf,.xlsx', maxSizeMb: 10 } });
+    const back = fromDefinition(def)!;
+    const fields = back.blocks.flatMap((b) => (b.kind === 'row' ? b.cells : []));
+    expect(fields.map((f) => [f.type, f.multiple, f.accept, f.maxSizeMb, f.minRows])).toEqual([
+      ['fileUpload', true, '.pdf,.xlsx', 10, 1],
+      ['fileUpload', undefined, undefined, undefined, undefined]
+    ]);
+  });
+});

@@ -23,3 +23,13 @@ CREATE TABLE IF NOT EXISTS platform_lookup (
     definition  TEXT         NOT NULL,   -- JSON, see LookupDefinition
     updated_at  TIMESTAMP    NOT NULL
 );
+
+-- Files attached through forms: bytes on disk (platform.files.directory), one row of metadata each.
+CREATE TABLE IF NOT EXISTS platform_file (
+    id           VARCHAR(64)  PRIMARY KEY,
+    name         VARCHAR(255) NOT NULL,
+    size         BIGINT       NOT NULL,
+    content_type VARCHAR(255) NOT NULL,
+    uploaded_by  VARCHAR(255),
+    uploaded_at  TIMESTAMP    NOT NULL
+);

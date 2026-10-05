@@ -3,6 +3,7 @@
 import { Fragment, type ReactNode } from 'react';
 import { Alert, AlertTitle, Box, Divider, Link, Table, TableBody, TableCell, TableRow, Typography } from '@mui/material';
 import type { DisplayFormat } from './layout';
+import { formatSize, isStoredFile } from '../api/files';
 
 /** "legalName" -> "Legal name" */
 export const labelOf = (name: string) => name.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase()).trim();
@@ -33,6 +34,29 @@ export function formatValue(value: unknown, format: DisplayFormat = 'text'): str
       if (typeof value === 'object') return JSON.stringify(value);
       return String(value);
   }
+}
+
+/** A stored file (or a list of them) shown as links; anything else goes through formatValue */
+export function ValueView({ value, format }: { value: unknown; format?: DisplayFormat }): ReactNode {
+  const files = Array.isArray(value) ? value.filter(isStoredFile) : isStoredFile(value) ? [value] : [];
+  if (files.length && files.length === (Array.isArray(value) ? value.length : 1)) {
+    return (
+      <>
+        {files.map((f, i) => (
+          <Fragment key={f.fileId}>
+            {i > 0 && <br />}
+            <Link href={f.url} target="_blank" rel="noreferrer">
+              {f.name}
+            </Link>{' '}
+            <Typography component="span" variant="caption" color="text.secondary">
+              ({formatSize(f.size)})
+            </Typography>
+          </Fragment>
+        ))}
+      </>
+    );
+  }
+  return formatValue(value, format);
 }
 
 /** Replaces {{name}} with the formatted case value */
@@ -139,14 +163,15 @@ export function Callout({ text, title, severity = 'info', scope }: { text: strin
 export function DisplayValue({ variable, label, format, scope }: { variable: string; label?: string; format?: DisplayFormat; scope: Record<string, unknown> }) {
   // "counterparty.country" reads into a stored record
   const value = variable.split('.').reduce<unknown>((v, k) => (v && typeof v === 'object' ? (v as Record<string, unknown>)[k] : undefined), scope);
-  const long = format === 'json' || (typeof value === 'object' && value !== null && !Array.isArray(value));
+  const isFile = isStoredFile(value) || (Array.isArray(value) && value.length > 0 && value.every(isStoredFile));
+  const long = !isFile && (format === 'json' || (typeof value === 'object' && value !== null && !Array.isArray(value)));
   return (
     <Box data-testid={`display-${variable}`}>
       <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
         {label || labelOf(variable.split('.').pop() ?? variable)}
       </Typography>
       <Typography variant="body1" component={long ? 'pre' : 'div'} sx={{ m: 0, fontFamily: long ? 'monospace' : undefined, fontSize: long ? 12.5 : undefined, whiteSpace: long ? 'pre-wrap' : undefined, wordBreak: 'break-word', minHeight: 24 }}>
-        {formatValue(value, format)}
+        <ValueView value={value} format={format} />
       </Typography>
     </Box>
   );
@@ -167,7 +192,9 @@ export function CaseDetails({ variables, title, scope }: { variables: string[]; 
           {rows.map((name) => (
             <TableRow key={name}>
               <TableCell sx={{ color: 'text.secondary', width: '40%', border: 0, py: 0.25 }}>{labelOf(name)}</TableCell>
-              <TableCell sx={{ border: 0, py: 0.25, wordBreak: 'break-word' }}>{formatValue(scope[name])}</TableCell>
+              <TableCell sx={{ border: 0, py: 0.25, wordBreak: 'break-word' }}>
+                <ValueView value={scope[name]} />
+              </TableCell>
             </TableRow>
           ))}
         </TableBody>

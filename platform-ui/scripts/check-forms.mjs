@@ -231,7 +231,8 @@ const controlsDef = {
       tags: { type: 'array', title: 'Tags', uniqueItems: true, items: { type: 'string' } },
       allocations: { type: 'array', title: 'Allocations', items: { type: 'object', properties: { book: { type: 'string', title: 'Book' }, amount: { type: 'number', title: 'Amount' }, confirmed: { type: 'boolean', title: 'Confirmed' } } } },
       total: { type: 'number', title: 'Total allocated' },
-      owners: { type: 'array', title: 'Beneficial owners', items: { type: 'object', properties: { name: { type: 'string', title: 'Name' }, share: { type: 'number', title: 'Share (%)' } } } }
+      owners: { type: 'array', title: 'Beneficial owners', items: { type: 'object', properties: { name: { type: 'string', title: 'Name' }, share: { type: 'number', title: 'Share (%)' } } } },
+      documents: { type: 'array', title: 'Supporting documents', items: { type: 'object', properties: { fileId: { type: 'string' }, name: { type: 'string' }, size: { type: 'number' }, contentType: { type: 'string' }, url: { type: 'string' } }, required: ['fileId', 'name'] } }
     }
   },
   uiSchema: {
@@ -246,6 +247,7 @@ const controlsDef = {
     allocations: { 'ui:field': 'grid', 'ui:options': { columns: { book: { lookup: 'books' }, amount: { type: 'amount' } }, totals: ['amount'] } },
     total: { 'ui:widget': 'calculated', 'ui:readonly': true, 'ui:options': { expression: 'sum(allocations.amount)', format: 'amount' } },
     owners: { 'ui:field': 'repeating', 'ui:options': { itemLabel: 'Beneficial owner' } },
+    documents: { 'ui:field': 'fileUpload', 'ui:options': { multiple: true, accept: '.pdf,.txt' } },
     'ui:layout': {
       version: 2,
       blocks: [
@@ -254,7 +256,8 @@ const controlsDef = {
         { row: [{ field: 'country', span: 6 }, { field: 'tags', span: 6 }] },
         { row: [{ field: 'allocations', span: 12 }] },
         { row: [{ field: 'total', span: 6 }] },
-        { row: [{ field: 'owners', span: 12 }] }
+        { row: [{ field: 'owners', span: 12 }] },
+        { row: [{ field: 'documents', span: 12 }] }
       ]
     }
   }
@@ -265,7 +268,7 @@ await jsonArea.press('Tab');
 await page.waitForTimeout(400);
 await page.getByRole('group').filter({ has: page.getByRole('button', { name: 'JSON' }) }).getByRole('button', { name: 'Design' }).click();
 await page.waitForTimeout(600);
-check((await cellNames()).length === 11, `the designer reads all eleven control types (${(await cellNames()).length})`);
+check((await cellNames()).length === 12, `the designer reads all twelve control types (${(await cellNames()).length})`);
 await cell('allocations').click();
 check((await editor().getByLabel('Columns, one per line').inputValue()).includes('book | Book | lookup:books') && (await editor().getByLabel('Columns, one per line').inputValue()).includes('amount | Amount | amount'), 'typed table columns shown as text in the properties');
 await canvasMode('Test');
@@ -299,11 +302,18 @@ await canvas().getByLabel('Confirmed row 1').check();
 await canvas().getByRole('button', { name: 'Add beneficial owner' }).click();
 await canvas().getByLabel('Name beneficial owner 1').fill('Jane Doe');
 await canvas().getByLabel('Share (%) beneficial owner 1').fill('51');
+// a real upload: the bytes go to the engine, the field keeps the file record
+if (lookupsReal) {
+  await canvas().getByTestId('upload-root_documents').locator('input[type=file]').setInputFiles({ name: 'accounts 2025.txt', mimeType: 'text/plain', buffer: Buffer.from('revenue 12.5m; ebitda 3.1m') });
+  await page.waitForTimeout(1200);
+  check((await canvas().getByTestId('upload-root_documents').textContent()).includes('accounts 2025.txt') && (await canvas().getByTestId('upload-root_documents').textContent()).includes('26 B'), 'uploaded file listed with its name and size');
+}
 await page.screenshot({ path: `${OUT}/forms-controls.png` });
 await canvas().getByRole('button', { name: 'Submit (test)' }).click();
 await page.waitForTimeout(500);
 const typedValues = ((await page.getByTestId('preview-values').textContent()) ?? '').replace(/\s+/g, ' ');
 check(typedValues.includes('"notional": 1250000.5') && typedValues.includes('"side": "SELL"') && typedValues.includes('"urgent": true') && typedValues.includes('"country": "DE"'), 'amount, buttons, switch and lookup submit typed values');
+if (lookupsReal) check(/"documents": \[ \{ "fileId": "[0-9a-f]{32}", "name": "accounts 2025.txt", "size": 26/.test(typedValues) && typedValues.includes('"url": "/api/files/'), `the file record (id, name, size, url) is what the form submits (${typedValues.slice(typedValues.indexOf('"documents"'), typedValues.indexOf('"documents"') + 120)})`);
 check(typedValues.includes('"tags": [ "urgent-review" ]') && typedValues.includes('"book": "FI-GOVT"') && typedValues.includes('"confirmed": true') && typedValues.includes('"total": 1250.5') && typedValues.includes('"name": "Jane Doe"'), `free-text tags, lookup column, tick column, calculation and repeating group submit (${typedValues.slice(0, 200)})`);
 await canvasMode('Design');
 if (!lookupsReal) await page.unrouteAll({ behavior: 'ignoreErrors' });

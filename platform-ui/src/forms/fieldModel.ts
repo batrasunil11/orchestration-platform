@@ -41,7 +41,8 @@ export type DataFieldType =
   | 'group'
   | 'tree'
   | 'decision'
-  | 'calculated';
+  | 'calculated'
+  | 'fileUpload';
 export type DisplayType = 'display' | 'caseDetails' | 'textBlock' | 'callout' | 'divider' | 'spacer';
 export type FieldType = DataFieldType | DisplayType;
 export type ContainerType = 'section' | 'tabs';
@@ -74,6 +75,7 @@ export const PALETTE: PaletteEntry[] = [
   { value: 'tree', label: 'Tree', description: 'Pick from a hierarchy: desks and books, legal entities, accounts', group: 'Choices' },
   { value: 'decision', label: 'Decision buttons', description: 'Approve / Reject / ... buttons that set the decision and submit the form', group: 'Choices' },
   { value: 'calculated', label: 'Calculated', description: 'A value worked out from other fields with FEEL, for example sum(allocations.amount)', group: 'Rich' },
+  { value: 'fileUpload', label: 'File upload', description: 'Attach one or several files (PDF, Excel, images); the case keeps a link to each', group: 'Rich' },
   { value: 'display', label: 'Read-only value', description: 'A case variable shown formatted, not editable', group: 'Display' },
   { value: 'caseDetails', label: 'Case details', description: 'Several case variables as a read-only table', group: 'Display' },
   { value: 'textBlock', label: 'Text block', description: 'Explanatory text (Markdown); {{variable}} shows a case value', group: 'Display' },
@@ -89,7 +91,7 @@ export const FIELD_TYPES = PALETTE.filter((p) => p.value !== 'section' && p.valu
 
 export const typeLabel = (type: PaletteType) => PALETTE.find((p) => p.value === type)?.label ?? type;
 
-const DATA_TYPES = new Set<FieldType>(['text', 'longText', 'number', 'amount', 'percent', 'date', 'dateTime', 'time', 'boolean', 'select', 'multiselect', 'autocomplete', 'richText', 'table', 'dataGrid', 'group', 'tree', 'decision', 'calculated']);
+const DATA_TYPES = new Set<FieldType>(['text', 'longText', 'number', 'amount', 'percent', 'date', 'dateTime', 'time', 'boolean', 'select', 'multiselect', 'autocomplete', 'richText', 'table', 'dataGrid', 'group', 'tree', 'decision', 'calculated', 'fileUpload']);
 export const isDataType = (type: FieldType): type is DataFieldType => DATA_TYPES.has(type);
 
 /** Controls that take the full width of a row by default */
@@ -163,6 +165,9 @@ export interface FieldSpec {
   freeSolo?: boolean;
   /** Trees: start with every branch open (default) */
   expandAll?: boolean;
+  /** File upload: accepted types as the file dialog takes them (".pdf,.xlsx" or "application/pdf,image/*"), size limit */
+  accept?: string;
+  maxSizeMb?: number;
   /** Calculated fields: the FEEL expression and what it yields */
   expression?: string;
   resultType?: 'number' | 'text' | 'yesNo';
@@ -387,6 +392,16 @@ function fieldSchema(f: FieldSpec): Schema {
     }
     case 'calculated':
       return { type: f.resultType === 'number' ? 'number' : f.resultType === 'yesNo' ? 'boolean' : 'string', ...base };
+    case 'fileUpload': {
+      const file: Schema = { type: 'object', properties: { fileId: { type: 'string' }, name: { type: 'string' }, size: { type: 'number' }, contentType: { type: 'string' }, url: { type: 'string' } }, required: ['fileId', 'name'] };
+      if (f.multiple) {
+        const s: Schema = { type: 'array', ...base, items: file };
+        if (f.minRows !== undefined) s.minItems = f.minRows;
+        if (f.maxRows !== undefined) s.maxItems = f.maxRows;
+        return s;
+      }
+      return { ...file, ...base };
+    }
     case 'table':
     case 'dataGrid':
     case 'group': {
@@ -479,6 +494,13 @@ function fieldUi(f: FieldSpec): Schema | null {
       if (f.multiple) options.multiple = true;
       if (f.freeSolo) options.freeSolo = true;
       if (f.storeRecord) options.storeRecord = true;
+      break;
+    case 'fileUpload':
+      ui['ui:field'] = 'fileUpload';
+      if (f.multiple) options.multiple = true;
+      if (f.accept) options.accept = f.accept;
+      if (f.maxSizeMb !== undefined) options.maxSizeMb = f.maxSizeMb;
+      if (f.help) options.hint = f.help;
       break;
     case 'calculated':
       ui['ui:widget'] = 'calculated';
@@ -646,10 +668,14 @@ function readField(name: string, s: Schema, ui: Schema | undefined, required: bo
   };
   const knownUi = new Set(['ui:widget', 'ui:field', 'ui:options', 'ui:help', 'ui:placeholder', 'ui:readonly', 'ui:disabled', 'ui:rules']);
   if (ui && Object.keys(ui).some((k) => !knownUi.has(k))) return null;
+  const num = (v: unknown) => (typeof v === 'number' ? v : undefined);
+  // The file record is an object schema of its own; it is recognised before the generic checks
+  if (field === 'fileUpload') {
+    const multiple = s.type === 'array';
+    return { ...common, type: 'fileUpload', multiple: multiple || undefined, accept: typeof options.accept === 'string' ? options.accept : undefined, maxSizeMb: num(options.maxSizeMb), minRows: multiple ? num(s.minItems) : undefined, maxRows: multiple ? num(s.maxItems) : undefined, defaultValue: undefined };
+  }
   const known = new Set(['type', 'title', 'default', 'enum', 'oneOf', 'format', 'minimum', 'maximum', 'minLength', 'maxLength', 'pattern', 'items', 'uniqueItems', 'description', 'minItems', 'maxItems']);
   if (Object.keys(s).some((k) => !known.has(k))) return null;
-  const num = (v: unknown) => (typeof v === 'number' ? v : undefined);
-
   if (widget === 'decisionButtons') {
     const colours = (options.colours ?? {}) as Record<string, string>;
     return { ...common, type: 'decision', options: (readOptions(s) ?? []).map((o) => (colours[o.value] ? { ...o, colour: colours[o.value] } : o)) };
@@ -865,7 +891,8 @@ export function sampleContext(names: string[]): Record<string, unknown> {
     if (/status/i.test(name)) return 'OPEN';
     if (/reference|^.*Id$/.test(name)) return 'REF-10042';
     if (/name$/i.test(name)) return 'Northwind Capital Partners LP';
-    if (/matches|headlines|documents|details|summary/i.test(name)) return [];
+    if (/document|attachment|file|upload/i.test(name)) return [{ fileId: 'sample', name: 'Annual report 2025.pdf', size: 2_340_000, contentType: 'application/pdf', url: '#' }];
+    if (/matches|headlines|details|summary/i.test(name)) return [];
     return `sample ${name}`;
   };
   return Object.fromEntries(names.map((name) => [name, sample(name)]));
