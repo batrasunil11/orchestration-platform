@@ -6,6 +6,10 @@ import type { FormDefinition } from '../usecases/catalog';
 import {
   GRID,
   clampSpan,
+  type ActionCell,
+  type ActionIcon,
+  type ActionKind,
+  type LinkCell,
   isFieldCell,
   isRow,
   isSectionBlock,
@@ -43,7 +47,7 @@ export type DataFieldType =
   | 'decision'
   | 'calculated'
   | 'fileUpload';
-export type DisplayType = 'display' | 'caseDetails' | 'textBlock' | 'callout' | 'divider' | 'spacer';
+export type DisplayType = 'display' | 'caseDetails' | 'textBlock' | 'callout' | 'divider' | 'spacer' | 'link' | 'actionButton';
 export type FieldType = DataFieldType | DisplayType;
 export type ContainerType = 'section' | 'tabs';
 export type PaletteType = FieldType | ContainerType;
@@ -82,6 +86,8 @@ export const PALETTE: PaletteEntry[] = [
   { value: 'callout', label: 'Note', description: 'A highlighted note: information, warning or error', group: 'Display' },
   { value: 'divider', label: 'Divider', description: 'A line across the row', group: 'Display' },
   { value: 'spacer', label: 'Spacer', description: 'Empty space in a row', group: 'Display' },
+  { value: 'link', label: 'Link', description: 'A link to another screen or system; the URL can carry case values', group: 'Display' },
+  { value: 'actionButton', label: 'Action button', description: 'Opens a link, calls a data source to fill fields, or downloads a file; never submits', group: 'Display' },
   { value: 'section', label: 'Section', description: 'A titled group of rows, optionally collapsible', group: 'Layout' },
   { value: 'tabs', label: 'Tabs', description: 'Several pages of rows under tabs', group: 'Layout' }
 ];
@@ -196,9 +202,17 @@ export interface FieldSpec {
   severity?: 'info' | 'success' | 'warning' | 'error';
   /** Case details: the variables listed */
   variables?: string[];
-  /** Read-only value: the variable shown */
+  /** Read-only value: the variable shown; action button (download): the file variable */
   variable?: string;
   format?: DisplayFormat;
+  /** Link and action button */
+  href?: string;
+  button?: boolean;
+  icon?: ActionIcon;
+  action?: ActionKind;
+  /** Action button calling a data source: field <- reply field; the lookup and params fields above are reused */
+  writes?: Record<string, string>;
+  query?: string;
 }
 
 export interface RowSpec {
@@ -546,7 +560,7 @@ function fieldUi(f: FieldSpec): Schema | null {
 
 function cellOf(f: FieldSpec): LayoutCell {
   const span = clampSpan(f.span);
-  const withRules = (cell: CalloutCell | DisplayCell): LayoutCell => {
+  const withRules = (cell: CalloutCell | DisplayCell | LinkCell | ActionCell): LayoutCell => {
     const rules = cleanRules(f.rules);
     if (rules) cell.rules = rules;
     return cell;
@@ -562,6 +576,21 @@ function cellOf(f: FieldSpec): LayoutCell {
       return { spacer: true, span };
     case 'caseDetails':
       return { caseDetails: f.variables ?? [], ...(f.label ? { title: f.label } : {}), span };
+    case 'link':
+      return withRules({ link: f.label || f.text || '', href: f.href ?? '', ...(f.button ? { button: true } : {}), ...(f.icon ? { icon: f.icon } : {}), span });
+    case 'actionButton': {
+      const a: ActionCell = { action: f.action ?? 'openLink', label: f.label || 'Action', span };
+      if (f.icon) a.icon = f.icon;
+      if (a.action === 'openLink' && f.href) a.href = f.href;
+      if (a.action === 'callSource') {
+        if (f.lookup) a.lookup = f.lookup;
+        if (f.params && Object.keys(f.params).length) a.params = f.params;
+        if (f.query) a.query = f.query;
+        if (f.writes && Object.keys(f.writes).length) a.writes = f.writes;
+      }
+      if (a.action === 'download' && f.variable) a.variable = f.variable;
+      return withRules(a);
+    }
     case 'display':
       return withRules({ display: f.variable ?? f.name, ...(f.label ? { label: f.label } : {}), ...(f.format ? { format: f.format } : {}), span });
     default:
@@ -780,6 +809,8 @@ function displayCell(cell: LayoutCell, span: number): FieldSpec | null {
   if ('spacer' in cell) return { ...base, name: base.id, label: '', type: 'spacer' };
   if ('caseDetails' in cell) return { ...base, name: base.id, label: cell.title ?? '', type: 'caseDetails', variables: cell.caseDetails };
   if ('display' in cell) return { ...base, name: base.id, label: cell.label ?? '', type: 'display', variable: cell.display, format: cell.format, rules: cell.rules };
+  if ('link' in cell) return { ...base, name: base.id, label: cell.link, type: 'link', href: cell.href, button: cell.button || undefined, icon: cell.icon, rules: cell.rules };
+  if ('action' in cell) return { ...base, name: base.id, label: cell.label, type: 'actionButton', action: cell.action, icon: cell.icon, href: cell.href, lookup: cell.lookup, params: cell.params, query: cell.query, writes: cell.writes, variable: cell.variable, rules: cell.rules };
   return null;
 }
 

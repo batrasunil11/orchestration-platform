@@ -47,6 +47,9 @@ function referenced(spec: FormSpec): string[] {
     if (c.variable) names.add(c.variable);
     Object.values(c.rules ?? {}).forEach((r) => referencedVariables(r).forEach((v) => names.add(v)));
     if (c.text) for (const m of c.text.matchAll(/\{\{\s*([A-Za-z_][\w]*)/g)) names.add(m[1]);
+    if (c.href) for (const m of c.href.matchAll(/\{\{\s*([A-Za-z_][\w]*)/g)) names.add(m[1]);
+    Object.values(c.params ?? {}).forEach((v) => names.add(v.split('.')[0]));
+    if (c.query) names.add(c.query.split('.')[0]);
   });
   const walk = (blocks: FormSpec['blocks']) =>
     blocks.forEach((b) => {

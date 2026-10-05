@@ -7,6 +7,7 @@ import { COLUMN_TYPES, DEFAULT_COLUMNS, FIELD_TYPES, fieldNameFrom, isDataField,
 import { GRID } from './layout';
 import type { VariableOption } from './designer/RuleEditor';
 import { SourceSettings } from './designer/SourceSettings';
+import { ActionSettings, LinkSettings } from './designer/ActionSettings';
 import { evaluateFeel } from './rules';
 
 interface FieldEditorProps {
@@ -18,6 +19,8 @@ interface FieldEditorProps {
   part: 'general' | 'validation';
   /** Sample values, to try a calculated field's expression */
   scope?: Record<string, unknown>;
+  /** Names of the form's data fields (action buttons write into them) */
+  fieldNames?: string[];
 }
 
 /** Options as text: VALUE | Label, plus a third part for decision buttons (colour) and trees (parent value) */
@@ -209,7 +212,7 @@ export function VariableProp({ label, value, variables, onChange, helper }: { la
   );
 }
 
-export function FieldEditor({ field, variables, onChange, part, scope = {} }: FieldEditorProps) {
+export function FieldEditor({ field, variables, onChange, part, scope = {}, fieldNames }: FieldEditorProps) {
   const update = (changes: Partial<FieldSpec>) => onChange({ ...field, ...changes });
   const hasOptions = field.type === 'decision' || (['select', 'multiselect', 'autocomplete', 'tree'].includes(field.type) && (field.source ?? 'options') === 'options');
 
@@ -247,6 +250,8 @@ export function FieldEditor({ field, variables, onChange, part, scope = {} }: Fi
             <VariablesProp label="Variables shown" value={field.variables ?? []} variables={variables} onChange={(names) => update({ variables: names })} helper="Pick from the list or type a name and press Enter." />
           </>
         )}
+        {field.type === 'link' && <LinkSettings field={field} onChange={update} />}
+        {field.type === 'actionButton' && <ActionSettings field={field} variables={variables} fieldNames={fieldNames ?? []} onChange={update} />}
         {field.type === 'display' && (
           <>
             <VariableProp label="Variable" value={field.variable ?? ''} variables={variables} onChange={(variable) => update({ variable })} helper="The case value shown." />

@@ -3,7 +3,7 @@
 // "analysts…" data sources. Lists first; deletes with --yes. Run: npm run clean:tests [-- --yes]
 const BASE = process.env.UI_URL ?? 'http://localhost:5173';
 const yes = process.argv.includes('--yes');
-const STAMPED = /^(limitBand|limitBreach|uploadedRisk|waiverRequest|controls|rich|imported)[0-9A-Za-z]{5}$/;
+const STAMPED = /^(limitBand|limitBreach|uploadedRisk|waiverRequest|controls|rich|imported|actions|pickerOlder|pickerNewer)[0-9A-Za-z]{5}$/;
 
 const models = await (await fetch(`${BASE}/api/models`)).json();
 const targets = [...new Map(models.filter((m) => STAMPED.test(m.key)).map((m) => [`${m.type}/${m.key}`, m])).values()];

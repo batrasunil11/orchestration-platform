@@ -38,6 +38,43 @@ export interface SpacerCell {
   span?: number;
 }
 
+/** A link to another screen or system; label and URL may contain {{variable}} */
+export interface LinkCell {
+  link: string;
+  href: string;
+  /** Shown as a button instead of underlined text */
+  button?: boolean;
+  icon?: ActionIcon;
+  rules?: Rules;
+  span?: number;
+}
+
+export type ActionIcon = 'openInNew' | 'refresh' | 'download' | 'search' | 'check' | 'close' | 'info' | 'link' | 'upload' | 'play';
+export type ActionKind = 'openLink' | 'callSource' | 'download';
+
+/**
+ * A button that does something without submitting the form: opens a link, calls a data source and writes
+ * fields of the reply into form fields, or downloads a file held in a variable.
+ */
+export interface ActionCell {
+  action: ActionKind;
+  label: string;
+  icon?: ActionIcon;
+  /** openLink: URL template with {{variable}} */
+  href?: string;
+  /** callSource: the data source and how its parameters are filled (parameter -> field or variable, dotted paths allowed) */
+  lookup?: string;
+  params?: Record<string, string>;
+  /** callSource: the text to search with (a field or variable) */
+  query?: string;
+  /** callSource: form field <- field of the reply's first entry (value, label, or any field of the record) */
+  writes?: Record<string, string>;
+  /** download: the variable holding the file (or list of files) */
+  variable?: string;
+  rules?: Rules;
+  span?: number;
+}
+
 /** Read-only table of case variables, like the "Case details" block above a form */
 export interface CaseDetailsCell {
   caseDetails: string[];
@@ -56,7 +93,7 @@ export interface DisplayCell {
   span?: number;
 }
 
-export type LayoutCell = FieldCell | TextCell | CalloutCell | DividerCell | SpacerCell | CaseDetailsCell | DisplayCell;
+export type LayoutCell = FieldCell | TextCell | CalloutCell | DividerCell | SpacerCell | CaseDetailsCell | DisplayCell | LinkCell | ActionCell;
 
 export interface RowBlock {
   row: LayoutCell[];

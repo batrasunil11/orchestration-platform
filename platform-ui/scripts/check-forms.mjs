@@ -465,6 +465,52 @@ if (lookupsReal) {
   check((await canvas().getByTestId('display-counterparty.country').textContent()).includes('CH'), 'the whole CRM record is kept: counterparty.country is shown');
   await canvasMode('Design');
   await page.waitForTimeout(300);
+
+  // --- 1e. a link that carries a case value, and an action button that calls a data source and fills fields
+  await page.getByRole('button', { name: 'New' }).click();
+  await dialog().getByLabel('Name', { exact: true }).fill(`Actions ${STAMP}`);
+  await page.getByRole('button', { name: 'Create' }).click();
+  await page.waitForTimeout(800);
+  await page.getByRole('group').filter({ has: page.getByRole('button', { name: 'JSON' }) }).getByRole('button', { name: 'JSON' }).click();
+  await page.waitForTimeout(300);
+  const actionsDef = {
+    key: `actions${STAMP}`,
+    title: `Actions ${STAMP}`,
+    context: [],
+    schema: { type: 'object', properties: { clientId: { type: 'string', title: 'Client id' }, exposure: { type: 'number', title: 'Current exposure' }, sector: { type: 'string', title: 'Sector' } } },
+    uiSchema: {
+      exposure: { 'ui:widget': 'amount' },
+      'ui:layout': {
+        version: 2,
+        blocks: [
+          { row: [{ field: 'clientId', span: 4 }, { link: 'Open {{clientId}} in the CRM', href: 'https://crm.example.com/clients/{{clientId}}', button: true, icon: 'openInNew', span: 4 }, { action: 'callSource', label: 'Fetch from CRM', icon: 'refresh', lookup: 'crmClients', query: 'clientId', writes: { exposure: 'currentExposure', sector: 'sector' }, span: 4 }] },
+          { row: [{ field: 'exposure', span: 6 }, { field: 'sector', span: 6 }] }
+        ]
+      }
+    }
+  };
+  const actionsArea = page.getByTestId('form-json').locator('textarea').first();
+  await actionsArea.fill(JSON.stringify(actionsDef, null, 2));
+  await actionsArea.press('Tab');
+  await page.waitForTimeout(400);
+  await page.getByRole('group').filter({ has: page.getByRole('button', { name: 'JSON' }) }).getByRole('button', { name: 'Design' }).click();
+  await page.waitForTimeout(600);
+  check((await canvas().locator('.design-cell').count()) === 5, 'the designer shows the link and the action button as cells');
+  await canvasMode('Test');
+  await page.waitForTimeout(600);
+  check((await canvas().getByTestId('link-button').isDisabled()), 'the link is disabled while the value it needs is empty');
+  await canvas().getByLabel('Client id').fill('CL-100003');
+  await canvas().getByLabel('Client id').press('Tab');
+  await page.waitForTimeout(400);
+  check((await canvas().getByTestId('link-button').getAttribute('href')) === 'https://crm.example.com/clients/CL-100003' && (await canvas().getByTestId('link-button').textContent()).includes('CL-100003'), 'the link carries the typed value in its URL and text');
+  await canvas().getByTestId('action-Fetch from CRM').click();
+  await page.waitForTimeout(1500);
+  check((await canvas().getByLabel('Current exposure').inputValue()) === '8,000,000.00' && (await canvas().getByLabel('Sector').inputValue()) === 'FINANCIALS', `the action button called the CRM source and filled two fields (${await canvas().getByLabel('Current exposure').inputValue()}, ${await canvas().getByLabel('Sector').inputValue()})`);
+  await canvas().getByRole('button', { name: 'Submit (test)' }).click();
+  await page.waitForTimeout(400);
+  const actionValues = ((await page.getByTestId('preview-values').textContent()) ?? '').replace(/\s+/g, ' ');
+  check(actionValues.includes('"exposure": 8000000') && !actionValues.includes('Fetch from CRM'), 'filled fields submit; the button itself is not data');
+  await canvasMode('Design');
 }
 
 // --- 2. a new form built by clicking and dragging controls onto the canvas

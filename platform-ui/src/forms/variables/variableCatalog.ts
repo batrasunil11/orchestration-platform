@@ -131,6 +131,15 @@ export function formReads(form: FormDefinition): string[] {
             Object.values(c.rules ?? {}).forEach((r) => referencedVariables(r).forEach((v) => names.add(v)));
           }
           if ('rules' in c && 'display' in c) Object.values(c.rules ?? {}).forEach((r) => referencedVariables(r).forEach((v) => names.add(v)));
+          if ('link' in c || 'action' in c) {
+            for (const m of `${c.href ?? ''} ${'link' in c ? c.link : ''}`.matchAll(/\{\{\s*([A-Za-z_][\w]*)/g)) names.add(m[1]);
+            if ('action' in c) {
+              Object.values(c.params ?? {}).forEach((v) => names.add(v.split('.')[0]));
+              if (c.query) names.add(c.query.split('.')[0]);
+              if (c.variable) names.add(c.variable.split('.')[0]);
+            }
+            Object.values(c.rules ?? {}).forEach((r) => referencedVariables(r).forEach((v) => names.add(v)));
+          }
         });
       } else if ('section' in b) {
         Object.values(b.rules ?? {}).forEach((r) => referencedVariables(r).forEach((v) => names.add(v)));

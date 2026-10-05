@@ -308,3 +308,42 @@ describe('form builder model: file upload', () => {
     ]);
   });
 });
+
+describe('form builder model: links and action buttons', () => {
+  it('round-trips a link cell and the three kinds of action button', () => {
+    const spec: FormSpec = {
+      key: 'actions',
+      title: 'Actions',
+      context: [],
+      blocks: [
+        {
+          kind: 'row',
+          id: 'r1',
+          cells: [
+            { id: 'a', name: 'd1', label: 'Open in CRM', type: 'link', required: false, span: 4, href: 'https://crm.example.com/{{counterparty.value}}', button: true, icon: 'openInNew', rules: { visible: 'counterparty != null' } },
+            { id: 'b', name: 'd2', label: 'Refresh exposure', type: 'actionButton', required: false, span: 4, action: 'callSource', lookup: 'crmClients', params: { clientId: 'counterparty.value' }, query: 'legalName', writes: { currentExposure: 'currentExposure', sector: 'sector' }, icon: 'refresh' },
+            { id: 'c', name: 'd3', label: 'Download mandate', type: 'actionButton', required: false, span: 2, action: 'download', variable: 'mandate' },
+            { id: 'd', name: 'd4', label: 'Policy', type: 'actionButton', required: false, span: 2, action: 'openLink', href: 'https://policy.example.com' }
+          ]
+        }
+      ]
+    };
+    const def = toDefinition(spec);
+    const row = (def.uiSchema['ui:layout'] as { blocks: { row: Record<string, unknown>[] }[] }).blocks[0].row;
+    expect(row[0]).toEqual({ link: 'Open in CRM', href: 'https://crm.example.com/{{counterparty.value}}', button: true, icon: 'openInNew', rules: { visible: 'counterparty != null' }, span: 4 });
+    expect(row[1]).toEqual({ action: 'callSource', label: 'Refresh exposure', icon: 'refresh', lookup: 'crmClients', params: { clientId: 'counterparty.value' }, query: 'legalName', writes: { currentExposure: 'currentExposure', sector: 'sector' }, span: 4 });
+    expect(row[2]).toEqual({ action: 'download', label: 'Download mandate', variable: 'mandate', span: 2 });
+    expect(row[3]).toEqual({ action: 'openLink', label: 'Policy', href: 'https://policy.example.com', span: 2 });
+    // display cells produce no schema properties
+    expect(Object.keys((def.schema as { properties: object }).properties)).toEqual([]);
+    const back = fromDefinition(def)!;
+    const cells = back.blocks.flatMap((b) => (b.kind === 'row' ? b.cells : []));
+    expect(cells.map((c) => [c.type, c.label, c.action, c.href, c.lookup, c.variable])).toEqual([
+      ['link', 'Open in CRM', undefined, 'https://crm.example.com/{{counterparty.value}}', undefined, undefined],
+      ['actionButton', 'Refresh exposure', 'callSource', undefined, 'crmClients', undefined],
+      ['actionButton', 'Download mandate', 'download', undefined, undefined, 'mandate'],
+      ['actionButton', 'Policy', 'openLink', 'https://policy.example.com', undefined, undefined]
+    ]);
+    expect(cells[1].writes).toEqual({ currentExposure: 'currentExposure', sector: 'sector' });
+  });
+});

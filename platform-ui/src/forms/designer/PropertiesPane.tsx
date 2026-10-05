@@ -8,7 +8,7 @@ import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlined';
 import { SwitchProp, TextProp } from '../../modeler/properties/fields';
 import { FieldEditor } from '../FieldEditor';
 import { distributeRow, findNode, removeNode, updateBlock, updateCell } from '../blocks';
-import { isDataField, nextId, typeLabel, type FieldSpec, type FormSpec, type RowSpec, type SectionSpec, type TabSpec, type TabsSpec } from '../fieldModel';
+import { allFields, isDataField, nextId, typeLabel, type FieldSpec, type FormSpec, type RowSpec, type SectionSpec, type TabSpec, type TabsSpec } from '../fieldModel';
 import { GRID } from '../layout';
 import type { Rules } from '../rules';
 import { RuleRow, type VariableOption } from './RuleEditor';
@@ -42,7 +42,7 @@ function FieldProperties({ field, spec, onChange, variables, scope }: { field: F
         <Tab value="rules" label="Rules" />
         {data && <Tab value="validation" label="Validation" />}
       </Tabs>
-      {tab === 'general' && <FieldEditor field={field} variables={variables} onChange={update} part="general" scope={scope} />}
+      {tab === 'general' && <FieldEditor field={field} variables={variables} onChange={update} part="general" scope={scope} fieldNames={allFields(spec.blocks).map((f) => f.name)} />}
       {tab === 'validation' && <FieldEditor field={field} variables={variables} onChange={update} part="validation" />}
       {tab === 'rules' && (
         <Stack spacing={2} data-testid="rules-editor">

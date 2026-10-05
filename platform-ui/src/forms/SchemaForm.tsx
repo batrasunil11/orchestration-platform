@@ -103,7 +103,8 @@ export function SchemaForm({ form, context = {}, submitLabel, busy, onSubmit, on
     designer,
     openTabs: openTabs ?? ownTabs,
     setOpenTab: (key, index) => (onOpenTab ? onOpenTab(key, index) : setOwnTabs((t) => ({ ...t, [key]: index }))),
-    decide: designer ? undefined : decide
+    decide: designer ? undefined : decide,
+    patch: designer ? undefined : (patch) => change({ ...values, ...patch })
   };
 
   return (

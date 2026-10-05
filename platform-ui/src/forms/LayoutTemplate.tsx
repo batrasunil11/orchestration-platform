@@ -8,6 +8,7 @@ import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import type { ObjectFieldTemplateProps } from '@rjsf/utils';
 import { pathKey, type PlatformFormContext } from './formContext';
 import { Callout, CaseDetails, DisplayValue, FormDivider, TextBlock } from './display';
+import { ActionButton, LinkBlock } from './actions';
 import { GRID, isFieldCell, isRow, isSectionBlock, layoutOf, placedFields, spanOf, type LayoutBlock, type LayoutCell, type RowBlock, type SectionBlock, type TabsBlock } from './layout';
 import { evaluateRules } from './rules';
 import './forms.css';
@@ -35,6 +36,8 @@ function CellContent({ cell, env }: { cell: LayoutCell; env: Env }) {
   if ('spacer' in cell) return <Box sx={{ minHeight: 8 }} />;
   if ('caseDetails' in cell) return <CaseDetails variables={cell.caseDetails} title={cell.title} scope={{ ...env.ctx.caseData, ...scope }} />;
   if ('display' in cell) return <DisplayValue variable={cell.display} label={cell.label} format={cell.format} scope={scope} />;
+  if ('link' in cell) return <LinkBlock cell={cell} scope={scope} designer={Boolean(env.ctx.designer)} />;
+  if ('action' in cell) return <ActionButton cell={cell} scope={scope} patch={env.ctx.patch} designer={Boolean(env.ctx.designer)} />;
   return null;
 }
 

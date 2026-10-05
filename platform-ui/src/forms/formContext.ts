@@ -38,6 +38,10 @@ export interface PlatformFormContext {
   setOpenTab: (pathKey: string, index: number) => void;
   /** Decision buttons: set a field and submit in one go (absent in the designer) */
   decide?: (name: string, value: unknown) => void;
+  /** Action buttons: write several fields at once without submitting (absent in the designer) */
+  patch?: (values: Record<string, unknown>) => void;
+  /** Who is filling the form in, for uploads and calls */
+  user?: string;
 }
 
 export const pathKey = (path: number[]) => path.join('.');

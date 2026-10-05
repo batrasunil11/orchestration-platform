@@ -45,7 +45,7 @@ export function newCell(type: PaletteType, spec: FormSpec): FieldSpec | BlockSpe
   if (type === 'tabs') return { kind: 'tabs', id: nextId('t'), tabs: [{ id: nextId('tab'), label: 'Tab 1', blocks: [] }, { id: nextId('tab'), label: 'Tab 2', blocks: [] }] };
   const n = allFields(spec.blocks).length + 1;
   const data = isDataType(type);
-  const label = data ? `${typeLabel(type)} ${n}` : type === 'callout' ? 'Note' : '';
+  const label = data ? `${typeLabel(type)} ${n}` : type === 'callout' ? 'Note' : type === 'link' ? 'Open in CRM' : type === 'actionButton' ? 'Refresh' : '';
   const cell: FieldSpec = { id: nextId('f'), name: data ? fieldNameFrom(label) : nextId('d'), label, type, required: false, span: defaultSpan(type) };
   if (type === 'select' || type === 'multiselect' || type === 'autocomplete') cell.options = [{ value: 'OPTION_A', label: 'Option A' }, { value: 'OPTION_B', label: 'Option B' }];
   if (type === 'autocomplete') cell.source = 'options';
@@ -83,6 +83,16 @@ export function newCell(type: PaletteType, spec: FormSpec): FieldSpec | BlockSpe
   if (type === 'textBlock') cell.text = 'Explain what this part of the form is for. **Bold**, *italic* and {{variable}} work here.';
   if (type === 'callout') cell.text = 'Something the person filling this in should know.';
   if (type === 'callout') cell.severity = 'info';
+  if (type === 'link') {
+    cell.href = 'https://example.com/{{caseReference}}';
+    cell.icon = 'openInNew';
+    cell.span = 4;
+  }
+  if (type === 'actionButton') {
+    cell.action = 'openLink';
+    cell.href = 'https://example.com/';
+    cell.span = 4;
+  }
   if (type === 'caseDetails') cell.variables = [...spec.context];
   if (type === 'display') cell.variable = spec.context[0] ?? '';
   return cell;
