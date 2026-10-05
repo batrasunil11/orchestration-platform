@@ -9,6 +9,8 @@ import { service, writer, type Canvas, type DiagramElement, type EventBus } from
 import { bo, documentation, elementLabel, SERVICE_KINDS, serviceKind, setDocumentation, setProps } from './elementModel';
 import { TextProp } from './fields';
 import { AdvancedSection, ElementSections } from './sections';
+import { NO_VARIABLES, type VariableContext } from './VariablePicker';
+import type { ProcessCatalog } from '../../forms/variables/variableCatalog';
 
 export interface EditorCatalog {
   connectors: ConnectorInfo[];
@@ -22,6 +24,8 @@ export interface EditorCatalog {
 interface PropertiesPanelProps {
   modeler: BpmnModeler | null;
   catalog: EditorCatalog;
+  /** The data catalogue of the process as edited (what each step writes and reads) */
+  dataCatalog?: ProcessCatalog | null;
   onOpenDecision?: (key: string) => void;
   onOpenForm?: (key: string) => void;
 }
@@ -48,7 +52,7 @@ function hintFor(element: DiagramElement): string {
   return '';
 }
 
-export function PropertiesPanel({ modeler, catalog, onOpenDecision, onOpenForm }: PropertiesPanelProps) {
+export function PropertiesPanel({ modeler, catalog, dataCatalog, onOpenDecision, onOpenForm }: PropertiesPanelProps) {
   const [element, setElement] = useState<DiagramElement | null>(null);
   const [, setTick] = useState(0);
 
@@ -94,6 +98,11 @@ export function PropertiesPanel({ modeler, catalog, onOpenDecision, onOpenForm }
   const b = bo(element);
   const isProcess = is(b, 'bpmn:Process');
   const definitions = modeler.getDefinitions();
+  // A path reads what its source step had; a boundary event what the step it sits on had
+  const scopeId = is(b, 'bpmn:SequenceFlow') ? b.sourceRef?.id : is(b, 'bpmn:BoundaryEvent') ? b.attachedToRef?.id : element.id;
+  const variables: VariableContext = dataCatalog
+    ? { catalog: dataCatalog, availableHere: scopeId && dataCatalog.availableAt[scopeId] ? new Set(dataCatalog.availableAt[scopeId]) : null }
+    : NO_VARIABLES;
 
   return (
     <Box sx={panelSx} data-testid="properties-panel">
@@ -107,9 +116,9 @@ export function PropertiesPanel({ modeler, catalog, onOpenDecision, onOpenForm }
           </Typography>
         </Box>
         {!isProcess && <TextProp label="Name" value={b.name} onCommit={(v) => setProps(w, element, { name: v || undefined })} />}
-        <ElementSections element={element} w={w} catalog={catalog} definitions={definitions} onOpenDecision={onOpenDecision} onOpenForm={onOpenForm} />
+        <ElementSections element={element} w={w} catalog={catalog} definitions={definitions} variables={variables} onOpenDecision={onOpenDecision} onOpenForm={onOpenForm} />
         <TextProp label="Notes for the team" value={documentation(b)} multiline onCommit={(v) => setDocumentation(w, element, v)} />
-        <AdvancedSection element={element} w={w} catalog={catalog} definitions={definitions} />
+        <AdvancedSection element={element} w={w} catalog={catalog} definitions={definitions} variables={variables} />
       </Stack>
     </Box>
   );

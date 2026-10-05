@@ -151,11 +151,34 @@ await page.screenshot({ path: `${OUT}/editor-palette-problem.png` });
 // --- KYC review: paths, gateway, agent, timer, priority
 await pickProcess('KYC Review');
 await el('aiReview').waitFor();
+await page.waitForTimeout(1500);
+
+// the Data panel: every case data field, who sets and reads it, what exists at the selected step
+await page.getByTestId('toggle-data-panel').click();
+await page.waitForTimeout(800);
+const dataRows = await page.locator('[data-testid^="data-row-"]').count();
+check(dataRows >= 25, `the Data panel lists the process's fields (${dataRows})`);
+check((await page.getByTestId('data-row-riskRating').textContent()).includes('KYC risk rating'), 'a field names the step that sets it');
+await el('analystReview').click();
+await page.waitForTimeout(500);
+await page.getByRole('checkbox', { name: /Only what exists/ }).check();
+await page.waitForTimeout(300);
+const hereRows = await page.locator('[data-testid^="data-row-"]').count();
+check(hereRows > 0 && hereRows < dataRows, `filtering to what exists at the selected step narrows the list (${hereRows} of ${dataRows})`);
+await page.getByTestId('toggle-data-panel').click();
+
 await el('f_to_auto_label').click();
 await page.waitForTimeout(500);
 text = await panelText();
 check(text.includes('Path'), 'sequence flow recognised via its label');
 check(text.includes('reviewLevel equals AUTO'), 'condition shown as reviewLevel equals AUTO');
+// the condition's field is a picker over the catalogue, warning when a field does not exist yet
+const fieldPicker = panel().getByRole('combobox', { name: 'Case data field' });
+check((await fieldPicker.inputValue()) === 'reviewLevel', 'the condition field shows the current variable');
+await fieldPicker.click();
+await page.waitForTimeout(300);
+check((await page.getByRole('option').allTextContents()).some((o) => o.startsWith('riskRating')), 'the picker offers the catalogue of fields');
+await page.keyboard.press('Escape');
 await page.screenshot({ path: `${OUT}/editor-path-condition.png` });
 
 await el('reviewLevelGw').click();

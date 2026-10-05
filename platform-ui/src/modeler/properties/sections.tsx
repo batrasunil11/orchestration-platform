@@ -47,12 +47,14 @@ import {
 } from './elementModel';
 import { ChoiceProp, DurationProp, Section, SelectProp, SwitchProp, TextProp, VariableChips } from './fields';
 import type { EditorCatalog } from './PropertiesPanel';
+import { NO_VARIABLES, VariablePicker, type VariableContext } from './VariablePicker';
 
 export interface SectionProps {
   element: DiagramElement;
   w: Writer;
   catalog: EditorCatalog;
   definitions: ModdleElement;
+  variables: VariableContext;
   onOpenDecision?: (key: string) => void;
   onOpenForm?: (key: string) => void;
 }
@@ -91,19 +93,19 @@ export function ElementSections(props: SectionProps) {
 /** Steps that can be repeated for each item of a list */
 export const canRepeat = (b: ModdleElement) => is(b, 'bpmn:UserTask') || is(b, 'bpmn:ServiceTask') || is(b, 'bpmn:CallActivity') || is(b, 'bpmn:SubProcess');
 
-function SubProcessSection({ element, w }: SectionProps) {
+function SubProcessSection({ element, w, variables }: SectionProps) {
   return (
     <Section>
       <Typography variant="body2" color="text.secondary">
         A group of steps with its own start and end. Draw the steps inside it; repeat the whole group for each item of a list below.
       </Typography>
-      <RepeatSection element={element} w={w} />
+      <RepeatSection element={element} w={w} variables={variables} />
     </Section>
   );
 }
 
 /** "Do this for each item": one copy of the step per item of a list, all at once or one after another */
-export function RepeatSection({ element, w }: { element: DiagramElement; w: Writer }) {
+export function RepeatSection({ element, w, variables = NO_VARIABLES }: { element: DiagramElement; w: Writer; variables?: VariableContext }) {
   const b = bo(element);
   const mi = multiInstance(b);
   const update = (patch: Partial<MultiInstance>) => setMultiInstance(w, element, { collection: '', elementVariable: 'item', sequential: false, ...mi, ...patch });
@@ -117,7 +119,7 @@ export function RepeatSection({ element, w }: { element: DiagramElement; w: Writ
       />
       {mi && (
         <Stack spacing={1.5} sx={{ pl: 1, borderLeft: 2, borderColor: 'divider', mt: 1 }}>
-          <TextProp label="List (case data field)" value={mi.collection} onCommit={(collection) => update({ collection })} mono placeholder="facilities" helper="A list in the case data: a table field of a form, or what a connector returned." error={!mi.collection} />
+          <VariablePicker label="List (case data field)" value={mi.collection} variables={variables} onCommit={(collection) => update({ collection })} placeholder="facilities" helper="A list in the case data: a table field of a form, or what a connector returned." error={!mi.collection} />
           <TextProp label="Each item is called" value={mi.elementVariable} onCommit={(elementVariable) => update({ elementVariable: elementVariable || 'item' })} mono helper={`Inside this step the current item is ${mi.elementVariable || 'item'} (use ${mi.elementVariable || 'item'}.name in forms and rules); the engine also sets ${MULTI_INSTANCE_VARIABLES.join(', ')}.`} />
           <SelectProp
             label="Run"
@@ -190,7 +192,7 @@ function StartSection({ element, w, catalog, onOpenForm }: SectionProps) {
   );
 }
 
-function UserTaskSection({ element, w, catalog, onOpenForm }: SectionProps) {
+function UserTaskSection({ element, w, catalog, variables, onOpenForm }: SectionProps) {
   const b = bo(element);
   return (
     <Section>
@@ -224,13 +226,16 @@ function UserTaskSection({ element, w, catalog, onOpenForm }: SectionProps) {
         onCommit={(v) => setProps(w, element, { 'flowable:priority': v || undefined })}
         helper={"0 to 100, or an expression such as ${riskRating == 'HIGH' ? 80 : 50}"}
       />
-      <TextProp
+      <VariablePicker
         label="Assign to one person (optional)"
         value={b.get('flowable:assignee')}
+        variables={variables}
+        expressions
+        writing
         onCommit={(v) => setProps(w, element, { 'flowable:assignee': v || undefined })}
-        helper="A user id or ${initiator}; usually left empty so the queue picks the task up."
+        helper="A user id, ${initiator} (who started the case), or ${variable} holding a user id; usually left empty so the queue picks the task up."
       />
-      <RepeatSection element={element} w={w} />
+      <RepeatSection element={element} w={w} variables={variables} />
     </Section>
   );
 }
@@ -337,7 +342,7 @@ function AgentFields({ element, w, catalog }: SectionProps) {
   );
 }
 
-function SetDataFields({ element, w }: SectionProps) {
+function SetDataFields({ element, w, variables }: SectionProps) {
   const expression: string | undefined = bo(element).get('flowable:expression');
   const parsed = parseSetVariable(expression);
   const [advanced, setAdvanced] = useState(Boolean(expression) && !parsed);
@@ -368,15 +373,31 @@ function SetDataFields({ element, w }: SectionProps) {
   }
   return (
     <>
-      <TextField size="small" label="Set case data field" value={name} onChange={(e) => setName(e.target.value)} onBlur={() => commit(name, value, reference)} />
-      <TextField
-        size="small"
-        label={reference ? 'From field' : 'To value'}
-        value={value}
-        onChange={(e) => setValue(e.target.value)}
-        onBlur={() => commit(name, value, reference)}
-        helperText={reference ? 'The name of the field to copy from.' : 'Text, a number, or yes/no (true/false).'}
+      <VariablePicker
+        label="Set case data field"
+        value={name}
+        variables={variables}
+        writing
+        onCommit={(n) => {
+          setName(n);
+          commit(n, value, reference);
+        }}
+        helper="An existing field to overwrite, or a new name."
       />
+      {reference ? (
+        <VariablePicker
+          label="From field"
+          value={value}
+          variables={variables}
+          onCommit={(v) => {
+            setValue(v);
+            commit(name, v, reference);
+          }}
+          helper="The field to copy from; counterparty.value reads into a record."
+        />
+      ) : (
+        <TextField size="small" label="To value" value={value} onChange={(e) => setValue(e.target.value)} onBlur={() => commit(name, value, reference)} helperText="Text, a number, or yes/no (true/false)." />
+      )}
       <SwitchProp
         label="Copy from another field"
         checked={reference}
@@ -393,7 +414,7 @@ function SetDataFields({ element, w }: SectionProps) {
 }
 
 function ServiceTaskSection(props: SectionProps) {
-  const { element, w } = props;
+  const { element, w, variables } = props;
   const kind = serviceKind(bo(element));
   const known = SERVICE_KINDS.find((k) => k.value === kind)!;
   return (
@@ -410,12 +431,12 @@ function ServiceTaskSection(props: SectionProps) {
       {kind === 'connector' && <ConnectorFields {...props} />}
       {kind === 'agent' && <AgentFields {...props} />}
       {kind === 'expression' && <SetDataFields {...props} />}
-      <RepeatSection element={element} w={w} />
+      <RepeatSection element={element} w={w} variables={variables} />
     </Section>
   );
 }
 
-function CallActivitySection({ element, w, catalog }: SectionProps) {
+function CallActivitySection({ element, w, catalog, variables }: SectionProps) {
   const b = bo(element);
   const [rows, setRows] = useState<Mapping[]>(outMappings(b));
   const [draft, setDraft] = useState<Mapping>({ source: '', target: '' });
@@ -471,12 +492,12 @@ function CallActivitySection({ element, w, catalog }: SectionProps) {
           </Stack>
         </Stack>
       </Box>
-      <RepeatSection element={element} w={w} />
+      <RepeatSection element={element} w={w} variables={variables} />
     </Section>
   );
 }
 
-function ConditionBuilder({ element, w }: SectionProps) {
+function ConditionBuilder({ element, w, variables }: SectionProps) {
   const body = conditionBody(bo(element));
   const parsed = parseCondition(body);
   const [advanced, setAdvanced] = useState(Boolean(body) && !parsed);
@@ -512,7 +533,17 @@ function ConditionBuilder({ element, w }: SectionProps) {
       <Typography variant="caption" color="text.secondary">
         Follow this path when…
       </Typography>
-      <TextField size="small" label="Case data field" value={draft.variable} onChange={(e) => setDraft({ ...draft, variable: e.target.value })} onBlur={() => commit(draft)} placeholder="riskRating" />
+      <VariablePicker
+        label="Case data field"
+        value={draft.variable}
+        variables={variables}
+        onCommit={(variable) => {
+          const next = { ...draft, variable };
+          setDraft(next);
+          commit(next);
+        }}
+        placeholder="riskRating"
+      />
       <TextField select size="small" label="Operator" value={draft.operator} onChange={(e) => commit({ ...draft, operator: e.target.value as Operator })}>
         {OPERATORS.map((o) => (
           <MenuItem key={o.value} value={o.value}>

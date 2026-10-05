@@ -18,7 +18,9 @@ import { loadForms } from '../forms/formsStore';
 import { PropertiesPanel, type EditorCatalog } from './properties/PropertiesPanel';
 import { platformPaletteModule } from './palette/platformPalette';
 import { installBadges } from './badges';
-import { rulesInputProblems } from '../forms/variables/useVariableCatalog';
+import { catalogForXml, useObserved } from '../forms/variables/useVariableCatalog';
+import type { ProcessCatalog } from '../forms/variables/variableCatalog';
+import { ProcessDataPanel } from './ProcessDataPanel';
 import { validateDefinitions, type Problem, type ValidationContext } from './validate';
 import { service, type Canvas, type ElementRegistry, type EventBus, type Selection } from './services';
 import { mergeModels, sortModels, statusLabel, type EditorModel } from './editorModels';
@@ -93,6 +95,10 @@ export function ProcessEditor({ onOpenDecision, onOpenForm, initialKey }: Proces
   const [reloadToken, setReloadToken] = useState(0);
   const [catalog, setCatalog] = useState<EditorCatalog>(LOCAL_CATALOG);
   const [problems, setProblems] = useState<Problem[] | null>(null);
+  const [dataCatalog, setDataCatalog] = useState<ProcessCatalog | null>(null);
+  const [dataOpen, setDataOpen] = useState(false);
+  const [selected, setSelected] = useState<{ id: string; name?: string } | null>(null);
+  const observed = useObserved(model.status === 'new' ? null : model.key);
   const [dirty, setDirty] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [newOpen, setNewOpen] = useState(false);
@@ -177,18 +183,32 @@ export function ProcessEditor({ onOpenDecision, onOpenForm, initialKey }: Proces
     [modeler, catalog]
   );
 
-  // The structural problems plus the data ones: a rules task whose table reads data nothing earlier provides
+  // The structural problems plus the data ones (a rules task whose table reads data nothing earlier provides);
+  // the data catalogue of the diagram as edited is refreshed at the same time, for the panel and the pickers
   const validateAll = useCallback(async (): Promise<Problem[]> => {
     const found = validate();
     if (!modeler) return found;
     try {
       const { xml } = await modeler.saveXML({ format: false });
-      const data = await rulesInputProblems(xml ?? '');
-      return [...found, ...data.map((p): Problem => ({ level: 'warning', elementId: p.elementId, element: `"${p.step}"`, message: p.message }))];
+      const data = await catalogForXml(xml ?? '');
+      setDataCatalog(data);
+      return [...found, ...(data?.problems ?? []).map((p): Problem => ({ level: 'warning', elementId: p.elementId, element: `"${p.step}"`, message: p.message }))];
     } catch {
       return found;
     }
   }, [modeler, validate]);
+
+  // Which element is selected, for the Data panel
+  useEffect(() => {
+    if (!modeler) return;
+    const eventBus = service<EventBus>(modeler, 'eventBus');
+    const onSelect = (e: { newSelection?: { id: string; businessObject?: { name?: string }; labelTarget?: unknown }[] }) => {
+      const first = e.newSelection?.[0];
+      setSelected(first && !first.labelTarget ? { id: first.id, name: first.businessObject?.name } : null);
+    };
+    eventBus.on('selection.changed', onSelect);
+    return () => eventBus.off('selection.changed', onSelect);
+  }, [modeler]);
 
   // Problems update shortly after every change, so analysts see them while they work
   useEffect(() => {
@@ -376,10 +396,31 @@ export function ProcessEditor({ onOpenDecision, onOpenForm, initialKey }: Proces
           <Button variant="outlined" onClick={async () => setProblems(await validateAll())}>
             Check
           </Button>
+          <Button variant={dataOpen ? 'contained' : 'outlined'} color="inherit" onClick={() => setDataOpen((o) => !o)} data-testid="toggle-data-panel" sx={{ whiteSpace: 'nowrap' }}>
+            Data{dataCatalog ? ` (${dataCatalog.variables.length})` : ''}
+          </Button>
         </>
       }
       footer={
-        problems && (
+        <>
+          {dataOpen && (
+            <Paper variant="outlined" sx={{ p: 1.5, maxHeight: 280, overflow: 'auto', mb: problems ? 1 : 0 }}>
+              <ProcessDataPanel
+                catalog={dataCatalog}
+                selectedId={selected?.id ?? null}
+                selectedName={selected?.name}
+                observed={observed}
+                onSelectStep={(id) => {
+                  if (!modeler) return;
+                  const element = service<ElementRegistry>(modeler, 'elementRegistry').get(id);
+                  if (!element) return;
+                  service<Selection>(modeler, 'selection').select(element);
+                  service<Canvas>(modeler, 'canvas').scrollToElement(element, 80);
+                }}
+              />
+            </Paper>
+          )}
+          {problems && (
           <Paper variant="outlined" sx={{ p: 1.5, maxHeight: 160, overflow: 'auto' }} data-testid="problems">
             {problems.length === 0 ? (
               <Typography variant="body2" color="success.main">
@@ -399,12 +440,13 @@ export function ProcessEditor({ onOpenDecision, onOpenForm, initialKey }: Proces
               </Stack>
             )}
           </Paper>
-        )
+          )}
+        </>
       }
     >
       <Box sx={{ display: 'flex', height: '100%' }}>
         <Box ref={container} sx={{ flex: 1, minWidth: 0 }} />
-        <PropertiesPanel modeler={modeler} catalog={catalog} onOpenDecision={onOpenDecision} onOpenForm={onOpenForm} />
+        <PropertiesPanel modeler={modeler} catalog={catalog} dataCatalog={dataCatalog} onOpenDecision={onOpenDecision} onOpenForm={onOpenForm} />
       </Box>
       <NewModelDialog open={newOpen} kind="process" existingKeys={models.map((m) => m.key)} onClose={() => setNewOpen(false)} onCreate={create} />
     </EditorFrame>

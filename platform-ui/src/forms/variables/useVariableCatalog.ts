@@ -47,21 +47,26 @@ async function load() {
   return { catalogs: await buildCatalog(inputs), forms: inputs.forms };
 }
 
-/**
- * Rules tasks of a process (its XML as edited) whose table reads data nothing earlier provides, for the Check list.
- * Reads the registry each time, so a table deployed a minute ago is known.
- */
 let recentInputs: { at: number; inputs: ReturnType<typeof loadInputs> } | null = null;
 
-export async function rulesInputProblems(xml: string): Promise<CatalogProblem[]> {
+/**
+ * The catalogue of a process as it is being edited (its XML, not the deployed version), with the other
+ * deployed processes, forms, tables, connectors and agents around it. The registry is read at most every
+ * 15 seconds, since this runs while the person edits; a table deployed a minute ago is still known.
+ */
+export async function catalogForXml(xml: string): Promise<ProcessCatalog | null> {
   const key = /<(?:\w+:)?process\b[^>]*\bid="([^"]+)"/.exec(xml)?.[1];
-  if (!key) return [];
-  // The registry is read at most every 15 seconds: this runs while the person edits
+  if (!key) return null;
   if (!recentInputs || Date.now() - recentInputs.at > 15000) recentInputs = { at: Date.now(), inputs: loadInputs() };
   const inputs = await recentInputs.inputs;
   const others = inputs.processes.filter((p) => p.key !== key);
   const catalogs = await buildCatalog({ ...inputs, processes: [...others, { key, name: key, xml }] });
-  return catalogs.get(key)?.problems ?? [];
+  return catalogs.get(key) ?? null;
+}
+
+/** Steps whose table or list needs data nothing earlier provides, for the Check list */
+export async function rulesInputProblems(xml: string): Promise<CatalogProblem[]> {
+  return (await catalogForXml(xml))?.problems ?? [];
 }
 
 /** The catalogue of every process; rebuilt when `refreshToken` changes (for example after publishing) */
