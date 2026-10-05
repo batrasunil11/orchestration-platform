@@ -9,8 +9,8 @@ import { SwitchProp, TextProp } from '../../modeler/properties/fields';
 import { FieldEditor } from '../FieldEditor';
 import { distributeRow, findNode, removeNode, updateBlock, updateCell } from '../blocks';
 import { allFields, isDataField, nextId, typeLabel, type FieldSpec, type FormSpec, type RowSpec, type SectionSpec, type TabSpec, type TabsSpec } from '../fieldModel';
-import { GRID } from '../layout';
-import type { Rules } from '../rules';
+import { GRID } from '@orchestration/forms';
+import type { Rules } from '@orchestration/forms';
 import { RuleRow, type VariableOption } from './RuleEditor';
 
 interface PropertiesPaneProps {

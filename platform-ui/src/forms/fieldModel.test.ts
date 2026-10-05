@@ -3,7 +3,7 @@ import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { FormDefinition } from '../usecases/catalog';
 import { allFields, fieldNameFrom, fromDefinition, nextId, toDefinition, type FieldSpec, type FormSpec } from './fieldModel';
-import { columnsOf, layoutOf } from './layout';
+import { columnsOf, layoutOf } from '@orchestration/forms';
 
 const usecases = resolve(__dirname, '../../../usecases');
 const bundled: FormDefinition[] = readdirSync(usecases, { withFileTypes: true })
@@ -345,5 +345,52 @@ describe('form builder model: links and action buttons', () => {
       ['actionButton', 'Policy', 'openLink', 'https://policy.example.com', undefined, undefined]
     ]);
     expect(cells[1].writes).toEqual({ currentExposure: 'currentExposure', sector: 'sector' });
+  });
+
+  it('round-trips a "tell the application" button with its event name', () => {
+    const spec: FormSpec = {
+      key: 'events',
+      title: 'Events',
+      context: [],
+      blocks: [{ kind: 'row', id: 'r1', cells: [{ id: 'a', name: 'd1', label: 'Open the client file', type: 'actionButton', required: false, span: 6, action: 'appEvent', eventName: 'openClient', icon: 'play' }] }]
+    };
+    const def = toDefinition(spec);
+    const row = (def.uiSchema['ui:layout'] as { blocks: { row: Record<string, unknown>[] }[] }).blocks[0].row;
+    expect(row[0]).toEqual({ action: 'appEvent', label: 'Open the client file', name: 'openClient', icon: 'play', span: 6 });
+    const back = fromDefinition(def)!;
+    const cell = back.blocks.flatMap((b) => (b.kind === 'row' ? b.cells : []))[0];
+    expect([cell.type, cell.action, cell.eventName]).toEqual(['actionButton', 'appEvent', 'openClient']);
+  });
+});
+
+describe('form builder model: app components', () => {
+  it('round-trips an app component that holds a value and one that only shows things', () => {
+    const spec: FormSpec = {
+      key: 'app',
+      title: 'App',
+      context: [],
+      blocks: [
+        {
+          kind: 'row',
+          id: 'r1',
+          cells: [
+            { id: 'a', name: 'stressFactor', label: 'Exposure', type: 'appComponent', required: false, span: 8, component: 'ExposureChart', componentProps: { current: 'currentExposure', requested: 'requestedAmount' }, holdsValue: true, height: 240 },
+            { id: 'b', name: 'clientCard', label: 'Client', type: 'appComponent', required: false, span: 4, component: 'ClientSummaryCard' }
+          ]
+        }
+      ]
+    };
+    const def = toDefinition(spec);
+    const props = (def.schema as { properties: Record<string, Record<string, unknown>> }).properties;
+    // any value: the component decides what it stores
+    expect(props.stressFactor).toEqual({ title: 'Exposure' });
+    expect(def.uiSchema.stressFactor).toEqual({ 'ui:field': 'appComponent', 'ui:options': { component: 'ExposureChart', props: { current: 'currentExposure', requested: 'requestedAmount' }, holdsValue: true, height: 240 } });
+    expect(def.uiSchema.clientCard).toEqual({ 'ui:field': 'appComponent', 'ui:options': { component: 'ClientSummaryCard' } });
+    const back = fromDefinition(def)!;
+    const fields = back.blocks.flatMap((b) => (b.kind === 'row' ? b.cells : []));
+    expect(fields.map((f) => [f.type, f.component, f.holdsValue, f.height, f.componentProps])).toEqual([
+      ['appComponent', 'ExposureChart', true, 240, { current: 'currentExposure', requested: 'requestedAmount' }],
+      ['appComponent', 'ClientSummaryCard', undefined, undefined, undefined]
+    ]);
   });
 });

@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, Button, Paper, Stack, Tab, Tabs, Typography } from '@mui/material';
-import { startProcess } from '../api/engine';
-import { listStartForms, type StartForm } from '../api/models';
 import { START_FORMS, type FormDefinition } from '../usecases/catalog';
-import { TaskForm } from '../forms';
-import { columnsOf } from '../forms/layout';
+import { columnsOf } from '@orchestration/forms';
 import { useForms } from '../forms/formsStore';
+import { type StartForm } from '@orchestration/client';
+import { client } from '../client';
+import { FormView } from '@orchestration/forms';
 
 // A morning's worth of trades with a deliberate mix of outcomes for the demo matching system
 const FEED_SAMPLE = [
@@ -51,7 +51,7 @@ export function StartCase() {
   const { byKey } = useForms();
 
   useEffect(() => {
-    listStartForms()
+    client.models.startForms()
       .then(setStarts)
       .catch(() => setStarts([]));
   }, []);
@@ -74,7 +74,7 @@ export function StartCase() {
     if (!option) return;
     setBusy(true);
     try {
-      const instance = await startProcess(option.processKey, values);
+      const instance = await client.cases.start(option.processKey, values);
       setMessage({ ok: true, text: `Started ${option.title.toLowerCase()} (case ${instance.id.slice(0, 8)}). Check the inbox or the dashboard.` });
     } catch (e) {
       setMessage({ ok: false, text: e instanceof Error ? e.message : String(e) });
@@ -89,7 +89,7 @@ export function StartCase() {
     let started = 0;
     try {
       for (const [i, trade] of FEED_SAMPLE.entries()) {
-        await startProcess('settlementException', { tradeId: `T-${stamp}-${String(i + 1).padStart(3, '0')}`, ...trade });
+        await client.cases.start('settlementException', { tradeId: `T-${stamp}-${String(i + 1).padStart(3, '0')}`, ...trade });
         started++;
       }
       setMessage({ ok: true, text: `${started} trades received. Matched ones settled straight through; see the Dashboard and the ops inboxes for the breaks.` });
@@ -134,7 +134,7 @@ export function StartCase() {
         </Paper>
       )}
       <Paper variant="outlined" sx={{ p: 2 }}>
-        <TaskForm key={option.processKey} form={option.form} submitLabel="Submit" busy={busy} onSubmit={submit} />
+        <FormView key={option.processKey} form={option.form} submitLabel="Submit" busy={busy} onSubmit={submit} />
       </Paper>
     </Stack>
   );

@@ -4,11 +4,11 @@ import { useEffect, useState } from 'react';
 import { Autocomplete, Chip, Stack, TextField, Typography } from '@mui/material';
 import { SelectProp, SwitchProp, TextProp } from '../modeler/properties/fields';
 import { COLUMN_TYPES, DEFAULT_COLUMNS, FIELD_TYPES, fieldNameFrom, isDataField, isDataType, isValidFieldName, type ColumnSpec, type ColumnType, type FieldSpec, type FieldType } from './fieldModel';
-import { GRID } from './layout';
+import { GRID, usePlatform } from '@orchestration/forms';
 import type { VariableOption } from './designer/RuleEditor';
 import { SourceSettings } from './designer/SourceSettings';
 import { ActionSettings, LinkSettings } from './designer/ActionSettings';
-import { evaluateFeel } from './rules';
+import { evaluateFeel } from '@orchestration/forms';
 
 interface FieldEditorProps {
   field: FieldSpec;
@@ -400,6 +400,7 @@ export function FieldEditor({ field, variables, onChange, part, scope = {}, fiel
           <TextField size="small" label="Largest file (MB)" type="number" value={field.maxSizeMb ?? 25} onChange={(e) => update({ maxSizeMb: Math.max(1, Math.min(50, Number(e.target.value) || 25)) })} sx={{ width: 160 }} helperText="The engine accepts up to 50 MB." />
         </>
       )}
+      {field.type === 'appComponent' && <AppComponentSettings field={field} update={update} />}
       {field.type === 'percent' && <TextField size="small" label="Decimals" type="number" value={field.decimals ?? 2} onChange={(e) => update({ decimals: Math.max(0, Math.min(6, Number(e.target.value) || 0)) })} sx={{ width: 140 }} />}
       {field.type === 'calculated' && (
         <>
@@ -462,7 +463,7 @@ export function FieldEditor({ field, variables, onChange, part, scope = {}, fiel
         </>
       )}
       {field.type === 'longText' && <TextField size="small" label="Rows" type="number" value={field.rows ?? 3} onChange={(e) => update({ rows: Math.max(1, Number(e.target.value) || 3) })} sx={{ width: 120 }} />}
-      {field.type === 'table' || field.type === 'dataGrid' || field.type === 'group' || field.type === 'calculated' || field.type === 'decision' || field.type === 'fileUpload' ? null : field.type !== 'multiselect' && !((field.type === 'autocomplete' || field.type === 'tree') && field.multiple) ? (
+      {field.type === 'table' || field.type === 'dataGrid' || field.type === 'group' || field.type === 'calculated' || field.type === 'decision' || field.type === 'fileUpload' || field.type === 'appComponent' ? null : field.type !== 'multiselect' && !((field.type === 'autocomplete' || field.type === 'tree') && field.multiple) ? (
         <TextProp label="Default value" value={field.defaultValue} onCommit={(v) => update({ defaultValue: v || undefined })} helper={field.type === 'boolean' ? 'true or false' : field.type === 'select' ? 'One of the option values' : undefined} />
       ) : (
         <TextProp
@@ -484,5 +485,47 @@ export function FieldEditor({ field, variables, onChange, part, scope = {}, fiel
         <TextProp label="Placeholder" value={field.placeholder} onCommit={(placeholder) => update({ placeholder: placeholder || undefined })} />
       )}
     </Stack>
+  );
+}
+
+/** Which component of the application, with its settings; the names come from what the application registered */
+function AppComponentSettings({ field, update }: { field: FieldSpec; update: (patch: Partial<FieldSpec>) => void }) {
+  const { components } = usePlatform();
+  const names = Object.keys(components).sort();
+  const lines = Object.entries(field.componentProps ?? {})
+    .map(([k, v]) => `${k} = ${v}`)
+    .join('\n');
+  return (
+    <>
+      <Autocomplete
+        freeSolo
+        size="small"
+        options={names}
+        value={field.component ?? ''}
+        onChange={(_, v) => update({ component: (v ?? '').trim() || undefined })}
+        onInputChange={(_, v, reason) => reason === 'input' && update({ component: v.trim() || undefined })}
+        renderInput={(params) => <TextField {...params} label="Component" helperText={names.length ? `Registered here: ${names.join(', ')}. Another name is fine when the application that embeds the form provides it.` : 'The name the application registers the component under.'} />}
+      />
+      <TextField
+        size="small"
+        fullWidth
+        multiline
+        minRows={2}
+        label="Settings for the component"
+        defaultValue={lines}
+        key={field.id}
+        onBlur={(e) => {
+          const props: Record<string, string> = {};
+          e.target.value.split(/\r?\n/).forEach((line) => {
+            const at = line.indexOf('=');
+            if (at > 0) props[line.slice(0, at).trim()] = line.slice(at + 1).trim();
+          });
+          update({ componentProps: Object.keys(props).length ? props : undefined });
+        }}
+        helperText="One per line, name = value. The application reads them as text."
+      />
+      <SwitchProp label="Holds a value" checked={Boolean(field.holdsValue)} onChange={(holdsValue) => update({ holdsValue: holdsValue || undefined })} helper="On: what the component sets is saved in this field, like any other control. Off: it only shows things." />
+      <TextField size="small" label="Height (px)" type="number" value={field.height ?? ''} onChange={(e) => update({ height: e.target.value === '' ? undefined : Math.max(40, Number(e.target.value) || 0) })} sx={{ width: 140 }} />
+    </>
   );
 }

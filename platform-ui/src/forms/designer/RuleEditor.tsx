@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { Autocomplete, Box, Button, IconButton, MenuItem, Stack, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlined';
 import { SelectProp } from '../../modeler/properties/fields';
-import { evaluateFeel, FEEL_OPERATORS, formatSimpleRule, parseSimpleRule, type Clause, type FeelOperator, type Rules, type RuleName, type SimpleRule } from '../rules';
+import { evaluateFeel, FEEL_OPERATORS, formatSimpleRule, parseSimpleRule, type Clause, type FeelOperator, type Rules, type RuleName, type SimpleRule } from '@orchestration/forms';
 
 export interface VariableOption {
   name: string;

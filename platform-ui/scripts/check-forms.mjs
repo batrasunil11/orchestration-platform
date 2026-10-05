@@ -484,20 +484,37 @@ if (lookupsReal) {
         version: 2,
         blocks: [
           { row: [{ field: 'clientId', span: 4 }, { link: 'Open {{clientId}} in the CRM', href: 'https://crm.example.com/clients/{{clientId}}', button: true, icon: 'openInNew', span: 4 }, { action: 'callSource', label: 'Fetch from CRM', icon: 'refresh', lookup: 'crmClients', query: 'clientId', writes: { exposure: 'currentExposure', sector: 'sector' }, span: 4 }] },
-          { row: [{ field: 'exposure', span: 6 }, { field: 'sector', span: 6 }] }
+          { row: [{ field: 'exposure', span: 6 }, { field: 'sector', span: 6 }] },
+          // app components: one the platform registers, one only an application would; and a button that tells the application
+          { row: [{ field: 'stress', span: 6 }, { field: 'viewer', span: 3 }, { action: 'appEvent', label: 'Open the client file', name: 'openClient', icon: 'play', span: 3 }] }
         ]
       }
     }
   };
+  actionsDef.schema.properties.stress = { title: 'Exposure after stress' };
+  actionsDef.schema.properties.viewer = { title: 'Document viewer' };
+  actionsDef.uiSchema.stress = { 'ui:field': 'appComponent', 'ui:options': { component: 'ExposureChart', holdsValue: true, props: { current: 'exposure', requested: 'exposure' } } };
+  actionsDef.uiSchema.viewer = { 'ui:field': 'appComponent', 'ui:options': { component: 'PdfViewer' } };
   const actionsArea = page.getByTestId('form-json').locator('textarea').first();
   await actionsArea.fill(JSON.stringify(actionsDef, null, 2));
   await actionsArea.press('Tab');
   await page.waitForTimeout(400);
   await page.getByRole('group').filter({ has: page.getByRole('button', { name: 'JSON' }) }).getByRole('button', { name: 'Design' }).click();
   await page.waitForTimeout(600);
-  check((await canvas().locator('.design-cell').count()) === 5, 'the designer shows the link and the action button as cells');
+  check((await canvas().locator('.design-cell').count()) === 8, 'the designer shows the link, the action buttons and the app components as cells');
+  check((await canvas().getByTestId('app-component-PdfViewer').textContent()).includes('provided by the application'), 'an app component the platform does not have shows a placeholder naming it');
+  check((await canvas().getByTestId('exposure-chart').count()) === 1, 'an app component the platform registers (ExposureChart) renders in the designer');
+  await cell('viewer').click();
+  await page.waitForTimeout(400);
+  check((await editor().getByRole('combobox', { name: 'Component' }).inputValue()) === 'PdfViewer' && (await editor().getByText(/Registered here: ClientSummaryCard, ExposureChart/).count()) === 1, 'the settings name the component and list the ones registered here');
   await canvasMode('Test');
   await page.waitForTimeout(600);
+  await canvas().getByTestId('action-Open the client file').click();
+  await page.waitForTimeout(500);
+  check(((await page.getByTestId('form-event').textContent()) ?? '').includes('"openClient"'), 'a "tell the application" button raises an event the application receives (shown by the platform)');
+  await canvas().getByRole('slider', { name: 'Stress factor' }).focus();
+  await page.keyboard.press('ArrowRight');
+  await page.waitForTimeout(300);
   check((await canvas().getByTestId('link-button').isDisabled()), 'the link is disabled while the value it needs is empty');
   await canvas().getByLabel('Client id').fill('CL-100003');
   await canvas().getByLabel('Client id').press('Tab');
@@ -510,6 +527,7 @@ if (lookupsReal) {
   await page.waitForTimeout(400);
   const actionValues = ((await page.getByTestId('preview-values').textContent()) ?? '').replace(/\s+/g, ' ');
   check(actionValues.includes('"exposure": 8000000') && !actionValues.includes('Fetch from CRM'), 'filled fields submit; the button itself is not data');
+  check(actionValues.includes('"stress": 1.05') && !actionValues.includes('"viewer"'), `an app component that holds a value submits it; one that only shows things does not (${actionValues.includes('"stress": 1.05')})`);
   await canvasMode('Design');
 }
 

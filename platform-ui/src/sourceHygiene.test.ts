@@ -8,7 +8,8 @@ const walk = (dir: string): string[] => readdirSync(dir).flatMap((f) => (statSyn
 
 describe('source hygiene', () => {
   it('no control characters in source files', () => {
-    const offenders = [...walk(join(__dirname)), ...walk(join(__dirname, '..', 'scripts'))]
+    const packages = join(__dirname, '..', '..', 'packages');
+    const offenders = [...walk(join(__dirname)), ...walk(join(__dirname, '..', 'scripts')), ...readdirSync(packages).flatMap((p) => walk(join(packages, p, 'src')))]
       .filter((f) => /\.(ts|tsx|mjs|css|json)$/.test(f))
       .filter((f) => /[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(readFileSync(f, 'utf8')));
     expect(offenders).toEqual([]);

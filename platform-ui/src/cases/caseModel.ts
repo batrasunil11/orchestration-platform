@@ -1,6 +1,6 @@
+import { type EngineTask, type HistoricActivity, type HistoricCase } from '@orchestration/client';
 // Turns the engine's runtime and history answers into rows for the case monitor. Pure functions,
 // so the status logic is unit-tested without a browser or an engine.
-import type { EngineTask, HistoricActivity, HistoricCase } from '../api/engine';
 
 export type CaseStatus = 'person' | 'system' | 'running' | 'suspended' | 'completed' | 'cancelled';
 

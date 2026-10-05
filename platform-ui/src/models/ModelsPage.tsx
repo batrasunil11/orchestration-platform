@@ -16,10 +16,10 @@ import {
 } from '@mui/material';
 import DownloadIcon from '@mui/icons-material/Download';
 import EditIcon from '@mui/icons-material/Edit';
-import { deployDecision, deployProcess, listModels, saveDraft, sourceUrl, type ModelVersion } from '../api/models';
-import { publishForm } from '../api/forms';
 import { loadForms } from '../forms/formsStore';
 import { DEPLOY_ORDER, USE_CASES } from '../usecases/catalog';
+import { type ModelVersion } from '@orchestration/client';
+import { client } from '../client';
 
 interface ModelsPageProps {
   /** Opens a model in its editor (Process or Rules tab) */
@@ -36,7 +36,7 @@ export function ModelsPage({ onOpen }: ModelsPageProps) {
 
   const refresh = useCallback(async () => {
     try {
-      setModels(await listModels());
+      setModels(await client.models.list());
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -54,10 +54,10 @@ export function ModelsPage({ onOpen }: ModelsPageProps) {
       try {
         const version =
           model.type === 'FORM'
-            ? (await publishForm(JSON.parse(model.xml))).version
+            ? (await client.forms.publish(JSON.parse(model.xml))).version
             : model.type === 'DMN'
-              ? (await deployDecision(model.fileName, model.xml)).model.version
-              : (await deployProcess(model.fileName, model.xml)).version;
+              ? (await client.models.deployDecision(model.fileName, model.xml)).model.version
+              : (await client.models.deployProcess(model.fileName, model.xml)).version;
         setLog((l) => [...l, `${model.type} ${model.key}: ${model.type === 'FORM' ? 'published' : 'deployed'} version ${version}`]);
       } catch (e) {
         setLog((l) => [...l, `${model.type} ${model.key}: FAILED - ${e instanceof Error ? e.message : String(e)}`]);
@@ -73,7 +73,7 @@ export function ModelsPage({ onOpen }: ModelsPageProps) {
     setLog([]);
     for (const file of files) {
       try {
-        const saved = await saveDraft(await file.text(), file.name);
+        const saved = await client.models.saveDraft(await file.text(), file.name);
         setLog((l) => [...l, `${file.name}: saved as draft of ${saved.type} "${saved.name || saved.key}" (${saved.key})`]);
       } catch (e) {
         setLog((l) => [...l, `${file.name}: FAILED - ${e instanceof Error ? e.message : String(e)}`]);
@@ -183,7 +183,7 @@ export function ModelsPage({ onOpen }: ModelsPageProps) {
                     </IconButton>
                   </Tooltip>
                   <Tooltip title="Download the file">
-                    <IconButton size="small" aria-label={`download ${m.key} ${m.version}`} component="a" href={sourceUrl(m.id)} download={m.fileName}>
+                    <IconButton size="small" aria-label={`download ${m.key} ${m.version}`} component="a" href={client.models.sourceUrl(m.id)} download={m.fileName}>
                       <DownloadIcon fontSize="small" />
                     </IconButton>
                   </Tooltip>

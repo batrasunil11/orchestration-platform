@@ -29,9 +29,4 @@ export const canWork = (persona: Persona, queues: string[], assignee: string | n
 
 export const ALL_GROUPS = [...new Set(PERSONAS.flatMap((p) => p.groups))];
 
-export const groupLabel = (group: string) =>
-  group
-    .toLowerCase()
-    .split('_')
-    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-    .join(' ');
+export { groupLabel } from '@orchestration/client';

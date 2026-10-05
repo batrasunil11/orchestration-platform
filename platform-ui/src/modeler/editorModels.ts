@@ -1,6 +1,6 @@
+import { type DecisionTestCase, type ModelVersion } from '@orchestration/client';
 // What the editors can open: models from the registry (drafts and deployed versions) merged with the
 // demo files that ship with the UI. Pure so it is unit-tested.
-import type { ModelVersion, DecisionTestCase } from '../api/models';
 
 export type ModelStatus = 'draft' | 'deployed' | 'file' | 'new';
 

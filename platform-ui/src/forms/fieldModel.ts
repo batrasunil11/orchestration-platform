@@ -23,8 +23,8 @@ import {
   type LayoutCell,
   type SectionBlock,
   type TabBlock
-} from './layout';
-import { cleanRules, feelLiteral, hasRules, type Rules } from './rules';
+} from '@orchestration/forms';
+import { cleanRules, feelLiteral, hasRules, type Rules } from '@orchestration/forms';
 
 export type DataFieldType =
   | 'text'
@@ -46,7 +46,8 @@ export type DataFieldType =
   | 'tree'
   | 'decision'
   | 'calculated'
-  | 'fileUpload';
+  | 'fileUpload'
+  | 'appComponent';
 export type DisplayType = 'display' | 'caseDetails' | 'textBlock' | 'callout' | 'divider' | 'spacer' | 'link' | 'actionButton';
 export type FieldType = DataFieldType | DisplayType;
 export type ContainerType = 'section' | 'tabs';
@@ -80,6 +81,7 @@ export const PALETTE: PaletteEntry[] = [
   { value: 'decision', label: 'Decision buttons', description: 'Approve / Reject / ... buttons that set the decision and submit the form', group: 'Choices' },
   { value: 'calculated', label: 'Calculated', description: 'A value worked out from other fields with FEEL, for example sum(allocations.amount)', group: 'Rich' },
   { value: 'fileUpload', label: 'File upload', description: 'Attach one or several files (PDF, Excel, images); the case keeps a link to each', group: 'Rich' },
+  { value: 'appComponent', label: 'App component', description: 'A component of the application that embeds the form (a chart, a document viewer, a client header), by name', group: 'Rich' },
   { value: 'display', label: 'Read-only value', description: 'A case variable shown formatted, not editable', group: 'Display' },
   { value: 'caseDetails', label: 'Case details', description: 'Several case variables as a read-only table', group: 'Display' },
   { value: 'textBlock', label: 'Text block', description: 'Explanatory text (Markdown); {{variable}} shows a case value', group: 'Display' },
@@ -87,7 +89,7 @@ export const PALETTE: PaletteEntry[] = [
   { value: 'divider', label: 'Divider', description: 'A line across the row', group: 'Display' },
   { value: 'spacer', label: 'Spacer', description: 'Empty space in a row', group: 'Display' },
   { value: 'link', label: 'Link', description: 'A link to another screen or system; the URL can carry case values', group: 'Display' },
-  { value: 'actionButton', label: 'Action button', description: 'Opens a link, calls a data source to fill fields, or downloads a file; never submits', group: 'Display' },
+  { value: 'actionButton', label: 'Action button', description: 'Opens a link, calls a data source to fill fields, downloads a file, or tells the application; never submits', group: 'Display' },
   { value: 'section', label: 'Section', description: 'A titled group of rows, optionally collapsible', group: 'Layout' },
   { value: 'tabs', label: 'Tabs', description: 'Several pages of rows under tabs', group: 'Layout' }
 ];
@@ -97,7 +99,7 @@ export const FIELD_TYPES = PALETTE.filter((p) => p.value !== 'section' && p.valu
 
 export const typeLabel = (type: PaletteType) => PALETTE.find((p) => p.value === type)?.label ?? type;
 
-const DATA_TYPES = new Set<FieldType>(['text', 'longText', 'number', 'amount', 'percent', 'date', 'dateTime', 'time', 'boolean', 'select', 'multiselect', 'autocomplete', 'richText', 'table', 'dataGrid', 'group', 'tree', 'decision', 'calculated', 'fileUpload']);
+const DATA_TYPES = new Set<FieldType>(['text', 'longText', 'number', 'amount', 'percent', 'date', 'dateTime', 'time', 'boolean', 'select', 'multiselect', 'autocomplete', 'richText', 'table', 'dataGrid', 'group', 'tree', 'decision', 'calculated', 'fileUpload', 'appComponent']);
 export const isDataType = (type: FieldType): type is DataFieldType => DATA_TYPES.has(type);
 
 /** Controls that take the full width of a row by default */
@@ -174,6 +176,11 @@ export interface FieldSpec {
   /** File upload: accepted types as the file dialog takes them (".pdf,.xlsx" or "application/pdf,image/*"), size limit */
   accept?: string;
   maxSizeMb?: number;
+  /** App component: the name the application registers it under, its settings, whether it edits this field's value */
+  component?: string;
+  componentProps?: Record<string, string>;
+  holdsValue?: boolean;
+  height?: number;
   /** Calculated fields: the FEEL expression and what it yields */
   expression?: string;
   resultType?: 'number' | 'text' | 'yesNo';
@@ -210,6 +217,8 @@ export interface FieldSpec {
   button?: boolean;
   icon?: ActionIcon;
   action?: ActionKind;
+  /** Action button (tell the application): the event's name */
+  eventName?: string;
   /** Action button calling a data source: field <- reply field; the lookup and params fields above are reused */
   writes?: Record<string, string>;
   query?: string;
@@ -406,6 +415,9 @@ function fieldSchema(f: FieldSpec): Schema {
     }
     case 'calculated':
       return { type: f.resultType === 'number' ? 'number' : f.resultType === 'yesNo' ? 'boolean' : 'string', ...base };
+    case 'appComponent':
+      // Any value: the component decides what it stores (nothing, when it only shows things)
+      return { ...base };
     case 'fileUpload': {
       const file: Schema = { type: 'object', properties: { fileId: { type: 'string' }, name: { type: 'string' }, size: { type: 'number' }, contentType: { type: 'string' }, url: { type: 'string' } }, required: ['fileId', 'name'] };
       if (f.multiple) {
@@ -516,6 +528,13 @@ function fieldUi(f: FieldSpec): Schema | null {
       if (f.maxSizeMb !== undefined) options.maxSizeMb = f.maxSizeMb;
       if (f.help) options.hint = f.help;
       break;
+    case 'appComponent':
+      ui['ui:field'] = 'appComponent';
+      if (f.component) options.component = f.component;
+      if (f.componentProps && Object.keys(f.componentProps).length) options.props = f.componentProps;
+      if (f.holdsValue) options.holdsValue = true;
+      if (f.height !== undefined) options.height = f.height;
+      break;
     case 'calculated':
       ui['ui:widget'] = 'calculated';
       ui['ui:readonly'] = true;
@@ -589,6 +608,7 @@ function cellOf(f: FieldSpec): LayoutCell {
         if (f.writes && Object.keys(f.writes).length) a.writes = f.writes;
       }
       if (a.action === 'download' && f.variable) a.variable = f.variable;
+      if (a.action === 'appEvent' && f.eventName) a.name = f.eventName;
       return withRules(a);
     }
     case 'display':
@@ -698,6 +718,11 @@ function readField(name: string, s: Schema, ui: Schema | undefined, required: bo
   const knownUi = new Set(['ui:widget', 'ui:field', 'ui:options', 'ui:help', 'ui:placeholder', 'ui:readonly', 'ui:disabled', 'ui:rules']);
   if (ui && Object.keys(ui).some((k) => !knownUi.has(k))) return null;
   const num = (v: unknown) => (typeof v === 'number' ? v : undefined);
+  // An app component's schema says nothing about its value; it is recognised before the generic checks
+  if (field === 'appComponent') {
+    const props = options.props && typeof options.props === 'object' ? Object.fromEntries(Object.entries(options.props as Record<string, unknown>).map(([k, v]) => [k, String(v)])) : undefined;
+    return { ...common, type: 'appComponent', component: typeof options.component === 'string' ? options.component : undefined, componentProps: props, holdsValue: options.holdsValue === true || undefined, height: num(options.height), defaultValue: undefined };
+  }
   // The file record is an object schema of its own; it is recognised before the generic checks
   if (field === 'fileUpload') {
     const multiple = s.type === 'array';
@@ -810,7 +835,7 @@ function displayCell(cell: LayoutCell, span: number): FieldSpec | null {
   if ('caseDetails' in cell) return { ...base, name: base.id, label: cell.title ?? '', type: 'caseDetails', variables: cell.caseDetails };
   if ('display' in cell) return { ...base, name: base.id, label: cell.label ?? '', type: 'display', variable: cell.display, format: cell.format, rules: cell.rules };
   if ('link' in cell) return { ...base, name: base.id, label: cell.link, type: 'link', href: cell.href, button: cell.button || undefined, icon: cell.icon, rules: cell.rules };
-  if ('action' in cell) return { ...base, name: base.id, label: cell.label, type: 'actionButton', action: cell.action, icon: cell.icon, href: cell.href, lookup: cell.lookup, params: cell.params, query: cell.query, writes: cell.writes, variable: cell.variable, rules: cell.rules };
+  if ('action' in cell) return { ...base, name: base.id, label: cell.label, type: 'actionButton', action: cell.action, icon: cell.icon, href: cell.href, lookup: cell.lookup, params: cell.params, query: cell.query, writes: cell.writes, variable: cell.variable, eventName: cell.name, rules: cell.rules };
   return null;
 }
 

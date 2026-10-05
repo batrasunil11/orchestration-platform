@@ -6,12 +6,12 @@ import DragIndicatorIcon from '@mui/icons-material/DragIndicator';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlined';
 import VisibilityOffIcon from '@mui/icons-material/VisibilityOff';
 import AddIcon from '@mui/icons-material/Add';
-import type { DesignerHooks } from '../formContext';
-import type { LayoutCell, SectionBlock, TabBlock, TabsBlock } from '../layout';
-import { GRID, MAX_CELLS, isFieldCell } from '../layout';
+import type { DesignerHooks } from '@orchestration/forms';
+import type { LayoutCell, SectionBlock, TabBlock, TabsBlock } from '@orchestration/forms';
+import { GRID, MAX_CELLS, isFieldCell } from '@orchestration/forms';
 import { cellAt, containerIdAt, nodeAtPath, type DropTarget } from '../blocks';
 import { typeLabel, type FormSpec, type RowSpec } from '../fieldModel';
-import { evaluateRules } from '../rules';
+import { evaluateRules } from '@orchestration/forms';
 
 export const PALETTE_MIME = 'text/palette-type';
 export const NODE_MIME = 'text/node-id';

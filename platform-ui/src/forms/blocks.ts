@@ -1,6 +1,6 @@
 // Operations on the builder's block tree: find, insert, move, resize, remove. Pure and immutable so the
 // designer can keep an undo history of specs.
-import { GRID, MAX_CELLS } from './layout';
+import { GRID, MAX_CELLS } from '@orchestration/forms';
 import { nextId, type BlockSpec, type FieldSpec, type RowSpec, type TabSpec } from './fieldModel';
 
 /** Where something lands: a new row between blocks of a container, or a cell position in a row */

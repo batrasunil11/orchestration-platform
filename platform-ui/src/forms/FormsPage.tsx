@@ -10,23 +10,21 @@ import { NewModelDialog } from '../modeler/NewModelDialog';
 import { mergeModels, sortModels, statusLabel, type EditorModel } from '../modeler/editorModels';
 import { downloadText } from '../modeler/templates';
 import { SelectProp, TextProp } from '../modeler/properties/fields';
-import { deleteDraft, deleteModel, listModels, saveDraft, workingCopy } from '../api/models';
-import { publishForm } from '../api/forms';
-import { searchLookup } from '../api/lookups';
-import { fromEntry } from './widgets/options';
+import { fromEntry } from '@orchestration/forms';
 import { ALL_FORMS, ALL_PROCESSES, type FormDefinition } from '../usecases/catalog';
 import { loadForms } from './formsStore';
 import { allCells, allFields, defaultSpan, fromDefinition, isDataField, nextId, sampleContext, toDefinition, type FieldSpec, type FormSpec } from './fieldModel';
 import { insertCell } from './blocks';
-import { applyCalculations, calculationsOf } from './calculations';
-import { GRID } from './layout';
-import { referencedVariables } from './rules';
-import { labelOf } from './display';
+import { applyCalculations, calculationsOf } from '@orchestration/forms';
+import { GRID } from '@orchestration/forms';
+import { referencedVariables } from '@orchestration/forms';
+import { labelOf } from '@orchestration/forms';
 import { Designer } from './designer/Designer';
 import type { VariableOption } from './designer/RuleEditor';
 import { useObserved, useVariableCatalog } from './variables/useVariableCatalog';
 import { SOURCE_LABELS, usagesOf, type FormUsage } from './variables/variableCatalog';
 import { fieldTypeFor, TYPE_LABELS, VariablesPanel } from './variables/VariablesPanel';
+import { client } from '../client';
 
 interface FormsPageProps {
   /** Form to open first (for example from the Models page) */
@@ -92,7 +90,7 @@ export function FormsPage({ initialKey }: FormsPageProps) {
   const [variablesOpen, setVariablesOpen] = useState(false);
 
   const refreshModels = useCallback(async (selectKey?: string) => {
-    const registry = await listModels().catch(() => []);
+    const registry = await client.models.list().catch(() => []);
     const merged = mergeModels('FORM', LOCAL, registry);
     const unsaved = (prev: EditorModel[]) =>
       prev.filter((m) => !merged.some((r) => r.key === m.key)).map((m) => ({ ...m, status: 'new' as const, draftId: undefined }));
@@ -125,7 +123,7 @@ export function FormsPage({ initialKey }: FormsPageProps) {
       let json = pendingJson.current;
       pendingJson.current = null;
       if (!json) {
-        const copy = await workingCopy('FORM', model.key).catch(() => null);
+        const copy = await client.models.workingCopy('FORM', model.key).catch(() => null);
         json = copy?.xml ?? model.xml ?? null;
       }
       if (cancelled) return;
@@ -174,14 +172,14 @@ export function FormsPage({ initialKey }: FormsPageProps) {
 
   const save = () =>
     act(async () => {
-      const saved = await saveDraft(JSON.stringify(definition, null, 2), model.fileName);
+      const saved = await client.models.saveDraft(JSON.stringify(definition, null, 2), model.fileName);
       setDirty(false);
       await refreshModels(saved.key);
       return `Draft of "${saved.name || saved.key}" saved. Screens keep using the published version until you publish.`;
     });
 
   const publish = async () => {
-    const published = await publishForm(definition);
+    const published = await client.forms.publish(definition);
     setDirty(false);
     await Promise.all([refreshModels(published.key), loadForms(true)]);
     setCatalogToken((t) => t + 1);
@@ -222,7 +220,7 @@ export function FormsPage({ initialKey }: FormsPageProps) {
 
   const removeModel = (m: EditorModel) =>
     act(async () => {
-      await deleteModel(m.type, m.key);
+      await client.models.delete(m.type, m.key);
       setModels((prev) => prev.filter((x) => x.key !== m.key));
       await Promise.all([refreshModels(m.key === model.key ? models.find((x) => x.key !== m.key && x.status !== 'new')?.key : model.key), loadForms(true)]);
       return `"${m.name}" deleted.`;
@@ -231,7 +229,7 @@ export function FormsPage({ initialKey }: FormsPageProps) {
   const removeDraft = () =>
     act(async () => {
       if (!model.draftId) return;
-      await deleteDraft(model.draftId);
+      await client.models.deleteDraft(model.draftId);
       await refreshModels(model.key);
       setReloadToken((t) => t + 1);
       return model.version ? `Draft discarded; showing published version ${model.version}.` : 'Draft discarded.';
@@ -254,7 +252,7 @@ export function FormsPage({ initialKey }: FormsPageProps) {
     Promise.all(
       (JSON.parse(recordKey) as { name: string; lookup: string }[]).map(async (s): Promise<[string, Record<string, unknown>] | null> => {
         try {
-          const first = (await searchLookup(s.lookup, { limit: 1 }))[0];
+          const first = (await client.lookups.search(s.lookup, { limit: 1 }))[0];
           return first ? [s.name, fromEntry(first).record ?? {}] : null;
         } catch {
           return null;

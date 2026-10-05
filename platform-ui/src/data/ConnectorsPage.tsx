@@ -6,8 +6,8 @@ import { Alert, Box, Button, Chip, Divider, List, ListItemButton, ListItemText, 
 import AddIcon from '@mui/icons-material/Add';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlined';
 import PlayArrowIcon from '@mui/icons-material/PlayArrow';
-import { listConnectors, type ConnectorInfo } from '../api/catalog';
-import { connectorReads, deleteHttpConnector, getHttpConnector, listHttpConnectors, previewHttpConnector, replyPaths, saveHttpConnector, type ConnectorPreview, type HttpConnectorDefinition } from '../api/connectors';
+import { connectorReads, replyPaths, type ConnectorInfo, type ConnectorPreview, type HttpConnectorDefinition } from '@orchestration/client';
+import { client } from '../client';
 
 const EMPTY: HttpConnectorDefinition = { name: '', label: '', description: '', method: 'GET', url: '', headers: {}, body: '', writes: {}, timeoutSeconds: 30, onError: 'fail' };
 
@@ -53,7 +53,7 @@ export function ConnectorsPage({ initialName, onUse, compact }: Props) {
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
 
   const refresh = useCallback(async (select?: string | null) => {
-    const [list, all] = await Promise.all([listHttpConnectors().catch(() => []), listConnectors().catch(() => [])]);
+    const [list, all] = await Promise.all([client.connectors.list().catch(() => []), client.connectors.catalog().catch(() => [])]);
     setDefs(list);
     setJavaConnectors(all.filter((c) => c.kind !== 'http'));
     if (select !== undefined) setSelected(select);
@@ -76,7 +76,7 @@ export function ConnectorsPage({ initialName, onUse, compact }: Props) {
       setDirty(false);
       return;
     }
-    getHttpConnector(selected)
+    client.connectors.get(selected)
       .then((d) => !cancelled && (setDef({ ...EMPTY, ...d, headers: d.headers ?? {}, writes: d.writes ?? {} }), setDirty(false)))
       .catch(() => !cancelled && setDef(null));
     return () => {
@@ -96,7 +96,7 @@ export function ConnectorsPage({ initialName, onUse, compact }: Props) {
     setTrying(true);
     try {
       const values = Object.fromEntries(Object.entries(sample).filter(([, v]) => v !== '').map(([k, v]) => [k, /^-?\d+(\.\d+)?$/.test(v) ? Number(v) : v === 'true' ? true : v === 'false' ? false : v]));
-      setPreview(await previewHttpConnector(def, values));
+      setPreview(await client.connectors.preview(def, values));
     } catch (e) {
       setPreview({ url: def.url, reply: null, writes: {}, error: e instanceof Error ? e.message : String(e) });
     } finally {
@@ -108,7 +108,7 @@ export function ConnectorsPage({ initialName, onUse, compact }: Props) {
     if (!def) return;
     try {
       const name = def.name.trim();
-      await saveHttpConnector({ ...def, name });
+      await client.connectors.save({ ...def, name });
       setNotice({ ok: true, text: `"${def.label || name}" saved. Pick it on a Connector step in the process editor.` });
       setDirty(false);
       await refresh(name);
@@ -119,7 +119,7 @@ export function ConnectorsPage({ initialName, onUse, compact }: Props) {
 
   const remove = async () => {
     if (!def || !selected || selected === '__new__') return;
-    await deleteHttpConnector(selected);
+    await client.connectors.delete(selected);
     await refresh(null);
   };
 

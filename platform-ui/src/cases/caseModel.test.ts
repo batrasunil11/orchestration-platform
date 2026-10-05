@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { EngineTask, HistoricActivity, HistoricCase } from '../api/engine';
 import { buildRows, filterRows, subjectOf } from './caseModel';
+import { type EngineTask, type HistoricActivity, type HistoricCase } from '@orchestration/client';
 
 const historic = (over: Partial<HistoricCase>): HistoricCase => ({
   id: 'case-1',

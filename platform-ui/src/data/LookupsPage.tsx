@@ -29,7 +29,8 @@ import {
 import AddIcon from '@mui/icons-material/Add';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlined';
 import PlayArrowIcon from '@mui/icons-material/PlayArrow';
-import { deleteLookup, getLookupDefinition, listLookups, previewLookup, saveLookup, type LookupDefinition, type LookupInfo, type LookupPreview } from '../api/lookups';
+import { type LookupDefinition, type LookupInfo, type LookupPreview } from '@orchestration/client';
+import { client } from '../client';
 
 const EMPTY: LookupDefinition = { name: '', label: '', description: '', kind: 'rest', url: '', method: 'GET', headers: {}, itemsPath: '', valueField: '', labelField: '', parentField: '', cacheSeconds: 300, values: [] };
 
@@ -78,7 +79,7 @@ export function LookupsPage({ initialName, onUse, compact }: LookupsPageProps) {
   const [showRaw, setShowRaw] = useState(false);
 
   const refresh = useCallback(async (select?: string | null) => {
-    const list = await listLookups(true);
+    const list = await client.lookups.list(true);
     setInfos(list);
     if (select !== undefined) setSelected(select);
   }, []);
@@ -100,7 +101,7 @@ export function LookupsPage({ initialName, onUse, compact }: LookupsPageProps) {
       setDirty(false);
       return;
     }
-    getLookupDefinition(selected)
+    client.lookups.definition(selected)
       .then((d) => !cancelled && (setDef({ ...EMPTY, ...d, headers: d.headers ?? {}, values: d.values ?? [] }), setDirty(false)))
       .catch(() => !cancelled && setDef(null));
     return () => {
@@ -120,7 +121,7 @@ export function LookupsPage({ initialName, onUse, compact }: LookupsPageProps) {
     if (!def) return;
     setTrying(true);
     try {
-      setPreview(await previewLookup(def, testQ, testParams));
+      setPreview(await client.lookups.preview(def, testQ, testParams));
     } catch (e) {
       setPreview({ entries: [], count: 0, raw: null, keys: [], requestUrl: null, error: e instanceof Error ? e.message : String(e) });
     } finally {
@@ -131,7 +132,7 @@ export function LookupsPage({ initialName, onUse, compact }: LookupsPageProps) {
   const save = async () => {
     if (!def) return;
     try {
-      const saved = await saveLookup({ ...def, name: def.name.trim() });
+      const saved = await client.lookups.save({ ...def, name: def.name.trim() });
       setNotice({ ok: true, text: `"${saved.label || saved.name}" saved. Controls can pick it now.` });
       setDirty(false);
       await refresh(saved.name);
@@ -143,7 +144,7 @@ export function LookupsPage({ initialName, onUse, compact }: LookupsPageProps) {
   const remove = async () => {
     if (!def || selected === '__new__') return;
     try {
-      await deleteLookup(def.name);
+      await client.lookups.delete(def.name);
       await refresh(null);
       setNotice({ ok: true, text: `"${def.name}" deleted.` });
     } catch (e) {

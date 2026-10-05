@@ -31,6 +31,8 @@
     "@mui/x-charts": "^9.14.0",
     "@mui/x-date-pickers": "^9.14.0",
     "@mui/x-tree-view": "^9.14.0",
+    "@orchestration/client": "*",
+    "@orchestration/forms": "*",
     "@rjsf/core": "^6.10.1",
     "@rjsf/mui": "^6.10.1",
     "@rjsf/utils": "^6.10.1",

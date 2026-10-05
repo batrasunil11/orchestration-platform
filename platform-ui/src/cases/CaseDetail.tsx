@@ -20,25 +20,13 @@ import {
   Typography
 } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
-import {
-  cancelCase,
-  caseMessages,
-  sendCaseMessage,
-  caseActivities,
-  completeTask,
-  definitionXml,
-  moveCase,
-  suspendCase,
-  taskVariables,
-  updateTask,
-  type EngineTask,
-  type HistoricActivity
-} from '../api/engine';
 import { canWork, groupLabel, type Persona } from '../personas';
-import { TaskForm } from '../forms';
 import { useForms } from '../forms/formsStore';
 import { CaseDiagram } from './CaseDiagram';
 import { STATUS_LABELS, type CaseRow } from './caseModel';
+import { type EngineTask, type HistoricActivity } from '@orchestration/client';
+import { client } from '../client';
+import { FormView } from '@orchestration/forms';
 
 interface CaseDetailProps {
   row: CaseRow;
@@ -103,13 +91,13 @@ export function CaseDetail({ row, persona, onChanged, onClose }: CaseDetailProps
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
-    const [activities, source] = await Promise.all([caseActivities(row.id).catch(() => []), definitionXml(row.processDefinitionId).catch(() => null)]);
+    const [activities, source] = await Promise.all([client.cases.activities(row.id).catch(() => []), client.cases.definitionXml(row.processDefinitionId).catch(() => null)]);
     // Sub-cases (call activities) keep their own history; show it nested under the calling step
     const entries: TimelineEntry[] = [];
     for (const a of activities) {
       entries.push({ ...a, depth: 0 });
       if (a.calledProcessInstanceId) {
-        const sub = await caseActivities(a.calledProcessInstanceId).catch(() => []);
+        const sub = await client.cases.activities(a.calledProcessInstanceId).catch(() => []);
         sub.forEach((s) => entries.push({ ...s, depth: 1 }));
       }
     }
@@ -204,7 +192,7 @@ export function CaseDetail({ row, persona, onChanged, onClose }: CaseDetailProps
             </Typography>
           )}
           {row.tasks.map((task) => (
-            <TaskPanel key={task.id} task={task} queues={row.queues} persona={persona} busy={busy} onComplete={(values) => run('Task completed.', () => completeTask(task.id, values))} />
+            <TaskPanel key={task.id} task={task} queues={row.queues} persona={persona} busy={busy} onComplete={(values) => run('Task completed.', () => client.tasks.complete(task.id, values))} />
           ))}
         </Stack>
       )}
@@ -247,7 +235,7 @@ function TaskPanel({
   const [context, setContext] = useState<Record<string, unknown> | null>(null);
   const { byKey } = useForms();
   useEffect(() => {
-    taskVariables(task.id).then(setContext).catch(() => setContext({}));
+    client.tasks.variables(task.id).then(setContext).catch(() => setContext({}));
   }, [task.id]);
   const form = byKey(task.formKey) ?? { key: 'generic', title: task.name, context: [], schema: { type: 'object', properties: {} }, uiSchema: {} };
   const allowed = canWork(persona, queues, task.assignee);
@@ -268,7 +256,7 @@ function TaskPanel({
           Loading…
         </Typography>
       ) : (
-        <TaskForm form={form} context={context} submitLabel="Complete task" busy={busy} onSubmit={onComplete} />
+        <FormView form={form} caseData={context} submitLabel="Complete task" busy={busy} onSubmit={onComplete} />
       )}
     </Box>
   );
@@ -279,7 +267,7 @@ function MessagesPanel({ caseId, busy, run }: { caseId: string; busy: boolean; r
   const [waiting, setWaiting] = useState<{ name: string; activityId: string }[]>([]);
   useEffect(() => {
     let cancelled = false;
-    caseMessages(caseId).then((m) => !cancelled && setWaiting(m)).catch(() => !cancelled && setWaiting([]));
+    client.cases.messages(caseId).then((m) => !cancelled && setWaiting(m)).catch(() => !cancelled && setWaiting([]));
     return () => {
       cancelled = true;
     };
@@ -290,7 +278,7 @@ function MessagesPanel({ caseId, busy, run }: { caseId: string; busy: boolean; r
       <Typography variant="subtitle2">Messages the case is waiting for</Typography>
       <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
         {waiting.map((m) => (
-          <Button key={`${m.name}-${m.activityId}`} variant="outlined" disabled={busy} onClick={() => run(`Message "${m.name}" sent.`, () => sendCaseMessage(caseId, m.name))} data-testid={`send-message-${m.name}`}>
+          <Button key={`${m.name}-${m.activityId}`} variant="outlined" disabled={busy} onClick={() => run(`Message "${m.name}" sent.`, () => client.cases.sendMessage(caseId, m.name))} data-testid={`send-message-${m.name}`}>
             Send “{m.name}”
           </Button>
         ))}
@@ -341,16 +329,16 @@ function ActionsPanel({
           <Typography variant="subtitle2">Task: {task.name}</Typography>
           <Stack direction="row" spacing={1}>
             <TextField size="small" label="Assign to (user id)" value={assignee} onChange={(e) => setAssignee(e.target.value)} sx={{ flex: 1 }} />
-            <Button variant="outlined" disabled={busy || !assignee.trim()} onClick={() => run(`Assigned to ${assignee.trim()}.`, () => updateTask(task.id, { assignee: assignee.trim() }))}>
+            <Button variant="outlined" disabled={busy || !assignee.trim()} onClick={() => run(`Assigned to ${assignee.trim()}.`, () => client.tasks.update(task.id, { assignee: assignee.trim() }))}>
               Assign
             </Button>
-            <Button disabled={busy || !task.assignee} onClick={() => run('Back in the queue.', () => updateTask(task.id, { assignee: null }))}>
+            <Button disabled={busy || !task.assignee} onClick={() => run('Back in the queue.', () => client.tasks.update(task.id, { assignee: null }))}>
               Unassign
             </Button>
           </Stack>
           <Stack direction="row" spacing={1}>
             <TextField size="small" label="Due" type="datetime-local" value={due} onChange={(e) => setDue(e.target.value)} sx={{ flex: 1 }} slotProps={{ inputLabel: { shrink: true } }} />
-            <Button variant="outlined" disabled={busy || !due} onClick={() => run('Due date changed.', () => updateTask(task.id, { dueDate: new Date(due).toISOString() }))}>
+            <Button variant="outlined" disabled={busy || !due} onClick={() => run('Due date changed.', () => client.tasks.update(task.id, { dueDate: new Date(due).toISOString() }))}>
               Set due date
             </Button>
           </Stack>
@@ -361,11 +349,11 @@ function ActionsPanel({
         <Typography variant="subtitle2">Case</Typography>
         <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
           {row.status === 'suspended' ? (
-            <Button variant="outlined" disabled={busy} onClick={() => run('Case resumed.', () => suspendCase(row.id, false))}>
+            <Button variant="outlined" disabled={busy} onClick={() => run('Case resumed.', () => client.cases.suspend(row.id, false))}>
               Resume
             </Button>
           ) : (
-            <Button variant="outlined" disabled={busy} onClick={() => run('Case suspended; no step will run until it is resumed.', () => suspendCase(row.id, true))}>
+            <Button variant="outlined" disabled={busy} onClick={() => run('Case suspended; no step will run until it is resumed.', () => client.cases.suspend(row.id, true))}>
               Suspend
             </Button>
           )}
@@ -376,7 +364,7 @@ function ActionsPanel({
           ) : (
             <>
               <TextField size="small" label="Reason" value={reason} onChange={(e) => setReason(e.target.value)} />
-              <Button color="error" variant="contained" disabled={busy || !reason.trim()} onClick={() => run('Case cancelled.', () => cancelCase(row.id, reason.trim()))}>
+              <Button color="error" variant="contained" disabled={busy || !reason.trim()} onClick={() => run('Case cancelled.', () => client.cases.cancel(row.id, reason.trim()))}>
                 Confirm cancel
               </Button>
               <Button disabled={busy} onClick={() => setConfirmCancel(false)}>
@@ -400,7 +388,7 @@ function ActionsPanel({
                 </MenuItem>
               ))}
             </TextField>
-            <Button variant="outlined" disabled={busy || !target} onClick={() => run('Case moved.', () => moveCase(row.id, current, target))}>
+            <Button variant="outlined" disabled={busy || !target} onClick={() => run('Case moved.', () => client.cases.move(row.id, current, target))}>
               Move
             </Button>
           </Stack>

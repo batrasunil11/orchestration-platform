@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Alert, Box, Button, Paper, Snackbar, Stack, Typography } from '@mui/material';
-import { ApiError } from '../api/models';
+import { ApiError } from '@orchestration/client';
 
 export interface Notice {
   ok: boolean;

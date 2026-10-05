@@ -7,11 +7,11 @@ import flowableModdle from '../../modeler/flowable-moddle.json';
 import { agentTopic, connectorName, decisionKey, outMappings, parseSetVariable, serviceKind } from '../../modeler/properties/elementModel';
 import { parseSetData, setDataReads } from '../../modeler/properties/setData';
 import type { ModdleElement } from '../../modeler/services';
-import type { AgentInfo, ConnectorInfo } from '../../api/catalog';
 import type { FormDefinition } from '../../usecases/catalog';
-import { referencedVariables } from '../rules';
-import { rulesOf } from '../effectiveForm';
-import { layoutOf, type LayoutBlock } from '../layout';
+import { referencedVariables } from '@orchestration/forms';
+import { rulesOf } from '@orchestration/forms';
+import { layoutOf, type LayoutBlock } from '@orchestration/forms';
+import { type AgentInfo, type ConnectorInfo } from '@orchestration/client';
 
 export type VariableType = 'text' | 'number' | 'yesNo' | 'date' | 'list' | 'table' | 'object' | 'unknown';
 

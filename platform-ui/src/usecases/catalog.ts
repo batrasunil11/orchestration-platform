@@ -43,18 +43,9 @@ import caApprovalForm from '../../../usecases/credit-assessment/forms/ca-approva
 import caBookedForm from '../../../usecases/credit-assessment/forms/ca-booked.form.json';
 import caOverdueForm from '../../../usecases/credit-assessment/forms/ca-overdue.form.json';
 
-import type { DecisionTestCase } from '../api/models';
+import type { DecisionTestCase, FormDefinition } from '@orchestration/client';
 
-export interface FormDefinition {
-  key: string;
-  title: string;
-  /** Set on start forms: the process this form starts */
-  processKey?: string;
-  /** Process variables shown read-only above the form */
-  context: string[];
-  schema: Record<string, unknown>;
-  uiSchema: Record<string, unknown>;
-}
+export type { FormDefinition };
 
 export interface ProcessModel {
   key: string;

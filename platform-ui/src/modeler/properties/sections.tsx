@@ -7,7 +7,6 @@ import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlined';
 import OpenInNewIcon from '@mui/icons-material/OpenInNew';
 import { is } from 'bpmn-js/lib/util/ModelUtil';
 import type { DiagramElement, ModdleElement, Writer } from '../services';
-import { latestSource } from '../../api/models';
 import { ALL_DECISIONS } from '../../usecases/catalog';
 import { groupLabel } from '../../personas';
 import { summariseDecision, type DecisionSummary } from '../dmnSummary';
@@ -51,6 +50,7 @@ import type { EditorCatalog } from './PropertiesPanel';
 import { ConnectorsDialog } from '../../data/ConnectorsDialog';
 import { NO_VARIABLES, VariablePicker, type VariableContext } from './VariablePicker';
 import { describeSetData, formatSetData, parseSetData, SET_DATA_KINDS, type SetData, type SetDataKind } from './setData';
+import { client } from '../../client';
 
 export interface SectionProps {
   element: DiagramElement;
@@ -269,7 +269,7 @@ function useDecisionSummary(key: string | undefined): DecisionSummary | null | u
       return;
     }
     let cancelled = false;
-    latestSource('DMN', key)
+    client.models.latestSource('DMN', key)
       .catch(() => ALL_DECISIONS.find((d) => d.key === key)?.xml ?? null)
       .then((xml) => !cancelled && setSummary(xml ? summariseDecision(xml) : null));
     return () => {

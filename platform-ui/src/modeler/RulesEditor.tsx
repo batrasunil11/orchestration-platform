@@ -12,10 +12,11 @@ import 'dmn-js/dist/assets/dmn-font/css/dmn-embedded.css';
 import { EditorFrame, type Notice } from './EditorFrame';
 import { ModelPicker } from './ModelPicker';
 import { NewModelDialog } from './NewModelDialog';
-import { deleteDraft, deleteModel, deployDecision, listModels, saveDraft, testDecision, workingCopy, type DecisionTestResult } from '../api/models';
 import { ALL_DECISIONS } from '../usecases/catalog';
 import { mergeModels, sortModels, statusLabel, type EditorModel } from './editorModels';
 import { decisionTemplate, downloadText, inspectModel } from './templates';
+import { type DecisionTestResult } from '@orchestration/client';
+import { client } from '../client';
 
 interface RulesEditorProps {
   /** Rules table to open first (for example when coming from a rules task in the process editor) */
@@ -50,7 +51,7 @@ export function RulesEditor({ initialKey }: RulesEditorProps) {
   }, []);
 
   const refreshModels = useCallback(async (selectKey?: string) => {
-    const registry = await listModels().catch(() => []);
+    const registry = await client.models.list().catch(() => []);
     const merged = mergeModels('DMN', ALL_DECISIONS, registry);
     const unsaved = (prev: EditorModel[]) =>
       prev.filter((m) => !merged.some((r) => r.key === m.key)).map((m) => ({ ...m, status: 'new' as const, draftId: undefined }));
@@ -79,7 +80,7 @@ export function RulesEditor({ initialKey }: RulesEditorProps) {
       let xml = pendingXml.current;
       pendingXml.current = null;
       if (!xml) {
-        const copy = await workingCopy('DMN', model.key).catch(() => null);
+        const copy = await client.models.workingCopy('DMN', model.key).catch(() => null);
         xml = copy?.xml ?? model.xml ?? null;
       }
       if (!cancelled && xml) await importXml(xml);
@@ -97,7 +98,7 @@ export function RulesEditor({ initialKey }: RulesEditorProps) {
     setTesting(true);
     setTestError(null);
     try {
-      setResults(await testDecision(await currentXml(), model.tests));
+      setResults(await client.models.testDecision(await currentXml(), model.tests));
     } catch (e) {
       setResults(null);
       setTestError(e instanceof Error ? e.message : String(e));
@@ -108,7 +109,7 @@ export function RulesEditor({ initialKey }: RulesEditorProps) {
 
   const deploy = async () => {
     const xml = await currentXml();
-    const { model: deployed, changes } = await deployDecision(model.fileName, xml);
+    const { model: deployed, changes } = await client.models.deployDecision(model.fileName, xml);
     baseline.current = xml;
     await refreshModels(deployed.key);
     return `Deployed version ${deployed.version}. New cases use it immediately; ${changes.length} cell(s) were translated for the engine.`;
@@ -126,7 +127,7 @@ export function RulesEditor({ initialKey }: RulesEditorProps) {
   const save = () =>
     act(async () => {
       const xml = await currentXml();
-      const saved = await saveDraft(xml, model.fileName);
+      const saved = await client.models.saveDraft(xml, model.fileName);
       baseline.current = xml;
       await refreshModels(saved.key);
       return `Draft of "${saved.name || saved.key}" saved. Processes keep using the deployed version until you deploy.`;
@@ -134,7 +135,7 @@ export function RulesEditor({ initialKey }: RulesEditorProps) {
 
   const removeModel = (m: EditorModel) =>
     act(async () => {
-      await deleteModel(m.type, m.key);
+      await client.models.delete(m.type, m.key);
       setModels((prev) => prev.filter((x) => x.key !== m.key));
       await refreshModels(m.key === model.key ? models.find((x) => x.key !== m.key && x.status !== 'new')?.key : model.key);
       return `"${m.name}" deleted.`;
@@ -179,7 +180,7 @@ export function RulesEditor({ initialKey }: RulesEditorProps) {
   const removeDraft = () =>
     act(async () => {
       if (!model.draftId) return;
-      await deleteDraft(model.draftId);
+      await client.models.deleteDraft(model.draftId);
       await refreshModels(model.key);
       setReloadToken((t) => t + 1);
       return model.version ? `Draft discarded; showing deployed version ${model.version}.` : 'Draft discarded.';

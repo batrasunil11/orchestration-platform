@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { ModelVersion } from '../api/models';
 import { mergeModels, sortModels, statusLabel } from './editorModels';
+import { type ModelVersion } from '@orchestration/client';
 
 const version = (over: Partial<ModelVersion>): ModelVersion => ({
   id: 'id',

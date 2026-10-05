@@ -15,12 +15,13 @@ import {
 } from '@mui/material';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import CloseIcon from '@mui/icons-material/Close';
-import { claimTask, completeTask, listTasks, taskGroups, taskVariables, unclaimTask, type EngineTask } from '../api/engine';
-import { loadDirectory, type DirectoryUser } from '../api/directory';
 import { groupLabel, type Persona } from '../personas';
-import { TaskForm } from '../forms';
 import { useForms } from '../forms/formsStore';
-import { columnsOf, opensAsPage } from '../forms/layout';
+import { columnsOf, opensAsPage } from '@orchestration/forms';
+import { type DirectoryUser, type EngineTask } from '@orchestration/client';
+import { client } from '../client';
+import { loadDirectory } from '../directory';
+import { FormView } from '@orchestration/forms';
 
 interface InboxProps {
   persona: Persona;
@@ -54,7 +55,7 @@ export function Inbox({ persona }: InboxProps) {
   const pickUp = async (task: EngineTask) => {
     setClaimError(null);
     try {
-      await claimTask(task.id);
+      await client.tasks.claim(task.id);
       await refresh();
       setSelected((t) => (t && t.id === task.id ? { ...t, assignee: persona.id } : t));
     } catch (e) {
@@ -62,14 +63,14 @@ export function Inbox({ persona }: InboxProps) {
     }
   };
   const putBack = async (task: EngineTask) => {
-    await unclaimTask(task.id);
+    await client.tasks.unclaim(task.id);
     await refresh();
     setSelected((t) => (t && t.id === task.id ? { ...t, assignee: null } : t));
   };
 
   const refresh = useCallback(async () => {
     try {
-      setTasks(await listTasks(persona.groups, mine ? persona.id : null));
+      setTasks(await client.tasks.inbox(persona.groups, mine ? persona.id : null));
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -84,7 +85,7 @@ export function Inbox({ persona }: InboxProps) {
 
   const open = async (task: EngineTask) => {
     setSelected(task);
-    const [vars, candidateGroups] = await Promise.all([taskVariables(task.id), taskGroups(task.id)]);
+    const [vars, candidateGroups] = await Promise.all([client.tasks.variables(task.id), client.tasks.groups(task.id)]);
     setContext(vars);
     setGroups(candidateGroups);
   };
@@ -93,7 +94,7 @@ export function Inbox({ persona }: InboxProps) {
     if (!selected) return;
     setBusy(true);
     try {
-      await completeTask(selected.id, values);
+      await client.tasks.complete(selected.id, values);
       setSelected(null);
       await refresh();
     } catch (e) {
@@ -189,11 +190,11 @@ export function Inbox({ persona }: InboxProps) {
             {selected.assignee && selected.assignee !== persona.id && <Alert severity="info">{personName(selected.assignee)} has picked this task up. You can still complete it, or ask them.</Alert>}
             {claimError && <Alert severity="warning">{claimError}</Alert>}
             {form ? (
-              <TaskForm form={form} context={context} submitLabel="Complete task" busy={busy} onSubmit={complete} />
+              <FormView form={form} caseData={context} submitLabel="Complete task" busy={busy} onSubmit={complete} />
             ) : (
-              <TaskForm
+              <FormView
                 form={{ key: 'generic', title: selected.name, context: Object.keys(context), schema: { type: 'object', properties: {} }, uiSchema: {} }}
-                context={context}
+                caseData={context}
                 submitLabel="Complete task"
                 busy={busy}
                 onSubmit={complete}

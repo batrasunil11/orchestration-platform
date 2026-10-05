@@ -5,11 +5,12 @@ import { useEffect, useState } from 'react';
 import { Alert, Box, Button, Chip, Stack, Typography } from '@mui/material';
 import SettingsIcon from '@mui/icons-material/SettingsOutlined';
 import { SelectProp } from '../../modeler/properties/fields';
-import { listLookups, type LookupInfo } from '../../api/lookups';
 import type { FieldSpec } from '../fieldModel';
 import type { VariableOption } from './RuleEditor';
 import { VariableProp } from '../FieldEditor';
 import { LookupsDialog } from '../../data/LookupsDialog';
+import { type LookupInfo } from '@orchestration/client';
+import { client } from '../../client';
 
 /** The lookups the engine offers, loaded once and refreshed on demand */
 export function useLookups(): [LookupInfo[], () => void] {
@@ -17,7 +18,7 @@ export function useLookups(): [LookupInfo[], () => void] {
   const [token, setToken] = useState(0);
   useEffect(() => {
     let cancelled = false;
-    listLookups(token > 0).then((l) => !cancelled && setLookups(l));
+    client.lookups.list(token > 0).then((l) => !cancelled && setLookups(l));
     return () => {
       cancelled = true;
     };

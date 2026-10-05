@@ -2,11 +2,10 @@
 // with the bundled demo models as fallback, published forms, connectors and agents) and builds it once;
 // the observed variables of a process come from the engine's history on request.
 import { useEffect, useState } from 'react';
-import { listAgents, listConnectors } from '../../api/catalog';
-import { latestSource, listModels } from '../../api/models';
 import { ALL_DECISIONS, ALL_PROCESSES, type FormDefinition } from '../../usecases/catalog';
 import { loadForms } from '../formsStore';
 import { buildCatalog, type CatalogInputs, type CatalogProblem, type ProcessCatalog } from './variableCatalog';
+import { client } from '../../client';
 
 export interface ObservedVariable {
   name: string;
@@ -26,13 +25,13 @@ export interface CatalogState {
 let cached: Promise<{ catalogs: Map<string, ProcessCatalog>; forms: FormDefinition[] }> | null = null;
 
 async function loadInputs(): Promise<CatalogInputs & { forms: FormDefinition[] }> {
-  const [connectors, agents, models, forms] = await Promise.all([listConnectors().catch(() => []), listAgents().catch(() => []), listModels().catch(() => []), loadForms(true)]);
+  const [connectors, agents, models, forms] = await Promise.all([client.connectors.catalog().catch(() => []), client.connectors.agents().catch(() => []), client.models.list().catch(() => []), loadForms(true)]);
   const deployed = (type: 'BPMN' | 'DMN') => [...new Set(models.filter((m) => m.type === type && m.status !== 'DRAFT').map((m) => m.key))];
   const sources = async (type: 'BPMN' | 'DMN', bundled: { key: string; name: string; xml: string }[]) => {
     const byKey = new Map(bundled.map((b) => [b.key, { key: b.key, name: b.name, xml: b.xml }]));
     await Promise.all(
       deployed(type).map(async (key) => {
-        const xml = await latestSource(type, key).catch(() => null);
+        const xml = await client.models.latestSource(type, key).catch(() => null);
         if (xml) byKey.set(key, { key, name: models.find((m) => m.key === key && m.type === type)?.name ?? byKey.get(key)?.name ?? key, xml });
       })
     );

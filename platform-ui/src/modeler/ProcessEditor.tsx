@@ -10,12 +10,9 @@ import flowableModdle from './flowable-moddle.json';
 import { EditorFrame, type Notice } from './EditorFrame';
 import { ModelPicker } from './ModelPicker';
 import { NewModelDialog } from './NewModelDialog';
-import { deleteDraft, deleteModel, deployProcess, listModels, saveDraft, workingCopy } from '../api/models';
-import { listAgents, listConnectors } from '../api/catalog';
 import { ALL_DECISIONS, ALL_FORMS, ALL_PROCESSES } from '../usecases/catalog';
 import { ALL_GROUPS } from '../personas';
 import { loadForms } from '../forms/formsStore';
-import { loadDirectory } from '../api/directory';
 import { PropertiesPanel, type EditorCatalog } from './properties/PropertiesPanel';
 import { platformPaletteModule } from './palette/platformPalette';
 import { installBadges } from './badges';
@@ -26,6 +23,8 @@ import { validateDefinitions, type Problem, type ValidationContext } from './val
 import { service, type Canvas, type ElementRegistry, type EventBus, type Selection } from './services';
 import { mergeModels, sortModels, statusLabel, type EditorModel } from './editorModels';
 import { downloadText, inspectModel, processTemplate, type ProcessTemplate } from './templates';
+import { client } from '../client';
+import { loadDirectory } from '../directory';
 
 interface ProcessEditorProps {
   /** Called when the analyst asks to open a rules table from a rules task */
@@ -56,9 +55,9 @@ const contextFrom = (catalog: EditorCatalog): ValidationContext => ({
 /** Connectors and agents from the engine, deployed models and published forms from the registry; falls back to what ships with the UI */
 async function loadCatalog(): Promise<EditorCatalog> {
   const [connectors, agents, models, forms, directory] = await Promise.all([
-    listConnectors().catch(() => []),
-    listAgents().catch(() => []),
-    listModels().catch(() => []),
+    client.connectors.catalog().catch(() => []),
+    client.connectors.agents().catch(() => []),
+    client.models.list().catch(() => []),
     loadForms(true),
     loadDirectory()
   ]);
@@ -129,7 +128,7 @@ export function ProcessEditor({ onOpenDecision, onOpenForm, initialKey }: Proces
 
   /** Re-reads the registry and keeps the current selection (or selects a key) without reloading the diagram */
   const refreshModels = useCallback(async (selectKey?: string) => {
-    const registry = await listModels().catch(() => []);
+    const registry = await client.models.list().catch(() => []);
     const merged = mergeModels('BPMN', ALL_PROCESSES, registry);
     // Models that exist only in this editor (new, or whose draft was just discarded) stay listed as unsaved
     const unsaved = (prev: EditorModel[]) =>
@@ -174,7 +173,7 @@ export function ProcessEditor({ onOpenDecision, onOpenForm, initialKey }: Proces
       let xml = pendingXml.current;
       pendingXml.current = null;
       if (!xml) {
-        const copy = await workingCopy('BPMN', model.key).catch(() => null);
+        const copy = await client.models.workingCopy('BPMN', model.key).catch(() => null);
         xml = copy?.xml ?? model.xml ?? null;
       }
       if (!cancelled && xml) await importXml(xml);
@@ -252,7 +251,7 @@ export function ProcessEditor({ onOpenDecision, onOpenForm, initialKey }: Proces
     if (errors.length) {
       throw new Error(`${errors.length} problem${errors.length > 1 ? 's' : ''} must be fixed before deploying; see the list under the diagram.`);
     }
-    const deployed = await deployProcess(model.fileName, await currentXml());
+    const deployed = await client.models.deployProcess(model.fileName, await currentXml());
     setDirty(false);
     await refreshModels(deployed.key);
     return `Deployed version ${deployed.version}. Running cases finish on their old version; new ones use this.`;
@@ -269,7 +268,7 @@ export function ProcessEditor({ onOpenDecision, onOpenForm, initialKey }: Proces
 
   const save = () =>
     act('Draft saved.', async () => {
-      const saved = await saveDraft(await currentXml(), model.fileName);
+      const saved = await client.models.saveDraft(await currentXml(), model.fileName);
       setDirty(false);
       await refreshModels(saved.key);
       return `Draft of "${saved.name || saved.key}" saved. It is not deployed; running cases are unaffected.`;
@@ -277,7 +276,7 @@ export function ProcessEditor({ onOpenDecision, onOpenForm, initialKey }: Proces
 
   const removeModel = (m: EditorModel) =>
     act('Deleted.', async () => {
-      await deleteModel(m.type, m.key);
+      await client.models.delete(m.type, m.key);
       setModels((prev) => prev.filter((x) => x.key !== m.key));
       await refreshModels(m.key === model.key ? models.find((x) => x.key !== m.key && x.status !== 'new')?.key : model.key);
       return `"${m.name}" deleted.`;
@@ -328,7 +327,7 @@ export function ProcessEditor({ onOpenDecision, onOpenForm, initialKey }: Proces
   const removeDraft = () =>
     act('Draft deleted.', async () => {
       if (!model.draftId) return;
-      await deleteDraft(model.draftId);
+      await client.models.deleteDraft(model.draftId);
       await refreshModels(model.key);
       setReloadToken((t) => t + 1);
       return model.version ? `Draft discarded; showing deployed version ${model.version}.` : 'Draft discarded.';

@@ -8,7 +8,7 @@ import RedoIcon from '@mui/icons-material/Redo';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import type { FormDefinition } from '../../usecases/catalog';
-import { TaskForm } from '..';
+import { FormView } from '@orchestration/forms';
 import { cloneNode, findNode, insertBlock, insertCell, moveNode, positionOf, removeNode, resizeCell, updateBlock, type DropTarget } from '../blocks';
 import { DEFAULT_COLUMNS, allFields, defaultSpan, fieldNameFrom, isDataType, nextId, typeLabel, type BlockSpec, type FieldSpec, type FormSpec, type PaletteType, type TabsSpec } from '../fieldModel';
 import { makeDesignerHooks, NODE_MIME, PALETTE_MIME, type DesignState } from './DesignChrome';
@@ -354,9 +354,9 @@ export function Designer({ spec, definition, onChange, sampleContext, helperScop
                 {definition.title}
               </Typography>
               {mode === 'design' ? (
-                <TaskForm form={definition} context={scope} submitLabel="Submit" onSubmit={() => {}} designer={hooks} openTabs={openTabs} onOpenTab={(key, index) => setOpenTabs((o) => ({ ...o, [key]: index }))} />
+                <FormView form={definition} caseData={scope} submitLabel="Submit" onSubmit={() => {}} designer={hooks} openTabs={openTabs} onOpenTab={(key, index) => setOpenTabs((o) => ({ ...o, [key]: index }))} />
               ) : (
-                <TaskForm key={JSON.stringify(definition)} form={definition} context={scope} submitLabel="Submit (test)" onSubmit={setPreview} openTabs={openTabs} onOpenTab={(key, index) => setOpenTabs((o) => ({ ...o, [key]: index }))} />
+                <FormView key={JSON.stringify(definition)} form={definition} caseData={scope} submitLabel="Submit (test)" onSubmit={setPreview} openTabs={openTabs} onOpenTab={(key, index) => setOpenTabs((o) => ({ ...o, [key]: index }))} />
               )}
             </Paper>
             {mode === 'test' && preview && (

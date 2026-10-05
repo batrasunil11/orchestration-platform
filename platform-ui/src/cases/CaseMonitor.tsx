@@ -18,10 +18,11 @@ import {
   Typography
 } from '@mui/material';
 import RefreshIcon from '@mui/icons-material/Refresh';
-import { listCases, listDefinitions, listOpenActivities, listProcessInstances, listTasks, taskGroups, type ProcessDefinition } from '../api/engine';
 import { groupLabel, type Persona } from '../personas';
 import { buildRows, filterRows, STATUS_FILTERS, STATUS_LABELS, type CaseFilter, type CaseRow, type CaseStatus } from './caseModel';
 import { CaseDetail } from './CaseDetail';
+import { type ProcessDefinition } from '@orchestration/client';
+import { client } from '../client';
 
 const STATUS_COLOR: Record<CaseStatus, 'primary' | 'default' | 'success' | 'warning'> = {
   person: 'primary',
@@ -48,13 +49,13 @@ export function CaseMonitor({ persona }: { persona: Persona }) {
   const refresh = useCallback(async () => {
     try {
       const [cases, open, tasks, running, defs] = await Promise.all([
-        listCases(),
-        listOpenActivities(),
-        listTasks([]),
-        listProcessInstances(),
-        listDefinitions()
+        client.cases.list(),
+        client.cases.openActivities(),
+        client.tasks.all(),
+        client.cases.running(),
+        client.cases.definitions()
       ]);
-      const groups = Object.fromEntries(await Promise.all(tasks.map(async (t) => [t.id, await taskGroups(t.id).catch(() => [])])));
+      const groups = Object.fromEntries(await Promise.all(tasks.map(async (t) => [t.id, await client.tasks.groups(t.id).catch(() => [])])));
       const suspended = new Set(running.filter((p) => p.suspended).map((p) => p.id));
       setRows(buildRows(cases, open, tasks, groups, suspended));
       setDefinitions(defs);

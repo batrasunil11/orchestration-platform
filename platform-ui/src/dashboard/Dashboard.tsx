@@ -1,18 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, Box, Paper, Stack, Typography, useTheme } from '@mui/material';
 import { BarChart } from '@mui/x-charts/BarChart';
-import {
-  listFinishedProcesses,
-  listFinishedTasks,
-  listProcessInstances,
-  listTasks,
-  type EngineTask,
-  type HistoricProcessInstance,
-  type HistoricTask,
-  type ProcessInstance
-} from '../api/engine';
 import { groupLabel, type Persona } from '../personas';
 import { CaseMonitor } from '../cases/CaseMonitor';
+import { type EngineTask, type HistoricProcessInstance, type HistoricTask, type ProcessInstance } from '@orchestration/client';
+import { client } from '../client';
 
 interface Snapshot {
   tasks: EngineTask[];
@@ -57,10 +49,10 @@ export function Dashboard({ persona }: { persona: Persona }) {
   const refresh = useCallback(async () => {
     try {
       const [tasks, running, finished, finishedTasks] = await Promise.all([
-        listTasks([]),
-        listProcessInstances(),
-        listFinishedProcesses(),
-        listFinishedTasks()
+        client.tasks.all(),
+        client.cases.running(),
+        client.cases.finished(),
+        client.tasks.finished()
       ]);
       // Queue sizes come from each task's candidate groups; fetch them in one pass
       const links = await Promise.all(

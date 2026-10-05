@@ -4,13 +4,13 @@ import { useEffect, useState } from 'react';
 import { Box, Stack, Typography } from '@mui/material';
 import type BpmnModeler from 'bpmn-js/lib/Modeler';
 import { is } from 'bpmn-js/lib/util/ModelUtil';
-import type { AgentInfo, ConnectorInfo } from '../../api/catalog';
 import { service, writer, type Canvas, type DiagramElement, type EventBus } from '../services';
 import { bo, documentation, elementLabel, SERVICE_KINDS, serviceKind, setDocumentation, setProps } from './elementModel';
 import { TextProp } from './fields';
 import { AdvancedSection, ElementSections } from './sections';
 import { NO_VARIABLES, type VariableContext } from './VariablePicker';
 import type { ProcessCatalog } from '../../forms/variables/variableCatalog';
+import { type AgentInfo, type ConnectorInfo } from '@orchestration/client';
 
 export interface EditorCatalog {
   connectors: ConnectorInfo[];
