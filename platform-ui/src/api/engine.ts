@@ -63,10 +63,18 @@ async function get<T>(path: string): Promise<T> {
   return res.json();
 }
 
+/** The persona using the screens, sent as X-User so the engine knows who started a case or picked a task up */
+let currentUser: string | null = null;
+export const setCurrentUser = (user: string | null) => {
+  currentUser = user;
+};
+export const getCurrentUser = () => currentUser;
+const userHeaders = (): Record<string, string> => (currentUser ? { 'X-User': currentUser } : {});
+
 async function post<T>(path: string, body: unknown): Promise<T> {
   const res = await fetch(path, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...userHeaders() },
     body: JSON.stringify(body)
   });
   if (!res.ok) {
@@ -101,23 +109,35 @@ export function toVariables(values: Record<string, unknown>): EngineVariable[] {
     });
 }
 
+/** Starts a case as the current persona (the engine records the initiator) */
 export const startProcess = (processDefinitionKey: string, values: Record<string, unknown>) =>
-  post<ProcessInstance>('/process-api/runtime/process-instances', {
-    processDefinitionKey,
-    variables: toVariables(values)
-  });
+  post<ProcessInstance>('/api/cases/start', { processKey: processDefinitionKey, variables: values });
 
-export async function listTasks(candidateGroups: string[]): Promise<EngineTask[]> {
+/** Picks a task up for the current persona; the engine refuses (409) when someone else already has it */
+export async function claimTask(taskId: string): Promise<void> {
+  const res = await fetch(`/api/cases/tasks/${taskId}/claim`, { method: 'POST', headers: userHeaders() });
+  if (!res.ok) {
+    const body = (await res.json().catch(() => null)) as { message?: string } | null;
+    throw new Error(body?.message ?? `${res.status} ${res.statusText}`);
+  }
+}
+
+export async function unclaimTask(taskId: string): Promise<void> {
+  const res = await fetch(`/api/cases/tasks/${taskId}/unclaim`, { method: 'POST', headers: userHeaders() });
+  if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
+}
+
+/** Tasks in the persona's queues (unassigned, or picked up by anyone in the queue) plus the ones assigned to them */
+export async function listTasks(candidateGroups: string[], assignee: string | null = currentUser): Promise<EngineTask[]> {
   if (candidateGroups.length === 0) {
     return (await get<Page<EngineTask>>('/process-api/runtime/tasks?size=200&sort=createTime&order=desc')).data;
   }
-  const pages = await Promise.all(
-    candidateGroups.map((group) =>
-      get<Page<EngineTask>>(
-        `/process-api/runtime/tasks?candidateGroup=${encodeURIComponent(group)}&size=200&sort=createTime&order=desc`
-      )
-    )
-  );
+  const pages = await Promise.all([
+    ...candidateGroups.map((group) => get<Page<EngineTask>>(`/process-api/runtime/tasks?candidateGroup=${encodeURIComponent(group)}&size=200&sort=createTime&order=desc`)),
+    // a picked-up task leaves the candidate-group query; the queue still sees it through candidateOrAssigned
+    ...candidateGroups.map((group) => get<Page<EngineTask>>(`/process-api/runtime/tasks?candidateGroup=${encodeURIComponent(group)}&ignoreAssignee=true&size=200&sort=createTime&order=desc`).catch(() => ({ data: [], total: 0 }))),
+    ...(assignee ? [get<Page<EngineTask>>(`/process-api/runtime/tasks?assignee=${encodeURIComponent(assignee)}&size=200&sort=createTime&order=desc`)] : [])
+  ]);
   const seen = new Set<string>();
   return pages
     .flatMap((p) => p.data)

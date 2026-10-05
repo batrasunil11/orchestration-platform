@@ -19,6 +19,9 @@ export interface EditorCatalog {
   processes: { key: string; name: string }[];
   forms: { key: string; title: string }[];
   groups: string[];
+  /** From the directory: what each group is, and who belongs to it */
+  groupInfo?: { id: string; label: string; description?: string }[];
+  people?: { id: string; name: string; title?: string; groups: string[] }[];
 }
 
 interface PropertiesPanelProps {

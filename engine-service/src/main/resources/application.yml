@@ -53,6 +53,31 @@ platform:
   # hierarchy's parent, any other {name} a parameter the control fills from the case; {self} is this
   # service. Header values may say {env:NAME} to read a secret from the environment. These three call the mock systems of this
   # service and show the three common API shapes: a plain array, a dependent list, an enveloped reply.
+  # People and groups (a stand-in for the corporate directory until login arrives). Groups are the queues
+  # tasks go to: a small, stable set of roles, mapped to directory groups in an enterprise.
+  directory:
+    groups:
+      - { id: RELATIONSHIP_MANAGER, label: Relationship managers, description: Own the client relationship; start requests and answer questions }
+      - { id: KYC_ANALYST, label: KYC analysts, description: Review onboarding files and screening results }
+      - { id: KYC_SENIOR, label: Senior KYC officers, description: Second pair of eyes on high-risk onboarding }
+      - { id: CREDIT_ANALYST, label: Credit analysts, description: Assess credit requests and write the memo }
+      - { id: DIRECTOR, label: Credit directors, description: Approve within their delegated authority; four-eyes on analyst decisions }
+      - { id: MANAGING_DIRECTOR, label: Managing directors, description: Approve the largest requests; confirm director decisions }
+      - { id: CREDIT_COMMITTEE, label: Credit committee, description: Decides appetite breaches and the largest exposures }
+      - { id: OPS_SETTLEMENTS, label: Settlement operations, description: Repair and release failing settlements }
+      - { id: OPS_SSI, label: Standing instructions desk, description: Maintain settlement instructions }
+      - { id: OPS_CLIENT_SERVICE, label: Client service, description: Contact clients about breaks }
+      - { id: OPS_SUPERVISOR, label: Operations supervisors, description: Escalations and cut-off decisions }
+    users:
+      - { id: rm, name: Dana Whitfield, email: dana@example.com, title: Relationship manager, groups: [RELATIONSHIP_MANAGER] }
+      - { id: analyst, name: Priya Nair, email: priya@example.com, title: KYC analyst, groups: [KYC_ANALYST] }
+      - { id: senior, name: Marcus Lee, email: marcus@example.com, title: Senior KYC officer, groups: [KYC_SENIOR, KYC_ANALYST], supervisor: true }
+      - { id: credit-analyst, name: Omar Haddad, email: omar@example.com, title: Credit analyst, groups: [CREDIT_ANALYST] }
+      - { id: director, name: Chen Wei, email: chen@example.com, title: Credit director, groups: [DIRECTOR, CREDIT_ANALYST] }
+      - { id: md, name: Aisha Rahman, email: aisha@example.com, title: Managing director, groups: [MANAGING_DIRECTOR, DIRECTOR], supervisor: true }
+      - { id: committee, name: Credit committee secretary, email: committee@example.com, title: Committee secretary, groups: [CREDIT_COMMITTEE] }
+      - { id: ops, name: Sam Okafor, email: sam@example.com, title: Settlement operations, groups: [OPS_SETTLEMENTS, OPS_SSI, OPS_CLIENT_SERVICE] }
+      - { id: ops-supervisor, name: Lena Berg, email: lena@example.com, title: Operations supervisor, groups: [OPS_SUPERVISOR, OPS_SETTLEMENTS, OPS_SSI, OPS_CLIENT_SERVICE], supervisor: true }
   # HTTP connectors defined without code: a process step calls the URL with case data filled into {field}
   # placeholders and copies parts of the reply (dotted paths) into case data. More can be defined under Data.
   connectors:

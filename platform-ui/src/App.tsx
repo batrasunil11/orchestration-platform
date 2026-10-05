@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AppBar, Box, MenuItem, Paper, Tab, Tabs, TextField, Toolbar, Typography } from '@mui/material';
 import { Inbox } from './tasks/Inbox';
 import { StartCase } from './tasks/StartCase';
@@ -8,19 +8,30 @@ import { FormsPage } from './forms/FormsPage';
 import { Dashboard } from './dashboard/Dashboard';
 import { ModelsPage } from './models/ModelsPage';
 import { DataPage } from './data/DataPage';
-import { PERSONAS } from './personas';
+import { PERSONAS, type Persona } from './personas';
+import { loadDirectory, personasFrom } from './api/directory';
+import { setCurrentUser } from './api/engine';
 
 const TABS = ['Inbox', 'Start', 'Process', 'Rules', 'Forms', 'Data', 'Dashboard', 'Models'];
 const EDITOR_TABS = new Set([2, 3, 4, 5]);
 
 export function App() {
   const [tab, setTab] = useState(0);
+  const [personas, setPersonas] = useState<Persona[]>(PERSONAS);
   const [personaId, setPersonaId] = useState(PERSONAS[0].id);
+  // People come from the engine's directory; the bundled list is the fallback until it answers
+  useEffect(() => {
+    loadDirectory().then((d) => d.users.length && setPersonas(personasFrom(d.users)));
+  }, []);
   // Models to show first when another screen asks to open one
   const [rulesKey, setRulesKey] = useState<string | undefined>();
   const [processKey, setProcessKey] = useState<string | undefined>();
   const [formKey, setFormKey] = useState<string | undefined>();
-  const persona = PERSONAS.find((p) => p.id === personaId)!;
+  const persona = personas.find((p) => p.id === personaId) ?? personas[0];
+  // The current user, for the engine (who started a case, who picked a task up)
+  useEffect(() => {
+    setCurrentUser(persona.id === 'everyone' ? null : persona.id);
+  }, [persona.id]);
 
   return (
     <Box sx={{ height: '100vh', display: 'flex', flexDirection: 'column' }}>
@@ -47,7 +58,7 @@ export function App() {
               '& fieldset': { border: 0 }
             }}
           >
-            {PERSONAS.map((p) => (
+            {personas.map((p) => (
               <MenuItem key={p.id} value={p.id}>
                 {p.name} · {p.role}
               </MenuItem>

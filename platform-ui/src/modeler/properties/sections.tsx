@@ -144,7 +144,21 @@ export function RepeatSection({ element, w, variables = NO_VARIABLES }: { elemen
   );
 }
 
-function ProcessSection({ element, w }: SectionProps) {
+/** "Credit analysts (CREDIT_ANALYST)" from the directory, or a readable form of the id */
+const groupName = (catalog: EditorCatalog, id: string) => {
+  const info = catalog.groupInfo?.find((g) => g.id === id);
+  return `${info?.label ?? groupLabel(id)} (${id})`;
+};
+
+/** Who is in the queue, so the modeller sees the task will reach someone */
+const queueHelper = (catalog: EditorCatalog, value: string | undefined) => {
+  if (!value || value.startsWith('${')) return 'Pick a group (a queue), or type ${variable} when a rules table decides the queue.';
+  const members = (catalog.people ?? []).filter((p) => value.split(',').some((g) => p.groups.includes(g.trim())));
+  const info = catalog.groupInfo?.find((g) => g.id === value.trim());
+  return `${info?.description ? `${info.description}. ` : ''}${members.length ? `In this queue: ${members.map((p) => p.name).join(', ')}.` : 'Nobody in the directory belongs to this group yet.'}`;
+};
+
+function ProcessSection({ element, w, catalog }: SectionProps) {
   const b = bo(element);
   return (
     <Section>
@@ -159,7 +173,8 @@ function ProcessSection({ element, w }: SectionProps) {
       <ChoiceProp
         label="Who may start it"
         value={b.get('flowable:candidateStarterGroups')}
-        options={['']}
+        options={catalog.groups}
+        optionLabel={(g) => groupName(catalog, g)}
         onCommit={(v) => setProps(w, element, { 'flowable:candidateStarterGroups': v || undefined })}
         helper="Leave empty for anyone. Comma-separate several groups."
       />
@@ -211,10 +226,10 @@ function UserTaskSection({ element, w, catalog, variables, onOpenForm }: Section
         label="Queue (group)"
         value={b.get('flowable:candidateGroups')}
         options={catalog.groups}
-        optionLabel={(g) => (g.startsWith('${') ? g : `${groupLabel(g)} (${g})`)}
+        optionLabel={(g) => (g.startsWith('${') ? g : groupName(catalog, g))}
         onCommit={(v) => setProps(w, element, { 'flowable:candidateGroups': v || undefined })}
         error={!b.get('flowable:candidateGroups') && !b.get('flowable:assignee')}
-        helper={'Pick a group, or type ${variable} when a rules table decides the queue.'}
+        helper={queueHelper(catalog, b.get('flowable:candidateGroups'))}
       />
       <DurationProp
         label="Due in"
@@ -232,10 +247,11 @@ function UserTaskSection({ element, w, catalog, variables, onOpenForm }: Section
         label="Assign to one person (optional)"
         value={b.get('flowable:assignee')}
         variables={variables}
+        people={catalog.people}
         expressions
-        writing
+        mono={false}
         onCommit={(v) => setProps(w, element, { 'flowable:assignee': v || undefined })}
-        helper="A user id, ${initiator} (who started the case), or ${variable} holding a user id; usually left empty so the queue picks the task up."
+        helper="Someone from the directory, ${initiator} (who started the case), or ${variable} holding a user id. Usually left empty so the queue picks the task up."
       />
       <RepeatSection element={element} w={w} variables={variables} />
     </Section>

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   Alert,
+  Button,
   Box,
   Chip,
   Drawer,
@@ -14,7 +15,8 @@ import {
 } from '@mui/material';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import CloseIcon from '@mui/icons-material/Close';
-import { completeTask, listTasks, taskGroups, taskVariables, type EngineTask } from '../api/engine';
+import { claimTask, completeTask, listTasks, taskGroups, taskVariables, unclaimTask, type EngineTask } from '../api/engine';
+import { loadDirectory, type DirectoryUser } from '../api/directory';
 import { groupLabel, type Persona } from '../personas';
 import { TaskForm } from '../forms';
 import { useForms } from '../forms/formsStore';
@@ -41,15 +43,38 @@ export function Inbox({ persona }: InboxProps) {
   const [context, setContext] = useState<Record<string, unknown>>({});
   const [groups, setGroups] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
+  const [people, setPeople] = useState<DirectoryUser[]>([]);
+  const [claimError, setClaimError] = useState<string | null>(null);
+  useEffect(() => {
+    loadDirectory().then((d) => setPeople(d.users));
+  }, []);
+  const personName = (id: string | null) => (id ? (people.find((u) => u.id === id)?.name ?? id) : '');
+  const mine = persona.groups.length > 0;
+
+  const pickUp = async (task: EngineTask) => {
+    setClaimError(null);
+    try {
+      await claimTask(task.id);
+      await refresh();
+      setSelected((t) => (t && t.id === task.id ? { ...t, assignee: persona.id } : t));
+    } catch (e) {
+      setClaimError(e instanceof Error ? e.message : String(e));
+    }
+  };
+  const putBack = async (task: EngineTask) => {
+    await unclaimTask(task.id);
+    await refresh();
+    setSelected((t) => (t && t.id === task.id ? { ...t, assignee: null } : t));
+  };
 
   const refresh = useCallback(async () => {
     try {
-      setTasks(await listTasks(persona.groups));
+      setTasks(await listTasks(persona.groups, mine ? persona.id : null));
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     }
-  }, [persona]);
+  }, [persona, mine]);
 
   useEffect(() => {
     refresh();
@@ -111,6 +136,7 @@ export function Inbox({ persona }: InboxProps) {
                     <span>{task.name}</span>
                     {task.priority >= 80 && <Chip size="small" color="warning" label="high priority" />}
                     {isOverdue(task) && <Chip size="small" color="error" label="overdue" />}
+                    {task.assignee && <Chip size="small" color={task.assignee === persona.id ? 'primary' : 'default'} variant="outlined" label={task.assignee === persona.id ? 'yours' : `${personName(task.assignee)} is on it`} data-testid="assignee-chip" />}
                   </Stack>
                 }
                 secondary={`${task.processDefinitionId.split(':')[0]} · created ${relative(task.createTime)}${
@@ -142,13 +168,26 @@ export function Inbox({ persona }: InboxProps) {
                 <Typography variant="h6">{selected.name}</Typography>
                 <Typography variant="body2" color="text.secondary">
                   {groups.map(groupLabel).join(', ')}
+                  {selected.assignee && ` · picked up by ${personName(selected.assignee)}`}
                   {selected.dueDate && ` · due ${new Date(selected.dueDate).toLocaleString()}`}
                 </Typography>
               </Box>
+              {mine && !selected.assignee && (
+                <Button size="small" variant="outlined" onClick={() => pickUp(selected)} data-testid="pick-up" sx={{ mr: 1, whiteSpace: 'nowrap' }}>
+                  Pick up
+                </Button>
+              )}
+              {mine && selected.assignee === persona.id && (
+                <Button size="small" variant="text" onClick={() => putBack(selected)} data-testid="put-back" sx={{ mr: 1, whiteSpace: 'nowrap' }}>
+                  Put back in the queue
+                </Button>
+              )}
               <IconButton onClick={() => setSelected(null)} aria-label="close">
                 <CloseIcon />
               </IconButton>
             </Stack>
+            {selected.assignee && selected.assignee !== persona.id && <Alert severity="info">{personName(selected.assignee)} has picked this task up. You can still complete it, or ask them.</Alert>}
+            {claimError && <Alert severity="warning">{claimError}</Alert>}
             {form ? (
               <TaskForm form={form} context={context} submitLabel="Complete task" busy={busy} onSubmit={complete} />
             ) : (

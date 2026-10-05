@@ -676,6 +676,22 @@ const amountBox = await drawer().getByLabel('Amount (USD)').boundingBox();
 const decisionBox = await drawer().getByText('Decision', { exact: false }).first().boundingBox();
 check(drawerBox.width >= 800 && decisionBox.x > amountBox.x + amountBox.width - 5, `inbox drawer widened for the two-cell row (${Math.round(drawerBox.width)}px) and lays it out side by side`);
 check((await drawer().textContent()).includes('Facility details'), 'section heading shown in the inbox');
+// pick the task up as Chen (the persona in the DIRECTOR queue), then put it back
+if (lookupsReal) {
+  await page.keyboard.press('Escape');
+  await drawer().waitFor({ state: 'hidden', timeout: 10000 });
+  await persona('Chen');
+  await openInboxTask(caseId);
+  await drawer().getByTestId('pick-up').click();
+  await page.waitForTimeout(800);
+  const task = (await (await page.request.get(`${BASE}/process-api/runtime/tasks?processInstanceId=${caseId}`)).json()).data[0];
+  check(task.assignee === 'director', `Pick up assigns the task to the persona (${task.assignee})`);
+  check((await page.locator('.MuiListItemButton-root', { hasText: 'Review and approve credit request' }).first().textContent()).includes('yours'), 'the inbox marks the task as yours');
+  await drawer().getByTestId('put-back').click();
+  await page.waitForTimeout(800);
+  const back = (await (await page.request.get(`${BASE}/process-api/runtime/tasks?processInstanceId=${caseId}`)).json()).data[0];
+  check(back.assignee === null, 'Put back returns it to the queue');
+}
 await drawer().getByLabel('Approve').check();
 await page.screenshot({ path: `${OUT}/forms-inbox.png` });
 await drawer().getByRole('button', { name: 'Complete task' }).click();

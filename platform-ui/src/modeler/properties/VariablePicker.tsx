@@ -28,6 +28,8 @@ interface VariablePickerProps {
   /** The field is being written, not read: no "does not exist yet" warning */
   writing?: boolean;
   mono?: boolean;
+  /** People from the directory, offered first (assignee pickers) */
+  people?: { id: string; name: string; title?: string }[];
 }
 
 const describe = (v: VariableInfo) => {
@@ -36,12 +38,13 @@ const describe = (v: VariableInfo) => {
   return [type, by ? `set by ${by.step}` : 'read only'].filter(Boolean).join(' · ');
 };
 
-export function VariablePicker({ label, value, variables, onCommit, helper, placeholder, error, expressions, writing, mono }: VariablePickerProps) {
+export function VariablePicker({ label, value, variables, onCommit, helper, placeholder, error, expressions, writing, mono, people }: VariablePickerProps) {
   const [input, setInput] = useState(value ?? '');
   useEffect(() => setInput(value ?? ''), [value]);
   const all = variables.catalog?.variables ?? [];
   const names = all.map((v) => v.name);
-  const options = expressions ? [...names, ...names.map((n) => `\${${n}}`)] : names;
+  const personIds = (people ?? []).map((p) => p.id);
+  const options = [...personIds, ...(expressions ? ['${initiator}', ...names.map((n) => `\${${n}}`)] : names)];
   const commit = (next: string | null) => {
     const v = (next ?? '').trim();
     if (v !== (value ?? '')) onCommit(v);
@@ -49,7 +52,9 @@ export function VariablePicker({ label, value, variables, onCommit, helper, plac
   const plain = (value ?? '').replace(/^\$\{\s*|\s*\}$/g, '').split('.')[0];
   const known = all.find((v) => v.name === plain);
   const missingHere = !writing && plain && variables.availableHere && !variables.availableHere.has(plain);
-  const unknown = !writing && plain && variables.catalog && !known && !/^(execution|initiator|loopCounter|nrOf)/.test(plain);
+  const isPerson = personIds.includes(value ?? '');
+  const isExpression = (value ?? '').startsWith('${');
+  const unknown = !writing && !isPerson && (!expressions || isExpression) && plain && variables.catalog && !known && !/^(execution|initiator|loopCounter|nrOf)/.test(plain);
   const warning = missingHere
     ? `${plain} does not exist yet when this step runs${known?.sources[0] ? ` (it is set by ${known.sources[0].step}, later)` : ''}.`
     : unknown
@@ -71,6 +76,7 @@ export function VariablePicker({ label, value, variables, onCommit, helper, plac
       }}
       renderOption={(props, option) => {
         const { key: _key, ...rest } = props as typeof props & { key?: string };
+        const person = people?.find((p) => p.id === option);
         const info = all.find((v) => v.name === option.replace(/^\$\{\s*|\s*\}$/g, ''));
         const here = variables.availableHere ? variables.availableHere.has(option.replace(/^\$\{\s*|\s*\}$/g, '')) : true;
         return (
@@ -79,6 +85,17 @@ export function VariablePicker({ label, value, variables, onCommit, helper, plac
               <Typography variant="body2" sx={{ fontFamily: 'monospace', fontSize: 12.5, color: here || writing ? 'text.primary' : 'text.disabled' }}>
                 {option}
               </Typography>
+              {person && (
+                <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+                  {person.name}
+                  {person.title ? ` · ${person.title}` : ''}
+                </Typography>
+              )}
+              {option === '${initiator}' && (
+                <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+                  whoever started the case
+                </Typography>
+              )}
               {info && (
                 <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
                   {describe(info)}

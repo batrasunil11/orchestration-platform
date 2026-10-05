@@ -15,6 +15,7 @@ import { listAgents, listConnectors } from '../api/catalog';
 import { ALL_DECISIONS, ALL_FORMS, ALL_PROCESSES } from '../usecases/catalog';
 import { ALL_GROUPS } from '../personas';
 import { loadForms } from '../forms/formsStore';
+import { loadDirectory } from '../api/directory';
 import { PropertiesPanel, type EditorCatalog } from './properties/PropertiesPanel';
 import { platformPaletteModule } from './palette/platformPalette';
 import { installBadges } from './badges';
@@ -54,11 +55,12 @@ const contextFrom = (catalog: EditorCatalog): ValidationContext => ({
 
 /** Connectors and agents from the engine, deployed models and published forms from the registry; falls back to what ships with the UI */
 async function loadCatalog(): Promise<EditorCatalog> {
-  const [connectors, agents, models, forms] = await Promise.all([
+  const [connectors, agents, models, forms, directory] = await Promise.all([
     listConnectors().catch(() => []),
     listAgents().catch(() => []),
     listModels().catch(() => []),
-    loadForms(true)
+    loadForms(true),
+    loadDirectory()
   ]);
   // Most recently deployed first, so what is being worked on is at the top of the lists
   const deployedAt = new Map<string, number>();
@@ -76,7 +78,10 @@ async function loadCatalog(): Promise<EditorCatalog> {
     agents,
     decisions: merge(LOCAL_CATALOG.decisions, 'DMN'),
     processes: merge(LOCAL_CATALOG.processes, 'BPMN'),
-    forms: recentFirst(forms.map((f) => ({ key: f.key, title: f.title })), 'FORM', (f) => f.title)
+    forms: recentFirst(forms.map((f) => ({ key: f.key, title: f.title })), 'FORM', (f) => f.title),
+    groups: directory.groups.length ? directory.groups.map((g) => g.id) : LOCAL_CATALOG.groups,
+    groupInfo: directory.groups,
+    people: directory.users
   };
 }
 
