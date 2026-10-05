@@ -59,7 +59,10 @@ platform:
   # service. Header values may say {env:NAME} to read a secret from the environment. These three call the mock systems of this
   # service and show the three common API shapes: a plain array, a dependent list, an enveloped reply.
   # People and groups (a stand-in for the corporate directory until login arrives). Groups are the queues
-  # tasks go to: a small, stable set of roles, mapped to directory groups in an enterprise.
+  # tasks go to: a small, stable set of roles, mapped to directory groups in an enterprise. A user's role
+  # says what they may change in the platform: viewer (nothing), rules (rules tables), author (processes,
+  # forms, rules, data sources, connectors, dashboards), admin (plus projects and deleting models). Working
+  # cases is a matter of groups, not of the role.
   directory:
     groups:
       - { id: RELATIONSHIP_MANAGER, label: Relationship managers, description: Own the client relationship; start requests and answer questions }
@@ -74,15 +77,15 @@ platform:
       - { id: OPS_CLIENT_SERVICE, label: Client service, description: Contact clients about breaks }
       - { id: OPS_SUPERVISOR, label: Operations supervisors, description: Escalations and cut-off decisions }
     users:
-      - { id: rm, name: Dana Whitfield, email: dana@example.com, title: Relationship manager, groups: [RELATIONSHIP_MANAGER] }
-      - { id: analyst, name: Priya Nair, email: priya@example.com, title: KYC analyst, groups: [KYC_ANALYST] }
-      - { id: senior, name: Marcus Lee, email: marcus@example.com, title: Senior KYC officer, groups: [KYC_SENIOR, KYC_ANALYST], supervisor: true }
-      - { id: credit-analyst, name: Omar Haddad, email: omar@example.com, title: Credit analyst, groups: [CREDIT_ANALYST] }
-      - { id: director, name: Chen Wei, email: chen@example.com, title: Credit director, groups: [DIRECTOR, CREDIT_ANALYST] }
-      - { id: md, name: Aisha Rahman, email: aisha@example.com, title: Managing director, groups: [MANAGING_DIRECTOR, DIRECTOR], supervisor: true }
-      - { id: committee, name: Credit committee secretary, email: committee@example.com, title: Committee secretary, groups: [CREDIT_COMMITTEE] }
-      - { id: ops, name: Sam Okafor, email: sam@example.com, title: Settlement operations, groups: [OPS_SETTLEMENTS, OPS_SSI, OPS_CLIENT_SERVICE] }
-      - { id: ops-supervisor, name: Lena Berg, email: lena@example.com, title: Operations supervisor, groups: [OPS_SUPERVISOR, OPS_SETTLEMENTS, OPS_SSI, OPS_CLIENT_SERVICE], supervisor: true }
+      - { id: rm, name: Dana Whitfield, email: dana@example.com, title: Relationship manager, groups: [RELATIONSHIP_MANAGER], role: author }
+      - { id: analyst, name: Priya Nair, email: priya@example.com, title: KYC analyst, groups: [KYC_ANALYST], role: rules }
+      - { id: senior, name: Marcus Lee, email: marcus@example.com, title: Senior KYC officer, groups: [KYC_SENIOR, KYC_ANALYST], supervisor: true, role: author }
+      - { id: credit-analyst, name: Omar Haddad, email: omar@example.com, title: Credit analyst, groups: [CREDIT_ANALYST], role: viewer }
+      - { id: director, name: Chen Wei, email: chen@example.com, title: Credit director, groups: [DIRECTOR, CREDIT_ANALYST], role: rules }
+      - { id: md, name: Aisha Rahman, email: aisha@example.com, title: Managing director, groups: [MANAGING_DIRECTOR, DIRECTOR], supervisor: true, role: admin }
+      - { id: committee, name: Credit committee secretary, email: committee@example.com, title: Committee secretary, groups: [CREDIT_COMMITTEE], role: viewer }
+      - { id: ops, name: Sam Okafor, email: sam@example.com, title: Settlement operations, groups: [OPS_SETTLEMENTS, OPS_SSI, OPS_CLIENT_SERVICE], role: viewer }
+      - { id: ops-supervisor, name: Lena Berg, email: lena@example.com, title: Operations supervisor, groups: [OPS_SUPERVISOR, OPS_SETTLEMENTS, OPS_SSI, OPS_CLIENT_SERVICE], supervisor: true, role: admin }
   # HTTP connectors defined without code: a process step calls the URL with case data filled into {field}
   # placeholders and copies parts of the reply (dotted paths) into case data. More can be defined under Data.
   connectors:

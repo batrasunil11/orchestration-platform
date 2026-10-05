@@ -11,6 +11,8 @@ import 'dmn-js/dist/assets/dmn-js-literal-expression.css';
 import 'dmn-js/dist/assets/dmn-font/css/dmn-embedded.css';
 import { EditorFrame, type Notice } from './EditorFrame';
 import { ModelPicker } from './ModelPicker';
+import { useCan } from '../project/ProjectContext';
+import { isStarter, bundledOr, starterDecision } from '../project/bundled';
 import { NewModelDialog } from './NewModelDialog';
 import { ALL_DECISIONS } from '../usecases/catalog';
 import { mergeModels, sortModels, statusLabel, type EditorModel } from './editorModels';
@@ -21,21 +23,31 @@ import { client } from '../client';
 interface RulesEditorProps {
   /** Rules table to open first (for example when coming from a rules task in the process editor) */
   initialKey?: string;
+  /** Called whenever another model is shown, so the page URL can follow */
+  onModelChange?: (key: string) => void;
 }
 
 const NEW_HINT = 'Rename the input and output, add rows, then save a draft or deploy.';
 
-export function RulesEditor({ initialKey }: RulesEditorProps) {
+export function RulesEditor({ initialKey, onModelChange }: RulesEditorProps) {
   const container = useRef<HTMLDivElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const modeler = useRef<DmnModeler | null>(null);
   const pendingXml = useRef<string | null>(null);
   /** The table as last loaded or saved, to tell whether the person changed it since */
   const baseline = useRef('');
-  const [models, setModels] = useState<EditorModel[]>(() => mergeModels('DMN', ALL_DECISIONS, []));
+  const [models, setModels] = useState<EditorModel[]>(() => mergeModels('DMN', bundledOr(ALL_DECISIONS, starterDecision), []));
   const [model, setModel] = useState<EditorModel>(
     () => models.find((d) => d.key === initialKey) ?? models.find((d) => d.key === ALL_DECISIONS[0].key) ?? models[0]
   );
+  const can = useCan();
+  const editable = can('EDIT_RULES');
+  // The route follows the model shown, but only once the registry has answered: before that the model is a
+  // bundled fallback and reporting it would overwrite the key the URL asked for
+  const [registryLoaded, setRegistryLoaded] = useState(false);
+  useEffect(() => {
+    if (registryLoaded) onModelChange?.(model.key);
+  }, [registryLoaded, model.key, onModelChange]);
   const [reloadToken, setReloadToken] = useState(0);
   const [results, setResults] = useState<DecisionTestResult[] | null>(null);
   const [testing, setTesting] = useState(false);
@@ -52,11 +64,13 @@ export function RulesEditor({ initialKey }: RulesEditorProps) {
 
   const refreshModels = useCallback(async (selectKey?: string) => {
     const registry = await client.models.list().catch(() => []);
-    const merged = mergeModels('DMN', ALL_DECISIONS, registry);
+    const merged = mergeModels('DMN', bundledOr(ALL_DECISIONS, starterDecision), registry);
     const unsaved = (prev: EditorModel[]) =>
       prev.filter((m) => !merged.some((r) => r.key === m.key)).map((m) => ({ ...m, status: 'new' as const, draftId: undefined }));
     setModels((prev) => sortModels([...merged, ...unsaved(prev)]));
-    setModel((prev) => merged.find((m) => m.key === (selectKey ?? prev.key)) ?? unsaved([prev])[0]);
+    // Without a key to select, a starting point gives way to the newest real model of the project
+    setModel((prev) => (!selectKey && isStarter(prev) ? (merged.find((m) => !isStarter(m)) ?? prev) : (merged.find((m) => m.key === (selectKey ?? prev.key)) ?? unsaved([prev])[0])));
+    setRegistryLoaded(true);
   }, []);
 
   useEffect(() => {
@@ -191,6 +205,7 @@ export function RulesEditor({ initialKey }: RulesEditorProps) {
 
   return (
     <EditorFrame
+      permission="EDIT_RULES"
       title={model.name}
       hint={model.hint + ' Lists like "BB","B" and ranges like [1..5] are fine.' + (testCount ? ' Run the tests, then deploy.' : '')}
       status={<Chip size="small" label={statusLabel(model)} color={model.status === 'draft' ? 'warning' : model.status === 'deployed' ? 'success' : 'default'} variant="outlined" />}
@@ -198,8 +213,8 @@ export function RulesEditor({ initialKey }: RulesEditorProps) {
       notice={notice}
       actions={
         <>
-          <ModelPicker label="Rules table" models={models} value={model} onChange={setModel} isDirty={isDirty} deletable={(m) => !m.xml && m.status !== 'new'} onDelete={removeModel} caption={statusLabel} />
-          <Button variant="outlined" onClick={() => setNewOpen(true)}>
+          <ModelPicker label="Rules table" models={models} value={model} onChange={setModel} isDirty={isDirty} deletable={(m) => can('DELETE_MODELS') && !m.xml && m.status !== 'new'} onDelete={removeModel} caption={statusLabel} />
+          <Button variant="outlined" onClick={() => setNewOpen(true)} disabled={!editable}>
             New
           </Button>
           <Button variant="outlined" endIcon={<ArrowDropDownIcon />} onClick={(e) => setMenuAnchor(e.currentTarget)}>
@@ -244,7 +259,7 @@ export function RulesEditor({ initialKey }: RulesEditorProps) {
               if (file) importFile(file);
             }}
           />
-          <Button variant="outlined" onClick={save} sx={{ whiteSpace: 'nowrap' }}>
+          <Button variant="outlined" onClick={save} disabled={!editable} sx={{ whiteSpace: 'nowrap' }}>
             Save draft
           </Button>
           {testCount > 0 && (

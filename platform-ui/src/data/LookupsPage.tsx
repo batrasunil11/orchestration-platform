@@ -31,6 +31,7 @@ import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlined';
 import PlayArrowIcon from '@mui/icons-material/PlayArrow';
 import { type LookupDefinition, type LookupInfo, type LookupPreview } from '@orchestration/client';
 import { client } from '../client';
+import { useCan } from '../project/ProjectContext';
 
 const EMPTY: LookupDefinition = { name: '', label: '', description: '', kind: 'rest', url: '', method: 'GET', headers: {}, itemsPath: '', valueField: '', labelField: '', parentField: '', cacheSeconds: 300, values: [] };
 
@@ -67,6 +68,7 @@ interface LookupsPageProps {
 }
 
 export function LookupsPage({ initialName, onUse, compact }: LookupsPageProps) {
+  const mayEdit = useCan()('EDIT_DATA');
   const [infos, setInfos] = useState<LookupInfo[]>([]);
   const [selected, setSelected] = useState<string | null>(initialName ?? null);
   const [def, setDef] = useState<LookupDefinition | null>(null);
@@ -165,7 +167,7 @@ export function LookupsPage({ initialName, onUse, compact }: LookupsPageProps) {
           <Typography variant="subtitle2" sx={{ flexGrow: 1 }}>
             Data sources
           </Typography>
-          <Button size="small" startIcon={<AddIcon />} onClick={() => setSelected('__new__')} data-testid="new-lookup">
+          <Button size="small" startIcon={<AddIcon />} onClick={() => setSelected('__new__')} disabled={!mayEdit} data-testid="new-lookup">
             New
           </Button>
         </Stack>
@@ -217,7 +219,7 @@ export function LookupsPage({ initialName, onUse, compact }: LookupsPageProps) {
               {info && <Chip size="small" variant="outlined" label={info.source === 'built-in' ? 'built in' : info.source === 'config' ? 'application.yml' : 'saved'} />}
               {dirty && <Chip size="small" color="warning" label="unsaved changes" />}
               {editable && selected !== '__new__' && (
-                <IconButton aria-label="delete data source" onClick={remove} size="small">
+                <IconButton aria-label="delete data source" onClick={remove} size="small" disabled={!mayEdit}>
                   <DeleteOutlineIcon fontSize="small" />
                 </IconButton>
               )}
@@ -227,7 +229,7 @@ export function LookupsPage({ initialName, onUse, compact }: LookupsPageProps) {
                 </Button>
               )}
               {editable && (
-                <Button variant="contained" onClick={save} disabled={!def.name.trim() || (def.kind === 'rest' && !def.url?.trim())} data-testid="save-lookup">
+                <Button variant="contained" onClick={save} disabled={!mayEdit || !def.name.trim() || (def.kind === 'rest' && !def.url?.trim())} data-testid="save-lookup">
                   Save
                 </Button>
               )}

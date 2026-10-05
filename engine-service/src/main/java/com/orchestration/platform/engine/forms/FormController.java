@@ -1,6 +1,8 @@
 package com.orchestration.platform.engine.forms;
 
 import com.orchestration.platform.engine.registry.ModelVersion;
+import com.orchestration.platform.engine.security.Permission;
+import com.orchestration.platform.engine.security.PermissionService;
 import java.util.List;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
@@ -10,6 +12,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -20,9 +23,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class FormController {
 
     private final FormService forms;
+    private final PermissionService permissions;
 
-    public FormController(FormService forms) {
+    public FormController(FormService forms, PermissionService permissions) {
         this.forms = forms;
+        this.permissions = permissions;
     }
 
     @GetMapping
@@ -37,8 +42,9 @@ public class FormController {
 
     /** Publishes the definition in the body as the next version of its key. */
     @PostMapping
-    public ModelVersion publish(@RequestBody String json, @RequestParam(required = false) String author) {
-        return forms.publish(json, author);
+    public ModelVersion publish(@RequestBody String json, @RequestParam(required = false) String author, @RequestHeader(value = "X-User", required = false) String user) {
+        permissions.require(user, Permission.EDIT_FORMS);
+        return forms.publish(json, author != null && !author.isBlank() ? author : user);
     }
 
     @ExceptionHandler(IllegalArgumentException.class)

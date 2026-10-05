@@ -1,5 +1,7 @@
 package com.orchestration.platform.engine.lookups;
 
+import com.orchestration.platform.engine.security.Permission;
+import com.orchestration.platform.engine.security.PermissionService;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -13,6 +15,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -28,8 +31,11 @@ public class LookupController {
 
     private final LookupService lookups;
 
-    public LookupController(LookupService lookups) {
+    private final PermissionService permissions;
+
+    public LookupController(LookupService lookups, PermissionService permissions) {
         this.lookups = lookups;
+        this.permissions = permissions;
     }
 
     @GetMapping
@@ -63,7 +69,8 @@ public class LookupController {
     }
 
     @PutMapping("/{name}")
-    public LookupDefinition save(@PathVariable String name, @RequestBody LookupDefinition definition) {
+    public LookupDefinition save(@PathVariable String name, @RequestBody LookupDefinition definition, @RequestHeader(value = "X-User", required = false) String user) {
+        permissions.require(user, Permission.EDIT_DATA);
         LookupDefinition named = new LookupDefinition(name, definition.label(), definition.description(), definition.kind(), definition.hierarchical(),
                 definition.values(), definition.url(), definition.method(), definition.headers(), definition.body(), definition.itemsPath(),
                 definition.valueField(), definition.labelField(), definition.parentField(), definition.cacheSeconds(), "saved");
@@ -71,7 +78,8 @@ public class LookupController {
     }
 
     @DeleteMapping("/{name}")
-    public ResponseEntity<Void> delete(@PathVariable String name) {
+    public ResponseEntity<Void> delete(@PathVariable String name, @RequestHeader(value = "X-User", required = false) String user) {
+        permissions.require(user, Permission.EDIT_DATA);
         return lookups.delete(name) ? ResponseEntity.noContent().build() : ResponseEntity.notFound().build();
     }
 

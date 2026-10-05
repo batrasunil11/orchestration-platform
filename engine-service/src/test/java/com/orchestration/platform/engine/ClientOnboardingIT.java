@@ -140,7 +140,7 @@ class ClientOnboardingIT {
         vars.put("principalOwner", owner);
         vars.put("expectedAnnualVolume", volume);
         vars.put("documentsProvided", "CERTIFICATE_OF_INCORPORATION,REGISTER_OF_DIRECTORS,OWNERSHIP_CHART");
-        return runtimeService.startProcessInstanceByKey("clientOnboarding", vars);
+        return runtimeService.startProcessInstanceByKeyAndTenantId("clientOnboarding", vars, "demo");
     }
 
     /** Plays the AI agent: acquire the waiting external job and complete it with a result. */

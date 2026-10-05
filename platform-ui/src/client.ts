@@ -3,6 +3,6 @@
 // switcher the project.
 import { createClient } from '@orchestration/client';
 
-export const client = createClient({ baseUrl: '' });
+export const client = createClient({ baseUrl: '', scopeCasesToProject: true });
 
 export type { PlatformClient } from '@orchestration/client';

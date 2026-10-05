@@ -15,12 +15,15 @@
     "check:rules-inputs": "node scripts/check-rules-inputs.mjs",
     "check:connectors": "node scripts/check-connectors.mjs",
     "check:assessment": "node scripts/check-assessment.mjs",
+    "check:projects": "node scripts/check-projects.mjs",
+    "check:roles": "node scripts/check-roles.mjs",
     "clean:tests": "node scripts/clean-test-models.mjs",
     "tutorial": "node scripts/tutorials/run.mjs",
     "tutorials": "node scripts/tutorials/run.mjs",
     "validate": "node scripts/validate-model.mjs",
     "diagrams": "node scripts/render-diagrams.mjs",
-    "docs": "node scripts/build-docs.mjs"
+    "docs": "node scripts/build-docs.mjs",
+    "shot": "node scripts/shot.mjs"
   },
   "dependencies": {
     "@ckeditor/ckeditor5-react": "^11.2.0",
@@ -58,7 +61,8 @@
     "feelin": "^8.2.0",
     "mui-tiptap": "^1.31.0",
     "react": "^19.3.0",
-    "react-dom": "^19.3.0"
+    "react-dom": "^19.3.0",
+    "react-router": "^7.18.4"
   },
   "devDependencies": {
     "@types/node": "^26.6.2",

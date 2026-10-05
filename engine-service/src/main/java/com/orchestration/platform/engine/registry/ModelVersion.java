@@ -2,7 +2,7 @@ package com.orchestration.platform.engine.registry;
 
 import java.time.Instant;
 
-/** One saved version of a process, rules or case model. */
+/** One saved version of a process, rules, form or dashboard model, in a project. */
 public record ModelVersion(
         String id,
         String key,
@@ -13,8 +13,12 @@ public record ModelVersion(
         String deploymentId,
         String status,
         String author,
-        Instant createdAt) {
+        Instant createdAt,
+        String project) {
 
-    /** FORM versions hold a JSON Schema form definition in source_xml; they are published, not deployed to the engine. */
-    public enum ModelType { BPMN, DMN, CMMN, FORM }
+    /**
+     * FORM versions hold a JSON Schema form definition in source_xml and DASHBOARD versions a dashboard
+     * settings JSON; both are published, not deployed to the engine.
+     */
+    public enum ModelType { BPMN, DMN, CMMN, FORM, DASHBOARD }
 }

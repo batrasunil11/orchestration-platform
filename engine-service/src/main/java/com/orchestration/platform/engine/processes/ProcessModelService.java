@@ -1,5 +1,6 @@
 package com.orchestration.platform.engine.processes;
 
+import com.orchestration.platform.engine.projects.ProjectContext;
 import com.orchestration.platform.engine.registry.ModelInspector;
 import com.orchestration.platform.engine.registry.ModelRegistry;
 import com.orchestration.platform.engine.registry.ModelVersion;
@@ -29,8 +30,10 @@ public class ProcessModelService {
     public ModelVersion deploy(String fileName, String xml, String author) {
         Element process = firstExecutableProcess(xml);
         String resourceName = fileName.endsWith(".bpmn20.xml") || fileName.endsWith(".bpmn") ? fileName : fileName + ".bpmn20.xml";
+        // The project is the tenant: cases started from this version carry it, and the inbox filters by it
         Deployment deployment = repositoryService.createDeployment()
                 .name(fileName)
+                .tenantId(ProjectContext.current())
                 .addString(resourceName, xml)
                 .deploy();
         return registry.record(ModelVersion.ModelType.BPMN, process.getAttribute("id"), process.getAttribute("name"),

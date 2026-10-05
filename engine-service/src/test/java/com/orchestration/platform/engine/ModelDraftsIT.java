@@ -34,7 +34,7 @@ class ModelDraftsIT {
     void aDraftIsSavedFromTheFileAloneReopenedAndReplacedWhenDeployed() throws IOException {
         String bpmn = read("credit-approval-routing/bpmn/credit-approval.bpmn20.xml");
 
-        ModelVersion draft = controller.saveDraft(new ModelController.ModelUpload(null, bpmn, "analyst"));
+        ModelVersion draft = controller.saveDraft(new ModelController.ModelUpload(null, bpmn, "analyst"), null);
         assertThat(draft.type()).isEqualTo(ModelVersion.ModelType.BPMN);
         assertThat(draft.key()).isEqualTo("creditApproval");
         assertThat(draft.name()).isEqualTo("Credit Approval Routing");
@@ -43,7 +43,7 @@ class ModelDraftsIT {
         assertThat(draft.fileName()).isEqualTo("creditApproval.bpmn20.xml");
 
         // Saving again replaces the same draft rather than adding one
-        ModelVersion again = controller.saveDraft(new ModelController.ModelUpload("my-file.bpmn20.xml", bpmn.replace("Credit Approval Routing", "Credit Approval v2"), "analyst"));
+        ModelVersion again = controller.saveDraft(new ModelController.ModelUpload("my-file.bpmn20.xml", bpmn.replace("Credit Approval Routing", "Credit Approval v2"), "analyst"), null);
         assertThat(again.id()).isEqualTo(draft.id());
         assertThat(again.name()).isEqualTo("Credit Approval v2");
         assertThat(registry.list().stream().filter(m -> m.key().equals("creditApproval"))).hasSize(1);
@@ -53,8 +53,8 @@ class ModelDraftsIT {
         assertThat(copy.xml()).contains("Credit Approval v2");
 
         // Deploying promotes the draft: version 1 exists, the draft is gone
-        controller.deployDecision(new ModelController.ModelUpload("approval-authority.dmn", read("credit-approval-routing/dmn/approval-authority.dmn"), "analyst"));
-        ModelVersion deployed = controller.deployProcess(new ModelController.ModelUpload("credit-approval.bpmn20.xml", bpmn, "analyst"));
+        controller.deployDecision(new ModelController.ModelUpload("approval-authority.dmn", read("credit-approval-routing/dmn/approval-authority.dmn"), "analyst"), null);
+        ModelVersion deployed = controller.deployProcess(new ModelController.ModelUpload("credit-approval.bpmn20.xml", bpmn, "analyst"), null);
         assertThat(deployed.version()).isEqualTo(1);
         assertThat(registry.findDraft(ModelVersion.ModelType.BPMN, "creditApproval")).isEmpty();
         copy = controller.workingCopy(ModelVersion.ModelType.BPMN, "creditApproval");
@@ -70,41 +70,41 @@ class ModelDraftsIT {
     @Test
     void aModelCanBeDeletedWithAllItsVersionsAndDeployments() throws IOException {
         String dmn = read("credit-limit-request/dmn/riskAppetite.dmn");
-        controller.deployDecision(new ModelController.ModelUpload("riskAppetite.dmn", dmn, "analyst"));
-        controller.deployDecision(new ModelController.ModelUpload("riskAppetite.dmn", dmn, "analyst"));
-        controller.saveDraft(new ModelController.ModelUpload(null, dmn, "analyst"));
+        controller.deployDecision(new ModelController.ModelUpload("riskAppetite.dmn", dmn, "analyst"), null);
+        controller.deployDecision(new ModelController.ModelUpload("riskAppetite.dmn", dmn, "analyst"), null);
+        controller.saveDraft(new ModelController.ModelUpload(null, dmn, "analyst"), null);
         assertThat(registry.list().stream().filter(m -> m.key().equals("riskAppetite"))).hasSize(3);
 
-        assertThat(controller.delete(ModelVersion.ModelType.DMN, "riskAppetite", false).getStatusCode().value()).isEqualTo(200);
+        assertThat(controller.delete(ModelVersion.ModelType.DMN, "riskAppetite", false, null).getStatusCode().value()).isEqualTo(200);
         assertThat(registry.list().stream().filter(m -> m.key().equals("riskAppetite"))).isEmpty();
-        assertThat(controller.delete(ModelVersion.ModelType.DMN, "riskAppetite", false).getStatusCode().value()).isEqualTo(404);
+        assertThat(controller.delete(ModelVersion.ModelType.DMN, "riskAppetite", false, null).getStatusCode().value()).isEqualTo(404);
     }
 
     @Test
     void aProcessWithRunningCasesIsNotDeletedUnlessCascaded() throws IOException {
-        controller.deployDecision(new ModelController.ModelUpload("approval-authority.dmn", read("credit-approval-routing/dmn/approval-authority.dmn"), "analyst"));
-        controller.deployProcess(new ModelController.ModelUpload("credit-approval.bpmn20.xml", read("credit-approval-routing/bpmn/credit-approval.bpmn20.xml"), "analyst"));
-        runtimeService.startProcessInstanceByKey("creditApproval", java.util.Map.of("exposureAmount", 1_000_000d, "internalRating", "A", "borrower", "Test Corp"));
+        controller.deployDecision(new ModelController.ModelUpload("approval-authority.dmn", read("credit-approval-routing/dmn/approval-authority.dmn"), "analyst"), null);
+        controller.deployProcess(new ModelController.ModelUpload("credit-approval.bpmn20.xml", read("credit-approval-routing/bpmn/credit-approval.bpmn20.xml"), "analyst"), null);
+        runtimeService.startProcessInstanceByKeyAndTenantId("creditApproval", java.util.Map.of("exposureAmount", 1_000_000d, "internalRating", "A", "borrower", "Test Corp"), "demo");
 
-        assertThat(controller.delete(ModelVersion.ModelType.BPMN, "creditApproval", false).getStatusCode().value()).isEqualTo(409);
+        assertThat(controller.delete(ModelVersion.ModelType.BPMN, "creditApproval", false, null).getStatusCode().value()).isEqualTo(409);
         assertThat(registry.list().stream().filter(m -> m.key().equals("creditApproval"))).isNotEmpty();
 
-        assertThat(controller.delete(ModelVersion.ModelType.BPMN, "creditApproval", true).getStatusCode().value()).isEqualTo(200);
+        assertThat(controller.delete(ModelVersion.ModelType.BPMN, "creditApproval", true, null).getStatusCode().value()).isEqualTo(200);
         assertThat(registry.list().stream().filter(m -> m.key().equals("creditApproval"))).isEmpty();
     }
 
     @Test
     void dmnUploadsAreRecognisedAndDraftsCanBeDeleted() throws IOException {
-        ModelVersion draft = controller.saveDraft(new ModelController.ModelUpload(null, read("client-onboarding/dmn/country-risk.dmn"), "analyst"));
+        ModelVersion draft = controller.saveDraft(new ModelController.ModelUpload(null, read("client-onboarding/dmn/country-risk.dmn"), "analyst"), null);
         assertThat(draft.type()).isEqualTo(ModelVersion.ModelType.DMN);
         assertThat(draft.key()).isEqualTo("countryRisk");
         assertThat(draft.fileName()).isEqualTo("countryRisk.dmn");
 
-        assertThat(controller.deleteDraft(draft.id()).getStatusCode().value()).isEqualTo(204);
+        assertThat(controller.deleteDraft(draft.id(), null).getStatusCode().value()).isEqualTo(204);
         assertThat(registry.findDraft(ModelVersion.ModelType.DMN, "countryRisk")).isEmpty();
-        assertThat(controller.deleteDraft(draft.id()).getStatusCode().value()).isEqualTo(404);
+        assertThat(controller.deleteDraft(draft.id(), null).getStatusCode().value()).isEqualTo(404);
 
-        assertThatThrownBy(() -> controller.saveDraft(new ModelController.ModelUpload(null, "<html><body>nope</body></html>", "x")))
+        assertThatThrownBy(() -> controller.saveDraft(new ModelController.ModelUpload(null, "<html><body>nope</body></html>", "x"), null))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Not a BPMN, DMN or form file");
     }

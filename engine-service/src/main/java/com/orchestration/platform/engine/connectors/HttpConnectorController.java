@@ -1,5 +1,7 @@
 package com.orchestration.platform.engine.connectors;
 
+import com.orchestration.platform.engine.security.Permission;
+import com.orchestration.platform.engine.security.PermissionService;
 import java.util.List;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
@@ -10,6 +12,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -20,8 +23,11 @@ public class HttpConnectorController {
 
     private final HttpConnectorService connectors;
 
-    public HttpConnectorController(HttpConnectorService connectors) {
+    private final PermissionService permissions;
+
+    public HttpConnectorController(HttpConnectorService connectors, PermissionService permissions) {
         this.connectors = connectors;
+        this.permissions = permissions;
     }
 
     @GetMapping
@@ -55,7 +61,8 @@ public class HttpConnectorController {
     }
 
     @PutMapping("/{name}")
-    public ResponseEntity<Map<String, Object>> save(@PathVariable String name, @RequestBody HttpConnectorDefinition definition) {
+    public ResponseEntity<Map<String, Object>> save(@PathVariable String name, @RequestBody HttpConnectorDefinition definition, @RequestHeader(value = "X-User", required = false) String user) {
+        permissions.require(user, Permission.EDIT_DATA);
         if (!name.matches("[A-Za-z_][\\w-]*")) {
             return ResponseEntity.badRequest().body(Map.of("message", "The name may only use letters, digits, _ and -."));
         }
@@ -70,7 +77,8 @@ public class HttpConnectorController {
     }
 
     @DeleteMapping("/{name}")
-    public ResponseEntity<Void> delete(@PathVariable String name) {
+    public ResponseEntity<Void> delete(@PathVariable String name, @RequestHeader(value = "X-User", required = false) String user) {
+        permissions.require(user, Permission.EDIT_DATA);
         return connectors.delete(name) ? ResponseEntity.noContent().build() : ResponseEntity.notFound().build();
     }
 }

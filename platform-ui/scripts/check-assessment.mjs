@@ -21,7 +21,7 @@ const errors = [];
 page.on('pageerror', (e) => errors.push(e.message.slice(0, 200)));
 const tab = (name) => page.getByRole('tab', { name, exact: true }).click();
 const persona = async (name) => {
-  await page.locator('header').getByRole('combobox').click();
+  await page.getByTestId('persona-switcher').getByRole('combobox').click();
   await page.getByRole('option', { name }).click();
   await page.waitForTimeout(800);
 };

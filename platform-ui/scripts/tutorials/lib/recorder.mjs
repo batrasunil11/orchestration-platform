@@ -199,7 +199,7 @@ export class Tutorial {
       await page.waitForTimeout(500);
     };
     const persona = async (name) => {
-      await click(page.locator('header').getByRole('combobox'));
+      await click(page.getByTestId('persona-switcher').getByRole('combobox'));
       await click(page.getByRole('option', { name }));
       await pause(600);
     };

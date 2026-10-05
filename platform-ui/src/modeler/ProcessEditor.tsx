@@ -9,6 +9,8 @@ import './editor.css';
 import flowableModdle from './flowable-moddle.json';
 import { EditorFrame, type Notice } from './EditorFrame';
 import { ModelPicker } from './ModelPicker';
+import { useCan } from '../project/ProjectContext';
+import { isStarter, bundledOr, demoOnly, starterProcess } from '../project/bundled';
 import { NewModelDialog } from './NewModelDialog';
 import { ALL_DECISIONS, ALL_FORMS, ALL_PROCESSES } from '../usecases/catalog';
 import { ALL_GROUPS } from '../personas';
@@ -33,6 +35,8 @@ interface ProcessEditorProps {
   onOpenForm?: (key: string) => void;
   /** Process to open first (for example from the Models page) */
   initialKey?: string;
+  /** Called whenever another model is shown, so the page URL can follow */
+  onModelChange?: (key: string) => void;
 }
 
 const LOCAL_CATALOG: EditorCatalog = {
@@ -75,10 +79,11 @@ async function loadCatalog(): Promise<EditorCatalog> {
     ...LOCAL_CATALOG,
     connectors,
     agents,
-    decisions: merge(LOCAL_CATALOG.decisions, 'DMN'),
-    processes: merge(LOCAL_CATALOG.processes, 'BPMN'),
+    decisions: merge(demoOnly(LOCAL_CATALOG.decisions), 'DMN'),
+    processes: merge(demoOnly(LOCAL_CATALOG.processes), 'BPMN'),
     forms: recentFirst(forms.map((f) => ({ key: f.key, title: f.title })), 'FORM', (f) => f.title),
     groups: directory.groups.length ? directory.groups.map((g) => g.id) : LOCAL_CATALOG.groups,
+    // forms come from the registry (and the bundled demo forms in the demo project, through loadForms)
     groupInfo: directory.groups,
     people: directory.users
   };
@@ -86,16 +91,24 @@ async function loadCatalog(): Promise<EditorCatalog> {
 
 const NEW_HINT = 'Configure each step from the panel, save a draft as you go, and deploy when the check passes.';
 
-export function ProcessEditor({ onOpenDecision, onOpenForm, initialKey }: ProcessEditorProps) {
+export function ProcessEditor({ onOpenDecision, onOpenForm, initialKey, onModelChange }: ProcessEditorProps) {
   const container = useRef<HTMLDivElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const importing = useRef(false);
   const pendingXml = useRef<string | null>(null);
   const [modeler, setModeler] = useState<BpmnModeler | null>(null);
-  const [models, setModels] = useState<EditorModel[]>(() => mergeModels('BPMN', ALL_PROCESSES, []));
+  const [models, setModels] = useState<EditorModel[]>(() => mergeModels('BPMN', bundledOr(ALL_PROCESSES, starterProcess), []));
   const [model, setModel] = useState<EditorModel>(
     () => models.find((m) => m.key === initialKey) ?? models.find((m) => m.key === ALL_PROCESSES[0].key) ?? models[0]
   );
+  const can = useCan();
+  const editable = can('EDIT_PROCESSES');
+  // The route follows the model shown, but only once the registry has answered: before that the model is a
+  // bundled fallback and reporting it would overwrite the key the URL asked for
+  const [registryLoaded, setRegistryLoaded] = useState(false);
+  useEffect(() => {
+    if (registryLoaded) onModelChange?.(model.key);
+  }, [registryLoaded, model.key, onModelChange]);
   const [reloadToken, setReloadToken] = useState(0);
   const [catalog, setCatalog] = useState<EditorCatalog>(LOCAL_CATALOG);
   const [problems, setProblems] = useState<Problem[] | null>(null);
@@ -129,12 +142,14 @@ export function ProcessEditor({ onOpenDecision, onOpenForm, initialKey }: Proces
   /** Re-reads the registry and keeps the current selection (or selects a key) without reloading the diagram */
   const refreshModels = useCallback(async (selectKey?: string) => {
     const registry = await client.models.list().catch(() => []);
-    const merged = mergeModels('BPMN', ALL_PROCESSES, registry);
+    const merged = mergeModels('BPMN', bundledOr(ALL_PROCESSES, starterProcess), registry);
     // Models that exist only in this editor (new, or whose draft was just discarded) stay listed as unsaved
     const unsaved = (prev: EditorModel[]) =>
       prev.filter((m) => !merged.some((r) => r.key === m.key)).map((m) => ({ ...m, status: 'new' as const, draftId: undefined }));
     setModels((prev) => sortModels([...merged, ...unsaved(prev)]));
-    setModel((prev) => merged.find((m) => m.key === (selectKey ?? prev.key)) ?? unsaved([prev])[0]);
+    // Without a key to select, a starting point gives way to the newest real model of the project
+    setModel((prev) => (!selectKey && isStarter(prev) ? (merged.find((m) => !isStarter(m)) ?? prev) : (merged.find((m) => m.key === (selectKey ?? prev.key)) ?? unsaved([prev])[0])));
+    setRegistryLoaded(true);
     setCatalog(await loadCatalog());
   }, []);
 
@@ -216,14 +231,18 @@ export function ProcessEditor({ onOpenDecision, onOpenForm, initialKey }: Proces
     return () => eventBus.off('selection.changed', onSelect);
   }, [modeler]);
 
-  // Problems update shortly after every change, so analysts see them while they work
+  // Problems update shortly after every change, so analysts see them while they work. The listeners are
+  // registered once per modeler and call the latest validateAll through a ref: re-registering on every
+  // catalogue change used to cancel the validation scheduled by an import that had just finished.
+  const validateRef = useRef(validateAll);
+  validateRef.current = validateAll;
   useEffect(() => {
     if (!modeler) return;
     const eventBus = service<EventBus>(modeler, 'eventBus');
     let timer: ReturnType<typeof setTimeout> | undefined;
     const schedule = () => {
       clearTimeout(timer);
-      timer = setTimeout(async () => setProblems(await validateAll()), 400);
+      timer = setTimeout(async () => setProblems(await validateRef.current()), 400);
     };
     eventBus.on('commandStack.changed', schedule);
     eventBus.on('import.done', schedule);
@@ -232,7 +251,13 @@ export function ProcessEditor({ onOpenDecision, onOpenForm, initialKey }: Proces
       eventBus.off('commandStack.changed', schedule);
       eventBus.off('import.done', schedule);
     };
-  }, [modeler, validateAll]);
+  }, [modeler]);
+  // A catalogue that arrives after the diagram re-checks it (a table deployed meanwhile, a connector added)
+  useEffect(() => {
+    if (!modeler || catalog === LOCAL_CATALOG) return;
+    const timer = setTimeout(async () => setProblems(await validateRef.current()), 450);
+    return () => clearTimeout(timer);
+  }, [modeler, catalog]);
 
   const focus = (problem: Problem) => {
     if (!modeler) return;
@@ -338,6 +363,7 @@ export function ProcessEditor({ onOpenDecision, onOpenForm, initialKey }: Proces
 
   return (
     <EditorFrame
+      permission="EDIT_PROCESSES"
       title={model.name}
       hint={model.hint + ' Click any step to see and change what it does.'}
       status={
@@ -350,8 +376,8 @@ export function ProcessEditor({ onOpenDecision, onOpenForm, initialKey }: Proces
       notice={notice}
       actions={
         <>
-          <ModelPicker label="Process" models={models} value={model} onChange={setModel} isDirty={() => dirty} deletable={(m) => !m.xml && m.status !== 'new'} onDelete={removeModel} caption={statusLabel} />
-          <Button variant="outlined" onClick={() => setNewOpen(true)}>
+          <ModelPicker label="Process" models={models} value={model} onChange={setModel} isDirty={() => dirty} deletable={(m) => can('DELETE_MODELS') && !m.xml && m.status !== 'new'} onDelete={removeModel} caption={statusLabel} />
+          <Button variant="outlined" onClick={() => setNewOpen(true)} disabled={!editable}>
             New
           </Button>
           <Button variant="outlined" endIcon={<ArrowDropDownIcon />} onClick={(e) => setMenuAnchor(e.currentTarget)}>
@@ -396,7 +422,7 @@ export function ProcessEditor({ onOpenDecision, onOpenForm, initialKey }: Proces
               if (file) importFile(file);
             }}
           />
-          <Button variant="outlined" onClick={save} sx={{ whiteSpace: 'nowrap' }}>
+          <Button variant="outlined" onClick={save} disabled={!editable} sx={{ whiteSpace: 'nowrap' }}>
             Save draft
           </Button>
           <Button variant="outlined" onClick={async () => setProblems(await validateAll())}>

@@ -33,7 +33,7 @@ class FormsIT {
     void formsArePublishedListedDraftedAndReplaced() throws IOException {
         String json = read("credit-approval-routing/forms/credit-request.form.json");
 
-        ModelVersion v1 = forms.publish(json, "analyst");
+        ModelVersion v1 = forms.publish(json, "analyst", null);
         assertThat(v1.type()).isEqualTo(ModelVersion.ModelType.FORM);
         assertThat(v1.key()).isEqualTo("credit-request");
         assertThat(v1.name()).isEqualTo("New credit request");
@@ -49,21 +49,21 @@ class FormsIT {
         assertThat(forms.get("nope").getStatusCode().value()).isEqualTo(404);
 
         // A draft through the shared draft endpoint, then publishing again replaces it
-        ModelVersion draft = models.saveDraft(new ModelController.ModelUpload(null, json.replace("New credit request", "Credit request v2"), "analyst"));
+        ModelVersion draft = models.saveDraft(new ModelController.ModelUpload(null, json.replace("New credit request", "Credit request v2"), "analyst"), null);
         assertThat(draft.type()).isEqualTo(ModelVersion.ModelType.FORM);
         assertThat(draft.status()).isEqualTo("DRAFT");
         assertThat(draft.fileName()).isEqualTo("credit-request.form.json");
         assertThat(models.workingCopy(ModelVersion.ModelType.FORM, "credit-request").status()).isEqualTo("DRAFT");
 
-        ModelVersion v2 = forms.publish(json.replace("New credit request", "Credit request v2"), "analyst");
+        ModelVersion v2 = forms.publish(json.replace("New credit request", "Credit request v2"), "analyst", null);
         assertThat(v2.version()).isEqualTo(2);
         assertThat(registry.findDraft(ModelVersion.ModelType.FORM, "credit-request")).isEmpty();
         assertThat(forms.get("credit-request").getBody()).containsEntry("title", "Credit request v2");
 
-        assertThatThrownBy(() -> forms.publish("{\"title\": \"no key\"}", "x"))
+        assertThatThrownBy(() -> forms.publish("{\"title\": \"no key\"}", "x", null))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("\"key\"");
-        assertThatThrownBy(() -> forms.publish("{\"key\": \"x\", \"title\": \"no schema\"}", "x"))
+        assertThatThrownBy(() -> forms.publish("{\"key\": \"x\", \"title\": \"no schema\"}", "x", null))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("\"schema\"");
     }

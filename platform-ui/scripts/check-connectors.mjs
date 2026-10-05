@@ -112,7 +112,7 @@ try {
 
   // --- 3. a case runs through it and gets the CRM fields
   const started = await page.request.post(`${BASE}/process-api/runtime/process-instances`, {
-    data: { processDefinitionKey: processKey, variables: [{ name: 'clientId', type: 'string', value: 'CL-100002' }, { name: 'clientName', type: 'string', value: `Connector case ${STAMP}` }] }
+    data: { processDefinitionKey: processKey, tenantId: 'demo', variables: [{ name: 'clientId', type: 'string', value: 'CL-100002' }, { name: 'clientName', type: 'string', value: `Connector case ${STAMP}` }] }
   });
   check(started.ok(), `a case started (${started.status()})`);
   const id = (await started.json()).id;

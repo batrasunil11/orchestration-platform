@@ -37,13 +37,13 @@ const variables = Object.entries({ clientName: subject, ...tests[0].inputs }).ma
   type: typeof value === 'number' ? (Number.isInteger(value) ? 'integer' : 'double') : typeof value === 'boolean' ? 'boolean' : 'string'
 }));
 const started = await page.request.post(`${BASE}/process-api/runtime/process-instances`, {
-  data: { processDefinitionKey: 'creditApproval', variables }
+  data: { processDefinitionKey: 'creditApproval', tenantId: 'demo', variables }
 });
 check(started.ok(), `started a credit approval case (${started.status()})`);
 const caseId = (await started.json()).id;
 
 const persona = async (name) => {
-  await page.locator('header').getByRole('combobox').click();
+  await page.getByTestId('persona-switcher').getByRole('combobox').click();
   await page.getByRole('option', { name }).click();
   await page.waitForTimeout(800);
 };

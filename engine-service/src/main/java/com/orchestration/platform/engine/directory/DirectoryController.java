@@ -1,9 +1,14 @@
 package com.orchestration.platform.engine.directory;
 
+import com.orchestration.platform.engine.security.Permission;
+import com.orchestration.platform.engine.security.PermissionService;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -15,9 +20,37 @@ import org.springframework.web.bind.annotation.RestController;
 public class DirectoryController {
 
     private final DirectoryProperties directory;
+    private final PermissionService permissions;
 
-    public DirectoryController(DirectoryProperties directory) {
+    public DirectoryController(DirectoryProperties directory, PermissionService permissions) {
         this.directory = directory;
+        this.permissions = permissions;
+    }
+
+    /**
+     * The calling user with their role and what it allows. No X-User (scripts, the "every queue" view)
+     * is an administrator until login exists; an unknown user is a viewer.
+     */
+    @GetMapping("/me")
+    public Map<String, Object> me(@RequestHeader(value = "X-User", required = false) String user) {
+        Map<String, Object> me = new LinkedHashMap<>();
+        Permission.Role role = permissions.roleOf(user);
+        permissions.user(user).ifPresentOrElse(u -> {
+            me.put("id", u.id());
+            me.put("name", u.name());
+            me.put("email", u.email());
+            me.put("title", u.title());
+            me.put("groups", u.groups());
+            me.put("supervisor", u.supervisor());
+        }, () -> {
+            me.put("id", user == null || user.isBlank() ? null : user);
+            me.put("name", user == null || user.isBlank() ? "Everyone" : user);
+            me.put("groups", List.of());
+            me.put("supervisor", user == null || user.isBlank());
+        });
+        me.put("role", role.key());
+        me.put("permissions", role.permissions().stream().map(Enum::name).toList());
+        return me;
     }
 
     @GetMapping("/groups")

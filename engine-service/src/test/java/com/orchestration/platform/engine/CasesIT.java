@@ -53,7 +53,7 @@ class CasesIT {
                   </process>
                 </definitions>
                 """;
-        repository.createDeployment().addString("whoStarted.bpmn20.xml", process).deploy();
+        repository.createDeployment().tenantId("demo").addString("whoStarted.bpmn20.xml", process).deploy();
 
         var started = cases.start(new CaseController.StartRequest("whoStarted", Map.of("subject", "x", "counterparty", Map.of("value", "CL-1", "label", "Alpenbank AG"), "amounts", java.util.List.of(1, 2))), "rm").getBody();
         String id = (String) started.get("id");
@@ -100,7 +100,7 @@ class CasesIT {
                   </process>
                 </definitions>
                 """;
-        repository.createDeployment().addString("waitsForMessage.bpmn20.xml", process).deploy();
+        repository.createDeployment().tenantId("demo").addString("waitsForMessage.bpmn20.xml", process).deploy();
         String id = (String) cases.start(new CaseController.StartRequest("waitsForMessage", Map.of()), "rm").getBody().get("id");
 
         assertThat(cases.waitingFor(id)).extracting(m -> m.get("name")).containsExactly("pause");

@@ -1,5 +1,6 @@
 package com.orchestration.platform.engine.decisions;
 
+import com.orchestration.platform.engine.projects.ProjectContext;
 import com.orchestration.platform.engine.registry.ModelRegistry;
 import com.orchestration.platform.engine.registry.ModelVersion;
 import java.math.BigDecimal;
@@ -44,8 +45,10 @@ public class DecisionService {
 
     public Deployed deploy(String fileName, String xml, String author) {
         DecisionTableTranslator.Outcome outcome = requireValid(xml);
+        // Same tenant as the processes of the project, so a rules task finds the table
         DmnDeployment deployment = repositoryService.createDeployment()
                 .name(fileName)
+                .tenantId(ProjectContext.current())
                 .addString(dmnResourceName(fileName), outcome.xml())
                 .deploy();
         ModelVersion model = registry.record(ModelVersion.ModelType.DMN, outcome.decisionKey(), outcome.decisionName(),

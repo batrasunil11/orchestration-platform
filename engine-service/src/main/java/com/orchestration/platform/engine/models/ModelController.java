@@ -4,9 +4,12 @@ import com.orchestration.platform.engine.decisions.DecisionService;
 import com.orchestration.platform.engine.decisions.DecisionTableTranslator;
 import com.orchestration.platform.engine.decisions.DecisionValidationException;
 import com.orchestration.platform.engine.processes.ProcessModelService;
+import com.orchestration.platform.engine.projects.ProjectContext;
 import com.orchestration.platform.engine.registry.ModelInspector;
 import com.orchestration.platform.engine.registry.ModelRegistry;
 import com.orchestration.platform.engine.registry.ModelVersion;
+import com.orchestration.platform.engine.security.Permission;
+import com.orchestration.platform.engine.security.PermissionService;
 import org.flowable.dmn.api.DmnRepositoryService;
 import org.flowable.engine.RepositoryService;
 import org.flowable.engine.RuntimeService;
@@ -21,6 +24,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -39,15 +43,18 @@ public class ModelController {
     private final RepositoryService processRepository;
     private final DmnRepositoryService decisionRepository;
     private final RuntimeService runtime;
+    private final PermissionService permissions;
 
     public ModelController(DecisionService decisions, ProcessModelService processes, ModelRegistry registry,
-                           RepositoryService processRepository, DmnRepositoryService decisionRepository, RuntimeService runtime) {
+                           RepositoryService processRepository, DmnRepositoryService decisionRepository, RuntimeService runtime,
+                           PermissionService permissions) {
         this.decisions = decisions;
         this.processes = processes;
         this.registry = registry;
         this.processRepository = processRepository;
         this.decisionRepository = decisionRepository;
         this.runtime = runtime;
+        this.permissions = permissions;
     }
 
     public record ModelUpload(String fileName, String xml, String author) {
@@ -91,8 +98,9 @@ public class ModelController {
      * name are read from the file, so an analyst can upload a file made in another tool.
      */
     @PostMapping("/drafts")
-    public ModelVersion saveDraft(@RequestBody ModelUpload upload) {
+    public ModelVersion saveDraft(@RequestBody ModelUpload upload, @RequestHeader(value = "X-User", required = false) String user) {
         ModelInspector.Info info = ModelInspector.inspect(upload.xml());
+        permissions.require(user, PermissionService.toEdit(info.type()));
         String fileName = upload.fileName() != null && !upload.fileName().isBlank()
                 ? upload.fileName()
                 : info.key() + switch (info.type()) {
@@ -100,11 +108,12 @@ public class ModelController {
                     case FORM -> ".form.json";
                     default -> ".bpmn20.xml";
                 };
-        return registry.saveDraft(info.type(), info.key(), info.name(), fileName, upload.xml(), upload.author());
+        return registry.saveDraft(info.type(), info.key(), info.name(), fileName, upload.xml(), author(upload, user));
     }
 
     @DeleteMapping("/drafts/{id}")
-    public ResponseEntity<Void> deleteDraft(@PathVariable String id) {
+    public ResponseEntity<Void> deleteDraft(@PathVariable String id, @RequestHeader(value = "X-User", required = false) String user) {
+        registry.find(id).ifPresent(draft -> permissions.require(user, PermissionService.toEdit(draft.type())));
         return registry.deleteDraft(id) ? ResponseEntity.noContent().build() : ResponseEntity.notFound().build();
     }
 
@@ -115,9 +124,11 @@ public class ModelController {
      */
     @DeleteMapping("/{type}/{key}")
     public ResponseEntity<Map<String, Object>> delete(@PathVariable ModelVersion.ModelType type, @PathVariable String key,
-                                                      @RequestParam(defaultValue = "false") boolean cascade) {
+                                                      @RequestParam(defaultValue = "false") boolean cascade,
+                                                      @RequestHeader(value = "X-User", required = false) String user) {
+        permissions.require(user, Permission.DELETE_MODELS);
         if (type == ModelVersion.ModelType.BPMN && !cascade) {
-            long running = runtime.createProcessInstanceQuery().processDefinitionKey(key).count();
+            long running = runtime.createProcessInstanceQuery().processDefinitionKey(key).processInstanceTenantId(ProjectContext.current()).count();
             if (running > 0) {
                 return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message",
                         "\"" + key + "\" has " + running + " running case(s); finish or cancel them first."));
@@ -156,13 +167,20 @@ public class ModelController {
     }
 
     @PostMapping("/decisions")
-    public DecisionService.Deployed deployDecision(@RequestBody ModelUpload upload) {
-        return decisions.deploy(upload.fileName(), upload.xml(), upload.author());
+    public DecisionService.Deployed deployDecision(@RequestBody ModelUpload upload, @RequestHeader(value = "X-User", required = false) String user) {
+        permissions.require(user, Permission.EDIT_RULES);
+        return decisions.deploy(upload.fileName(), upload.xml(), author(upload, user));
     }
 
     @PostMapping("/processes")
-    public ModelVersion deployProcess(@RequestBody ModelUpload upload) {
-        return processes.deploy(upload.fileName(), upload.xml(), upload.author());
+    public ModelVersion deployProcess(@RequestBody ModelUpload upload, @RequestHeader(value = "X-User", required = false) String user) {
+        permissions.require(user, Permission.EDIT_PROCESSES);
+        return processes.deploy(upload.fileName(), upload.xml(), author(upload, user));
+    }
+
+    /** The author recorded on a version: what the upload says, else the calling user */
+    private static String author(ModelUpload upload, String user) {
+        return upload.author() != null && !upload.author().isBlank() ? upload.author() : user;
     }
 
     // ---- error mapping -----------------------------------------------------------------------------

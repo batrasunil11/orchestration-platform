@@ -109,11 +109,10 @@ await page.getByRole('button', { name: 'Save draft' }).click();
 await page.getByText(/Draft of .* saved/).waitFor({ timeout: 10000 });
 await page.waitForTimeout(800);
 check((await statusChip()).includes('Draft, never deployed'), `status after save (${await statusChip()})`);
+// the page URL names the process, so a reload comes back to the draft itself
+check(page.url().endsWith(`/p/demo/process/${processKey}`), `the URL names the process being edited (${page.url()})`);
 await page.reload({ waitUntil: 'networkidle' });
-await tab('Process');
-await el('determineAuthority').waitFor({ timeout: 15000 });
-await chooseOption(page.getByRole('combobox', { name: 'Process' }), new RegExp(processName));
-await el('decide').waitFor({ timeout: 10000 });
+await el('decide').waitFor({ timeout: 15000 });
 await page.waitForTimeout(800);
 await select('decide', 'Rules task');
 check((await panel().getByRole('combobox', { name: /^Rules table/ }).evaluate((el) => (el.value ?? '') + el.textContent)).includes('Approval Authority'), 'draft reopened with its configuration after a reload');
@@ -129,7 +128,7 @@ await page.getByRole('button', { name: 'Close' }).click().catch(() => {});
 await tab('Models');
 await page.getByTestId('registry-table').waitFor();
 await page.waitForTimeout(800);
-const registryRow = page.getByTestId('registry-table').locator('tbody tr', { hasText: processKey });
+const registryRow = page.getByTestId(`model-row-${processKey}`);
 check((await registryRow.count()) === 1 && (await registryRow.first().textContent()).includes('Deployed'), 'registry lists the new process as deployed, no draft left');
 await page.screenshot({ path: `${OUT}/authoring-registry.png` });
 await tab('Start');
@@ -146,7 +145,7 @@ const variables = Object.entries({ clientName: subject, ...director.inputs }).ma
   value,
   type: typeof value === 'number' ? (Number.isInteger(value) ? 'integer' : 'double') : 'string'
 }));
-const started = await page.request.post(`${BASE}/process-api/runtime/process-instances`, { data: { processDefinitionKey: processKey, variables } });
+const started = await page.request.post(`${BASE}/process-api/runtime/process-instances`, { data: { processDefinitionKey: processKey, tenantId: 'demo', variables } });
 check(started.ok(), `started a case of the new process (${started.status()})`);
 await tab('Dashboard');
 await page.getByTestId('cases-table').waitFor({ timeout: 15000 });
@@ -222,7 +221,7 @@ await page.getByTestId('registry-table').waitFor();
 await page.getByTestId('upload-models').setInputFiles(uploadPath);
 await page.getByText(/saved as draft of DMN/).waitFor({ timeout: 10000 });
 await page.waitForTimeout(800);
-const uploadedRow = page.getByTestId('registry-table').locator('tbody tr', { hasText: uploadedKey });
+const uploadedRow = page.getByTestId(`model-row-${uploadedKey}`);
 check((await uploadedRow.count()) === 1 && (await uploadedRow.textContent()).includes('Draft'), 'uploaded DMN file appears as a draft in the registry');
 await page.screenshot({ path: `${OUT}/authoring-upload.png` });
 await uploadedRow.getByRole('button', { name: `open ${uploadedKey}` }).click();

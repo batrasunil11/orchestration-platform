@@ -1,5 +1,6 @@
 package com.orchestration.platform.engine.processes;
 
+import com.orchestration.platform.engine.projects.ProjectContext;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.Date;
@@ -37,6 +38,7 @@ public class ProcessVariablesController {
     public List<ObservedVariable> observed(@PathVariable String key, @RequestParam(defaultValue = "25") int cases) {
         List<HistoricProcessInstance> instances = historyService.createHistoricProcessInstanceQuery()
                 .processDefinitionKey(key)
+                .processInstanceTenantId(ProjectContext.current())
                 .orderByProcessInstanceStartTime().desc()
                 .listPage(0, Math.max(1, Math.min(cases, 200)));
         Map<String, Acc> byName = new LinkedHashMap<>();

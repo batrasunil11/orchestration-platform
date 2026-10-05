@@ -109,7 +109,7 @@ const selectElement = async (id, expectText) => {
   await page.waitForTimeout(300);
 };
 const persona = async (name) => {
-  await page.locator('header').getByRole('combobox').click();
+  await page.getByTestId('persona-switcher').getByRole('combobox').click();
   await page.getByRole('option', { name }).click();
   await page.waitForTimeout(600);
 };
@@ -128,6 +128,7 @@ const startCredit = async (subject, extra = {}) => {
   const res = await page.request.post(`${BASE}/process-api/runtime/process-instances`, {
     data: {
       processDefinitionKey: 'creditApproval',
+      tenantId: 'demo',
       variables: Object.entries({ clientName: subject, exposureAmount: 1000000, internalRating: 'A', ...extra }).map(([name, value]) => ({
         name,
         value,
@@ -157,12 +158,13 @@ await persona('All queues');
 // --- 0. the demo forms are published to the registry, so the existing use cases run on the same form system
 await tab('Models');
 await page.getByTestId('registry-table').waitFor({ timeout: 15000 });
-await page.getByRole('button', { name: 'Deploy all demo models' }).click();
+await page.getByTestId('deploy-demo').click();
 await page.getByText(/FORM credit-request: published version/).waitFor({ timeout: 60000 });
-await page.getByRole('button', { name: /Deploy all demo models/ }).waitFor({ timeout: 60000 });
+await page.getByRole('button', { name: /Load the demo models/ }).waitFor({ timeout: 60000 });
 await page.waitForTimeout(800);
-const formRows = await page.getByTestId('registry-table').locator('tbody tr', { hasText: 'FORM' }).count();
-check(formRows >= 12, `demo forms published to the registry (${formRows} FORM rows)`);
+// one row per model, with a Form chip; the versions are folded underneath
+const formRows = await page.getByTestId('registry-table').locator('[data-testid^="model-row-"]', { hasText: 'Form' }).count();
+check(formRows >= 12, `demo forms published to the registry (${formRows} form models)`);
 await page.screenshot({ path: `${OUT}/forms-registry.png` });
 
 // --- 1. a demo form opens in the designer as cells on the canvas
@@ -717,6 +719,8 @@ await drawer().waitFor({ state: 'hidden', timeout: 10000 });
 check(true, 'task completed with the new form');
 
 // --- 5. existing cases follow a demo form when it changes: add a field to the demo task form, publish, look at an open task
+// (back to a persona who may deploy: Chen's role, rules editor, is read-only in the process and form designers)
+await persona('All queues');
 await setTaskForm(/Credit request approval/);
 const existingCase = await startCredit(`Existing case ${STAMP}`);
 await openFormInBuilder('Credit request approval');

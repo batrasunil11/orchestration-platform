@@ -60,7 +60,7 @@ class LookupsIT {
         LookupDefinition wrongPath = new LookupDefinition("x", null, null, "rest", false, null, "{self}/mock/refdata/issuers?q={q}", null, null, null, "data.rows", null, null, null, 0, null);
         assertThat(lookups.preview(new LookupController.PreviewRequest(wrongPath, "", null, Map.of())).error()).contains("data.rows");
 
-        lookups.save("kycAnalysts", people);
+        lookups.save("kycAnalysts", people, null);
         assertThat(lookups.list()).anySatisfy(l -> {
             assertThat(l.name()).isEqualTo("kycAnalysts");
             assertThat(l.source()).isEqualTo("saved");
@@ -69,7 +69,7 @@ class LookupsIT {
         assertThat(lookups.search("kycAnalysts", "mar", null, null, 50, false, Map.of()).getBody()).extracting(LookupService.Entry::value).containsExactly("marco");
         assertThat(lookups.definition("kycAnalysts").getBody().labelField()).isEqualTo("displayName");
 
-        assertThat(lookups.delete("kycAnalysts").getStatusCode().value()).isEqualTo(204);
+        assertThat(lookups.delete("kycAnalysts", null).getStatusCode().value()).isEqualTo(204);
         assertThat(lookups.search("kycAnalysts", null, null, null, 50, false, Map.of()).getStatusCode().value()).isEqualTo(404);
     }
 }

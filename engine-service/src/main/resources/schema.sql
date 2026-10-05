@@ -12,10 +12,24 @@ CREATE TABLE IF NOT EXISTS platform_model_version (
     deployment_id VARCHAR(64),
     status        VARCHAR(16)  NOT NULL,   -- DEPLOYED for now; DRAFT / REVIEW / APPROVED later
     author        VARCHAR(255),
-    created_at    TIMESTAMP    NOT NULL
+    created_at    TIMESTAMP    NOT NULL,
+    project       VARCHAR(64)              -- the project (Flowable tenant) the model belongs to
 );
 
-CREATE INDEX IF NOT EXISTS ix_platform_model_key ON platform_model_version (model_type, model_key, version);
+-- Databases created before projects existed get the column; ProjectMigration fills it at startup.
+ALTER TABLE platform_model_version ADD COLUMN IF NOT EXISTS project VARCHAR(64);
+
+CREATE INDEX IF NOT EXISTS ix_platform_model_key ON platform_model_version (project, model_type, model_key, version);
+
+-- Projects: each has its own processes, rules, forms and dashboards; the key is the Flowable tenant id of
+-- everything deployed and every case started in it. Data sources and connectors are shared.
+CREATE TABLE IF NOT EXISTS platform_project (
+    project_key  VARCHAR(64)  PRIMARY KEY,
+    name         VARCHAR(255) NOT NULL,
+    description  VARCHAR(1000),
+    created_by   VARCHAR(255),
+    created_at   TIMESTAMP    NOT NULL
+);
 
 -- Data sources (lookups) defined from the UI; built-in and application.yml ones are not stored here.
 CREATE TABLE IF NOT EXISTS platform_lookup (

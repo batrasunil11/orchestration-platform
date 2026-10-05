@@ -8,6 +8,7 @@ import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlined';
 import PlayArrowIcon from '@mui/icons-material/PlayArrow';
 import { connectorReads, replyPaths, type ConnectorInfo, type ConnectorPreview, type HttpConnectorDefinition } from '@orchestration/client';
 import { client } from '../client';
+import { useCan } from '../project/ProjectContext';
 
 const EMPTY: HttpConnectorDefinition = { name: '', label: '', description: '', method: 'GET', url: '', headers: {}, body: '', writes: {}, timeoutSeconds: 30, onError: 'fail' };
 
@@ -42,6 +43,7 @@ interface Props {
 }
 
 export function ConnectorsPage({ initialName, onUse, compact }: Props) {
+  const mayEdit = useCan()('EDIT_DATA');
   const [defs, setDefs] = useState<HttpConnectorDefinition[]>([]);
   const [javaConnectors, setJavaConnectors] = useState<ConnectorInfo[]>([]);
   const [selected, setSelected] = useState<string | null>(initialName ?? null);
@@ -132,7 +134,7 @@ export function ConnectorsPage({ initialName, onUse, compact }: Props) {
           <Typography variant="subtitle2" sx={{ flexGrow: 1 }}>
             Connectors
           </Typography>
-          <Button size="small" startIcon={<AddIcon />} onClick={() => setSelected('__new__')} data-testid="new-connector">
+          <Button size="small" startIcon={<AddIcon />} onClick={() => setSelected('__new__')} disabled={!mayEdit} data-testid="new-connector">
             New
           </Button>
         </Stack>
@@ -273,7 +275,7 @@ export function ConnectorsPage({ initialName, onUse, compact }: Props) {
             {notice && <Alert severity={notice.ok ? 'success' : 'error'}>{notice.text}</Alert>}
             <Stack direction="row" spacing={1}>
               {editable && (
-                <Button variant="contained" onClick={save} disabled={!def.name.trim() || !def.url.trim() || (!dirty && selected !== '__new__')} data-testid="save-connector">
+                <Button variant="contained" onClick={save} disabled={!mayEdit || !def.name.trim() || !def.url.trim() || (!dirty && selected !== '__new__')} data-testid="save-connector">
                   Save
                 </Button>
               )}
@@ -288,7 +290,7 @@ export function ConnectorsPage({ initialName, onUse, compact }: Props) {
                 </Button>
               )}
               {editable && selected && selected !== '__new__' && (
-                <Button color="error" startIcon={<DeleteOutlineIcon />} onClick={remove}>
+                <Button color="error" startIcon={<DeleteOutlineIcon />} onClick={remove} disabled={!mayEdit}>
                   Delete
                 </Button>
               )}

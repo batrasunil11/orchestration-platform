@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Alert, Box, Button, Paper, Snackbar, Stack, Typography } from '@mui/material';
+import { Alert, Box, Button, Chip, Paper, Snackbar, Stack, Tooltip, Typography } from '@mui/material';
 import { ApiError } from '@orchestration/client';
+import { ROLE_LABELS, useProject, type PermissionName } from '../project/ProjectContext';
 
 export interface Notice {
   ok: boolean;
@@ -22,11 +23,15 @@ interface EditorFrameProps {
   notice?: Notice | null;
   /** Text of the main button; "Publish" for forms */
   deployLabel?: string;
+  /** What changing this kind of model needs; a persona without it sees the editor read-only */
+  permission: PermissionName;
   children: ReactNode;
 }
 
 // Shared chrome around the process, rules and form editors: title, actions, result message
-export function EditorFrame({ title, hint, status, onDeploy, actions, footer, notice, deployLabel = 'Deploy', children }: EditorFrameProps) {
+export function EditorFrame({ title, hint, status, onDeploy, actions, footer, notice, deployLabel = 'Deploy', permission, children }: EditorFrameProps) {
+  const { me, can } = useProject();
+  const allowed = can(permission);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<Notice | null>(null);
 
@@ -57,15 +62,20 @@ export function EditorFrame({ title, hint, status, onDeploy, actions, footer, no
               {title}
             </Typography>
             {status}
+            {!allowed && <Chip size="small" label={`read-only · ${me.name} is ${ROLE_LABELS[me.role].toLowerCase()}`} variant="outlined" data-testid="read-only-chip" />}
           </Stack>
           <Typography variant="body2" color="text.secondary">
             {hint}
           </Typography>
         </Box>
         {actions}
-        <Button variant="contained" onClick={deploy} disabled={busy}>
-          {busy ? 'Working…' : deployLabel}
-        </Button>
+        <Tooltip title={allowed ? '' : `${me.name}'s role (${ROLE_LABELS[me.role].toLowerCase()}) cannot ${deployLabel.toLowerCase()} this.`}>
+          <span>
+            <Button variant="contained" onClick={deploy} disabled={busy || !allowed}>
+              {busy ? 'Working…' : deployLabel}
+            </Button>
+          </span>
+        </Tooltip>
       </Stack>
       <Paper variant="outlined" sx={{ flexGrow: 1, minHeight: 0, overflow: 'hidden' }}>
         {children}

@@ -6,6 +6,8 @@ import { Autocomplete, Box, Button, Chip, ListItemText, Menu, MenuItem, Stack, T
 import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
 import { EditorFrame, type Notice } from '../modeler/EditorFrame';
 import { ModelPicker } from '../modeler/ModelPicker';
+import { useCan } from '../project/ProjectContext';
+import { isStarter, bundledOr, demoOnly, starterFormDefinition } from '../project/bundled';
 import { NewModelDialog } from '../modeler/NewModelDialog';
 import { mergeModels, sortModels, statusLabel, type EditorModel } from '../modeler/editorModels';
 import { downloadText } from '../modeler/templates';
@@ -29,9 +31,13 @@ import { client } from '../client';
 interface FormsPageProps {
   /** Form to open first (for example from the Models page) */
   initialKey?: string;
+  /** Called whenever another model is shown, so the page URL can follow */
+  onModelChange?: (key: string) => void;
 }
 
-const LOCAL = ALL_FORMS.map((f) => ({ key: f.key, name: f.title, fileName: `${f.key}.form.json`, xml: JSON.stringify(f, null, 2), hint: 'Demo form.' }));
+const asLocal = (f: FormDefinition, hint: string) => ({ key: f.key, name: f.title, fileName: `${f.key}.form.json`, xml: JSON.stringify(f, null, 2), hint });
+/** The demo forms in the demo project; a blank starting point elsewhere */
+const local = () => bundledOr(ALL_FORMS.map((f) => asLocal(f, 'Demo form.')), () => asLocal(starterFormDefinition(), 'A starting point for this project: rename it with New, or pick a form once some are published.'));
 const NEW_HINT = 'Drag controls onto the canvas, watch the form take shape, save a draft as you go, publish when it is ready.';
 
 const emptyDefinition = (key: string, title: string): FormDefinition => ({ key, title, context: [], schema: { type: 'object', properties: {} }, uiSchema: {} });
@@ -65,11 +71,19 @@ function referenced(spec: FormSpec): string[] {
   return [...names];
 }
 
-export function FormsPage({ initialKey }: FormsPageProps) {
+export function FormsPage({ initialKey, onModelChange }: FormsPageProps) {
   const fileInput = useRef<HTMLInputElement>(null);
   const pendingJson = useRef<string | null>(null);
-  const [models, setModels] = useState<EditorModel[]>(() => mergeModels('FORM', LOCAL, []));
+  const [models, setModels] = useState<EditorModel[]>(() => mergeModels('FORM', local(), []));
   const [model, setModel] = useState<EditorModel>(() => models.find((m) => m.key === initialKey) ?? models.find((m) => m.key === ALL_FORMS[0].key) ?? models[0]);
+  const can = useCan();
+  const editable = can('EDIT_FORMS');
+  // The route follows the model shown, but only once the registry has answered: before that the model is a
+  // bundled fallback and reporting it would overwrite the key the URL asked for
+  const [registryLoaded, setRegistryLoaded] = useState(false);
+  useEffect(() => {
+    if (registryLoaded) onModelChange?.(model.key);
+  }, [registryLoaded, model.key, onModelChange]);
   const [reloadToken, setReloadToken] = useState(0);
   const [definition, setDefinition] = useState<FormDefinition>(() => emptyDefinition(model.key, model.name));
   const [spec, setSpec] = useState<FormSpec | null>(null);
@@ -81,7 +95,7 @@ export function FormsPage({ initialKey }: FormsPageProps) {
   const [newOpen, setNewOpen] = useState(false);
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
   const [designerKey, setDesignerKey] = useState(0);
-  const [processes, setProcesses] = useState<{ key: string; name: string }[]>(ALL_PROCESSES.map((p) => ({ key: p.key, name: p.name })));
+  const [processes, setProcesses] = useState<{ key: string; name: string }[]>(demoOnly(ALL_PROCESSES).map((p) => ({ key: p.key, name: p.name })));
   // The variable catalogue: which process step shows this form, what exists there, sample values
   const [catalogToken, setCatalogToken] = useState(0);
   const { catalogs, forms: catalogForms, loading: catalogLoading } = useVariableCatalog(catalogToken);
@@ -91,12 +105,14 @@ export function FormsPage({ initialKey }: FormsPageProps) {
 
   const refreshModels = useCallback(async (selectKey?: string) => {
     const registry = await client.models.list().catch(() => []);
-    const merged = mergeModels('FORM', LOCAL, registry);
+    const merged = mergeModels('FORM', local(), registry);
     const unsaved = (prev: EditorModel[]) =>
       prev.filter((m) => !merged.some((r) => r.key === m.key)).map((m) => ({ ...m, status: 'new' as const, draftId: undefined }));
     setModels((prev) => sortModels([...merged, ...unsaved(prev)]));
-    setModel((prev) => merged.find((m) => m.key === (selectKey ?? prev.key)) ?? unsaved([prev])[0]);
-    const byKey = new Map(ALL_PROCESSES.map((p) => [p.key, { key: p.key, name: p.name }]));
+    // Without a key to select, a starting point gives way to the newest real model of the project
+    setModel((prev) => (!selectKey && isStarter(prev) ? (merged.find((m) => !isStarter(m)) ?? prev) : (merged.find((m) => m.key === (selectKey ?? prev.key)) ?? unsaved([prev])[0])));
+    setRegistryLoaded(true);
+    const byKey = new Map(demoOnly(ALL_PROCESSES).map((p) => [p.key, { key: p.key, name: p.name }]));
     registry.filter((m) => m.type === 'BPMN' && m.status !== 'DRAFT').forEach((m) => byKey.set(m.key, { key: m.key, name: m.name }));
     setProcesses([...byKey.values()].sort((a, b) => a.name.localeCompare(b.name)));
   }, []);
@@ -367,6 +383,7 @@ export function FormsPage({ initialKey }: FormsPageProps) {
 
   return (
     <EditorFrame
+      permission="EDIT_FORMS"
       title={model.name}
       hint={model.hint + (model.hint.endsWith('.') ? ' ' : '. ') + 'What you build here is what people see in the inbox and on the Start tab.'}
       status={
@@ -380,14 +397,14 @@ export function FormsPage({ initialKey }: FormsPageProps) {
       notice={notice}
       actions={
         <>
-          <ModelPicker label="Form" models={models} value={model} onChange={setModel} isDirty={() => dirty} deletable={(m) => !m.xml && m.status !== 'new'} onDelete={removeModel} caption={(m) => statusLabel(m).replace('Deployed', 'Published').replace('deployed', 'published')} />
+          <ModelPicker label="Form" models={models} value={model} onChange={setModel} isDirty={() => dirty} deletable={(m) => can('DELETE_MODELS') && !m.xml && m.status !== 'new'} onDelete={removeModel} caption={(m) => statusLabel(m).replace('Deployed', 'Published').replace('deployed', 'published')} />
           <ToggleButtonGroup size="small" exclusive value={mode} onChange={(_, v) => v && setMode(v)}>
             <ToggleButton value="design" disabled={!spec}>
               Design
             </ToggleButton>
             <ToggleButton value="json">JSON</ToggleButton>
           </ToggleButtonGroup>
-          <Button variant="outlined" onClick={() => setNewOpen(true)}>
+          <Button variant="outlined" onClick={() => setNewOpen(true)} disabled={!editable}>
             New
           </Button>
           <Button variant="outlined" endIcon={<ArrowDropDownIcon />} onClick={(e) => setMenuAnchor(e.currentTarget)}>
@@ -432,7 +449,7 @@ export function FormsPage({ initialKey }: FormsPageProps) {
               if (file) importFile(file);
             }}
           />
-          <Button variant="outlined" onClick={save} sx={{ whiteSpace: 'nowrap' }}>
+          <Button variant="outlined" onClick={save} disabled={!editable} sx={{ whiteSpace: 'nowrap' }}>
             Save draft
           </Button>
         </>

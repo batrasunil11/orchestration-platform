@@ -69,8 +69,8 @@ class CreditApprovalRoutingIT {
     }
 
     private void start(double amount, String rating) {
-        runtimeService.startProcessInstanceByKey("creditApproval",
-                Map.of("exposureAmount", amount, "internalRating", rating, "borrower", "Test Corp"));
+        runtimeService.startProcessInstanceByKeyAndTenantId("creditApproval",
+                Map.of("exposureAmount", amount, "internalRating", rating, "borrower", "Test Corp"), "demo");
     }
 
     private List<Task> queue(String group) {

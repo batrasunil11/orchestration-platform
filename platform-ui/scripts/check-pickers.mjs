@@ -25,6 +25,8 @@ await deploy(`pickerNewer${STAMP}`, `Picker newer ${STAMP}`);
 
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1600, height: 1000 } });
+// Deleting models takes an administrator: run as Aisha (the persona is per tab, in sessionStorage)
+await page.addInitScript(() => window.sessionStorage.setItem('platform.persona', 'md'));
 try {
   await page.goto(`${BASE}/`, { waitUntil: 'networkidle' });
   await page.getByRole('tab', { name: 'Rules', exact: true }).click();

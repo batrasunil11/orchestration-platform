@@ -5,6 +5,7 @@ import { columnsOf } from '@orchestration/forms';
 import { useForms } from '../forms/formsStore';
 import { type StartForm } from '@orchestration/client';
 import { client } from '../client';
+import { demoOnly } from '../project/bundled';
 import { FormView } from '@orchestration/forms';
 
 // A morning's worth of trades with a deliberate mix of outcomes for the demo matching system
@@ -64,7 +65,7 @@ export function StartCase() {
         ? { processKey: s.processKey, title: known.title, form: { ...known, processKey: s.processKey } }
         : { processKey: s.processKey, title: s.processName ?? s.processKey, form: genericStart(s), unknownForm: s.formKey };
     });
-    const missing = START_FORMS.filter((f) => !deployed.some((d) => d.processKey === f.processKey)).map((f) => ({ processKey: f.processKey!, title: f.title, form: f }));
+    const missing = demoOnly(START_FORMS).filter((f) => !deployed.some((d) => d.processKey === f.processKey)).map((f) => ({ processKey: f.processKey!, title: f.title, form: f }));
     return [...deployed, ...missing].sort((a, b) => a.title.localeCompare(b.title));
   }, [starts, byKey]);
 

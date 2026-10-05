@@ -128,9 +128,9 @@ class TradeSettlementIT {
     }
 
     private ProcessInstance start(String tradeId, String counterparty, double notional, double hoursToCutoff) {
-        return runtimeService.startProcessInstanceByKey("settlementException", Map.of(
+        return runtimeService.startProcessInstanceByKeyAndTenantId("settlementException", Map.of(
                 "tradeId", tradeId, "counterparty", counterparty, "assetClass", "CORPORATE_BOND",
-                "notional", notional, "currency", "USD", "hoursToCutoff", hoursToCutoff));
+                "notional", notional, "currency", "USD", "hoursToCutoff", hoursToCutoff), "demo");
     }
 
     private void runPendingJobs() {

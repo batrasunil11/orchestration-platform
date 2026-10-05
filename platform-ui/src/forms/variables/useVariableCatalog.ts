@@ -6,6 +6,7 @@ import { ALL_DECISIONS, ALL_PROCESSES, type FormDefinition } from '../../usecase
 import { loadForms } from '../formsStore';
 import { buildCatalog, type CatalogInputs, type CatalogProblem, type ProcessCatalog } from './variableCatalog';
 import { client } from '../../client';
+import { demoOnly } from '../../project/bundled';
 
 export interface ObservedVariable {
   name: string;
@@ -22,7 +23,8 @@ export interface CatalogState {
   loading: boolean;
 }
 
-let cached: Promise<{ catalogs: Map<string, ProcessCatalog>; forms: FormDefinition[] }> | null = null;
+// Both caches are per project: switching project in the header must not show another project's catalogue
+const cached = new Map<string, Promise<{ catalogs: Map<string, ProcessCatalog>; forms: FormDefinition[] }>>();
 
 async function loadInputs(): Promise<CatalogInputs & { forms: FormDefinition[] }> {
   const [connectors, agents, models, forms] = await Promise.all([client.connectors.catalog().catch(() => []), client.connectors.agents().catch(() => []), client.models.list().catch(() => []), loadForms(true)]);
@@ -37,7 +39,7 @@ async function loadInputs(): Promise<CatalogInputs & { forms: FormDefinition[] }
     );
     return [...byKey.values()];
   };
-  const [processes, decisions] = await Promise.all([sources('BPMN', ALL_PROCESSES), sources('DMN', ALL_DECISIONS)]);
+  const [processes, decisions] = await Promise.all([sources('BPMN', demoOnly(ALL_PROCESSES)), sources('DMN', demoOnly(ALL_DECISIONS))]);
   return { processes, forms, decisions, connectors, agents };
 }
 
@@ -46,7 +48,7 @@ async function load() {
   return { catalogs: await buildCatalog(inputs), forms: inputs.forms };
 }
 
-let recentInputs: { at: number; inputs: ReturnType<typeof loadInputs> } | null = null;
+const recentInputs = new Map<string, { at: number; inputs: ReturnType<typeof loadInputs> }>();
 
 /**
  * The catalogue of a process as it is being edited (its XML, not the deployed version), with the other
@@ -56,8 +58,10 @@ let recentInputs: { at: number; inputs: ReturnType<typeof loadInputs> } | null =
 export async function catalogForXml(xml: string): Promise<ProcessCatalog | null> {
   const key = /<(?:\w+:)?process\b[^>]*\bid="([^"]+)"/.exec(xml)?.[1];
   if (!key) return null;
-  if (!recentInputs || Date.now() - recentInputs.at > 15000) recentInputs = { at: Date.now(), inputs: loadInputs() };
-  const inputs = await recentInputs.inputs;
+  const project = client.project;
+  const recent = recentInputs.get(project);
+  if (!recent || Date.now() - recent.at > 15000) recentInputs.set(project, { at: Date.now(), inputs: loadInputs() });
+  const inputs = await recentInputs.get(project)!.inputs;
   const others = inputs.processes.filter((p) => p.key !== key);
   const catalogs = await buildCatalog({ ...inputs, processes: [...others, { key, name: key, xml }] });
   return catalogs.get(key) ?? null;
@@ -73,9 +77,11 @@ export function useVariableCatalog(refreshToken = 0): CatalogState {
   const [state, setState] = useState<CatalogState>({ catalogs: new Map(), forms: [], loading: true });
   useEffect(() => {
     let cancelled = false;
-    if (refreshToken > 0) cached = null;
-    cached ??= load();
+    const project = client.project;
+    if (refreshToken > 0) cached.delete(project);
+    if (!cached.has(project)) cached.set(project, load());
     cached
+      .get(project)!
       .then((result) => !cancelled && setState({ ...result, loading: false }))
       .catch(() => !cancelled && setState((s) => ({ ...s, loading: false })));
     return () => {
@@ -85,11 +91,7 @@ export function useVariableCatalog(refreshToken = 0): CatalogState {
   return state;
 }
 
-export async function fetchObserved(processKey: string): Promise<ObservedVariable[]> {
-  const res = await fetch(`/api/processes/${encodeURIComponent(processKey)}/variables`);
-  if (!res.ok) return [];
-  return res.json();
-}
+export const fetchObserved = (processKey: string): Promise<ObservedVariable[]> => client.models.observedVariables(processKey).catch(() => []);
 
 export function useObserved(processKey: string | null): ObservedVariable[] {
   const [observed, setObserved] = useState<ObservedVariable[]>([]);

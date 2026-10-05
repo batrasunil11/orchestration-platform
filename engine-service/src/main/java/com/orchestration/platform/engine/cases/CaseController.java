@@ -1,5 +1,6 @@
 package com.orchestration.platform.engine.cases;
 
+import com.orchestration.platform.engine.projects.ProjectContext;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -58,7 +59,8 @@ public class CaseController {
         }
         try {
             Authentication.setAuthenticatedUserId(known ? user : null);
-            ProcessInstance instance = runtime.startProcessInstanceByKey(request.processKey(), variables);
+            // In the project's tenant: the latest version of the process deployed in this project
+            ProcessInstance instance = runtime.startProcessInstanceByKeyAndTenantId(request.processKey(), variables, ProjectContext.current());
             return ResponseEntity.ok(Map.of("id", instance.getId(), "processDefinitionId", instance.getProcessDefinitionId(), "initiator", known ? user : ""));
         } finally {
             Authentication.setAuthenticatedUserId(null);

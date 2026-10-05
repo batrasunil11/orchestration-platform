@@ -74,7 +74,7 @@ class HttpConnectorsIT {
                 "{self}/mock/sanctions/screen", Map.of("X-Api-Key", "{env:NO_SUCH_KEY}"),
                 "{\"legalName\": \"{legalName}\", \"countryOfIncorporation\": \"{country}\"}",
                 Map.of("hit", "hit", "matches", "matches"), 10, "fail", null);
-        assertThat(controller.save("sanctionsCheck", screening).getStatusCode().value()).isEqualTo(200);
+        assertThat(controller.save("sanctionsCheck", screening, null).getStatusCode().value()).isEqualTo(200);
         assertThat(controller.list()).extracting(HttpConnectorDefinition::name).contains("sanctionsCheck", "crmClientRecord");
 
         var clean = controller.preview(new HttpConnectorController.PreviewRequest(screening, Map.of("legalName", "Alpenbank AG", "country", "CH"))).getBody();
@@ -86,7 +86,7 @@ class HttpConnectorsIT {
         var failed = controller.preview(new HttpConnectorController.PreviewRequest(broken, Map.of())).getBody();
         assertThat(failed).containsKey("error");
 
-        controller.save("broken", broken);
+        controller.save("broken", broken, null);
         String process = """
                 <?xml version="1.0" encoding="UTF-8"?>
                 <definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:flowable="http://flowable.org/bpmn" targetNamespace="t">
@@ -109,7 +109,7 @@ class HttpConnectorsIT {
         ProcessInstance pi = runtime.startProcessInstanceByKey("httpFail");
         assertThat(tasks.createTaskQuery().processInstanceId(pi.getId()).singleResult().getName()).isEqualTo("Handle by hand");
 
-        assertThat(controller.delete("broken").getStatusCode().value()).isEqualTo(204);
+        assertThat(controller.delete("broken", null).getStatusCode().value()).isEqualTo(204);
         assertThat(controller.get("broken").getStatusCode().value()).isEqualTo(404);
     }
 }
