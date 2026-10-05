@@ -765,6 +765,35 @@ script, send, receive, manual and plain tasks; pools and lanes. The standard pal
 and the engine may run them, so **Check** warns: "not supported by the platform yet; the panel cannot
 configure it and Check does not look at it". Each becomes supported when a use case needs it.
 
+### 3.17 Tutorial videos, regenerated on demand
+
+Six narrated screen recordings are produced from the running platform, not by hand, so they are always of
+the current screens:
+
+| Video | What it shows |
+|---|---|
+| `01-tour` | the tabs and the idea behind each (2 min) |
+| `02-forms` | designing a form: controls, rows, a rule, a data source, Test mode, publishing (2½ min) |
+| `03-process` | building a process: template, panel, rules task, queues, condition, Data panel, connector, timer, Check, deploy (2 min) |
+| `04-rules` | a rules table: inputs, outputs, first match wins, tests (1½ min) |
+| `05-run-case` | the credit assessment generator from the start form to the booking (2 min) |
+| `06-dashboard-check` | the case monitor, messages, supervisor actions, and what Check catches (2 min) |
+
+```bash
+.\scripts\dev.ps1 start                      # engine, UI and the agents; Models > Deploy all demo models once
+pip install edge-tts                         # the voice (free, needs internet); without it the Windows voice is used
+cd platform-ui && npm run tutorial -- 02-forms   # one video
+cd platform-ui && npm run tutorials              # all six, then docs/videos/index.html
+```
+
+Each tutorial is a script in `platform-ui/scripts/tutorials/` made of steps `{ say, run }`: the sentence is
+spoken and shown as a caption while `run` drives the page with a visible cursor. The recorder
+(`lib/recorder.mjs`) records the browser at 1080p, places the narration on the timeline and assembles the
+mp4 with ffmpeg; each script tidies up what it created. Videos land in `docs/videos/` (not in git, a few MB
+each); the `.json` next to each holds the narration, so the text can be reviewed without watching. To change
+a video, edit its steps and run the command again; when a screen changes, the step that no longer finds its
+element fails loudly, which is how stale videos are noticed.
+
 ## 4. Repository structure
 
 ```

@@ -33,6 +33,8 @@ async function narrate(text, file) {
 /** The caption bar and cursor dot drawn into the page (survives navigation within the SPA) */
 const OVERLAY = `
 (() => {
+  // as an init script this runs before the document has a body: wait for it
+  if (!document.body) { document.addEventListener('DOMContentLoaded', () => { eval(window.__tutOverlaySource); }); return; }
   if (document.getElementById('tut-caption')) return;
   const style = document.createElement('style');
   style.textContent = \`
@@ -97,7 +99,7 @@ export class Tutorial {
     const helpers = this.helpers(page);
 
     await page.goto(`${BASE}/`, { waitUntil: 'networkidle' });
-    await page.addInitScript(OVERLAY);
+    await page.addInitScript(`window.__tutOverlaySource = ${JSON.stringify(OVERLAY)}; ${OVERLAY}`);
     await page.evaluate(OVERLAY);
     await page.evaluate(([h, p]) => window.__tut.title(h, p), [this.title, this.subtitle]);
     timeline.push({ at: now(), audio: join(this.work, 'intro.mp3') });
@@ -122,6 +124,7 @@ export class Tutorial {
         if (remaining > 0) await page.waitForTimeout(remaining * 1000);
       }
     }
+    await page.evaluate(OVERLAY);
     await page.evaluate(() => window.__tut.caption(''));
     await page.waitForTimeout(1200);
     const video = page.video();

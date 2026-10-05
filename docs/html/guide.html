@@ -136,6 +136,7 @@ subtitle: Terminology, architecture, how to run it, and the use cases it covers<
 <li class="h3"><a href="#s-314-connectors-and-data-sources-calling-other-systems">3.14 Connectors and data sources: calling other systems</a></li>
 <li class="h3"><a href="#s-315-people-queues-and-groups">3.15 People, queues and groups</a></li>
 <li class="h3"><a href="#s-316-what-the-modeller-supports-and-what-not-yet">3.16 What the modeller supports, and what not yet</a></li>
+<li class="h3"><a href="#s-317-tutorial-videos-regenerated-on-demand">3.17 Tutorial videos, regenerated on demand</a></li>
 <li class="h2"><a href="#s-4-repository-structure">4. Repository structure</a></li>
 <li class="h2"><a href="#s-5-how-to-run-it">5. How to run it</a></li>
 <li class="h3"><a href="#s-prerequisites">Prerequisites</a></li>
@@ -786,6 +787,27 @@ events; event-based and complex gateways; event sub-processes, transactions and 
 script, send, receive, manual and plain tasks; pools and lanes. The standard palette can still draw them
 and the engine may run them, so <strong>Check</strong> warns: &quot;not supported by the platform yet; the panel cannot
 configure it and Check does not look at it&quot;. Each becomes supported when a use case needs it.</p>
+<h3 id="s-317-tutorial-videos-regenerated-on-demand">3.17 Tutorial videos, regenerated on demand</h3>
+<p>Six narrated screen recordings are produced from the running platform, not by hand, so they are always of
+the current screens:</p>
+<div class="table-scroll"><table><thead><tr><th>Video</th><th>What it shows</th></tr></thead><tbody><tr><td><code>01-tour</code></td><td>the tabs and the idea behind each (2 min)</td></tr>
+<tr><td><code>02-forms</code></td><td>designing a form: controls, rows, a rule, a data source, Test mode, publishing (2½ min)</td></tr>
+<tr><td><code>03-process</code></td><td>building a process: template, panel, rules task, queues, condition, Data panel, connector, timer, Check, deploy (2 min)</td></tr>
+<tr><td><code>04-rules</code></td><td>a rules table: inputs, outputs, first match wins, tests (1½ min)</td></tr>
+<tr><td><code>05-run-case</code></td><td>the credit assessment generator from the start form to the booking (2 min)</td></tr>
+<tr><td><code>06-dashboard-check</code></td><td>the case monitor, messages, supervisor actions, and what Check catches (2 min)</td></tr></tbody></table></div>
+<pre><code class="language-bash">.\scripts\dev.ps1 start                      # engine, UI and the agents; Models &gt; Deploy all demo models once
+pip install edge-tts                         # the voice (free, needs internet); without it the Windows voice is used
+cd platform-ui &amp;&amp; npm run tutorial -- 02-forms   # one video
+cd platform-ui &amp;&amp; npm run tutorials              # all six, then docs/videos/index.html
+</code></pre>
+<p>Each tutorial is a script in <code>platform-ui/scripts/tutorials/</code> made of steps <code>{ say, run }</code>: the sentence is
+spoken and shown as a caption while <code>run</code> drives the page with a visible cursor. The recorder
+(<code>lib/recorder.mjs</code>) records the browser at 1080p, places the narration on the timeline and assembles the
+mp4 with ffmpeg; each script tidies up what it created. Videos land in <code>docs/videos/</code> (not in git, a few MB
+each); the <code>.json</code> next to each holds the narration, so the text can be reviewed without watching. To change
+a video, edit its steps and run the command again; when a screen changes, the step that no longer finds its
+element fails loudly, which is how stale videos are noticed.</p>
 <h2 id="s-4-repository-structure">4. Repository structure</h2>
 <pre><code>orchestration-platform/
 ├── engine-service/               Spring Boot 4 + Flowable 8, platform API, connectors, mocks, tests
