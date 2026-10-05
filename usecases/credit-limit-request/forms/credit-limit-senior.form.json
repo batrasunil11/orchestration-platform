@@ -1,0 +1,282 @@
+{
+  "key": "credit-limit-senior",
+  "title": "Senior approval (four-eyes)",
+  "context": [],
+  "schema": {
+    "type": "object",
+    "properties": {
+      "narrative": {
+        "type": "string",
+        "title": "Credit narrative"
+      },
+      "facilities": {
+        "type": "array",
+        "title": "Facilities",
+        "items": {
+          "type": "object",
+          "properties": {
+            "facility": {
+              "type": "string",
+              "title": "Facility"
+            },
+            "type": {
+              "type": "string",
+              "title": "Type",
+              "oneOf": [
+                {
+                  "const": "REVOLVER",
+                  "title": "Revolving"
+                },
+                {
+                  "const": "TERM",
+                  "title": "Term loan"
+                },
+                {
+                  "const": "GUARANTEE",
+                  "title": "Guarantee"
+                }
+              ]
+            },
+            "limit": {
+              "type": "number",
+              "title": "Limit"
+            },
+            "maturity": {
+              "type": "string",
+              "format": "date",
+              "title": "Maturity"
+            },
+            "secured": {
+              "type": "boolean",
+              "title": "Secured"
+            }
+          }
+        }
+      },
+      "riskScore": {
+        "type": "number",
+        "title": "Risk score"
+      },
+      "conditions": {
+        "type": "array",
+        "title": "Conditions precedent",
+        "items": {
+          "type": "object",
+          "properties": {
+            "condition": {
+              "type": "string",
+              "title": "Condition"
+            },
+            "dueBy": {
+              "type": "string",
+              "format": "date",
+              "title": "Due by"
+            },
+            "owner": {
+              "type": "string",
+              "title": "Owner",
+              "oneOf": [
+                {
+                  "const": "RM",
+                  "title": "Relationship manager"
+                },
+                {
+                  "const": "CLIENT",
+                  "title": "Client"
+                },
+                {
+                  "const": "LEGAL",
+                  "title": "Legal"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "seniorComments": {
+        "type": "string",
+        "title": "Comments"
+      },
+      "seniorDecision": {
+        "type": "string",
+        "title": "Decision",
+        "oneOf": [
+          {
+            "const": "APPROVE",
+            "title": "Confirm approval"
+          },
+          {
+            "const": "DECLINE",
+            "title": "Overrule and decline"
+          }
+        ]
+      }
+    }
+  },
+  "uiSchema": {
+    "narrative": {
+      "ui:widget": "richText",
+      "ui:readonly": true
+    },
+    "facilities": {
+      "ui:field": "grid",
+      "ui:readonly": true,
+      "ui:options": {
+        "columns": {
+          "limit": {
+            "type": "amount"
+          }
+        },
+        "totals": [
+          "limit"
+        ]
+      }
+    },
+    "riskScore": {
+      "ui:readonly": true
+    },
+    "conditions": {
+      "ui:field": "repeating",
+      "ui:readonly": true,
+      "ui:options": {
+        "itemLabel": "Condition"
+      }
+    },
+    "seniorComments": {
+      "ui:widget": "textarea",
+      "ui:options": {
+        "rows": 3
+      }
+    },
+    "seniorDecision": {
+      "ui:widget": "decisionButtons",
+      "ui:options": {
+        "colours": {
+          "APPROVE": "success",
+          "DECLINE": "error"
+        }
+      }
+    },
+    "ui:layout": {
+      "version": 2,
+      "blocks": [
+        {
+          "row": [
+            {
+              "caseDetails": [
+                "requestedAmount",
+                "riskGrade",
+                "totalExposure",
+                "creditDecision",
+                "decisionComments"
+              ],
+              "title": "Case details",
+              "span": 12
+            }
+          ]
+        },
+        {
+          "section": "The analyst work",
+          "blocks": [
+            {
+              "row": [
+                {
+                  "field": "narrative",
+                  "span": 12
+                }
+              ]
+            },
+            {
+              "row": [
+                {
+                  "field": "facilities",
+                  "span": 12
+                }
+              ]
+            },
+            {
+              "row": [
+                {
+                  "field": "riskScore",
+                  "span": 6
+                }
+              ]
+            },
+            {
+              "row": [
+                {
+                  "field": "conditions",
+                  "span": 12
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "section": "Screening",
+          "blocks": [
+            {
+              "row": [
+                {
+                  "display": "sanctionsHit",
+                  "label": "Sanctions hit",
+                  "format": "yesNo",
+                  "span": 4
+                },
+                {
+                  "display": "adverseMediaScore",
+                  "label": "Adverse media score",
+                  "span": 4
+                }
+              ]
+            },
+            {
+              "row": [
+                {
+                  "display": "sanctionsMatches",
+                  "label": "Sanctions matches",
+                  "format": "json",
+                  "span": 6
+                },
+                {
+                  "display": "adverseMediaHeadlines",
+                  "label": "Adverse media headlines",
+                  "span": 6
+                }
+              ]
+            },
+            {
+              "row": [
+                {
+                  "callout": "Sanctions screening returned a hit: see the matches before deciding.",
+                  "severity": "error",
+                  "span": 12,
+                  "rules": {
+                    "visible": "sanctionsHit = true"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "row": [
+            {
+              "field": "seniorComments",
+              "span": 12
+            }
+          ]
+        },
+        {
+          "row": [
+            {
+              "field": "seniorDecision",
+              "span": 12
+            }
+          ]
+        }
+      ]
+    },
+    "ui:openAs": "page"
+  }
+}

@@ -1,0 +1,80 @@
+{
+  "key": "credit-limit-more-info",
+  "title": "More information",
+  "context": [],
+  "schema": {
+    "type": "object",
+    "properties": {
+      "additionalInformation": {
+        "type": "string",
+        "title": "Additional information"
+      },
+      "moreInfoSent": {
+        "type": "string",
+        "title": "Send",
+        "oneOf": [
+          {
+            "const": "RESUBMIT",
+            "title": "Resubmit the request"
+          }
+        ]
+      }
+    },
+    "required": [
+      "additionalInformation"
+    ]
+  },
+  "uiSchema": {
+    "additionalInformation": {
+      "ui:widget": "textarea",
+      "ui:options": {
+        "rows": 4
+      }
+    },
+    "moreInfoSent": {
+      "ui:widget": "decisionButtons"
+    },
+    "ui:layout": {
+      "version": 2,
+      "blocks": [
+        {
+          "row": [
+            {
+              "caseDetails": [
+                "requestedAmount",
+                "counterparty.label"
+              ],
+              "title": "Case details",
+              "span": 12
+            }
+          ]
+        },
+        {
+          "row": [
+            {
+              "display": "decisionComments",
+              "label": "What the analyst asked for",
+              "span": 12
+            }
+          ]
+        },
+        {
+          "row": [
+            {
+              "field": "additionalInformation",
+              "span": 12
+            }
+          ]
+        },
+        {
+          "row": [
+            {
+              "field": "moreInfoSent",
+              "span": 12
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

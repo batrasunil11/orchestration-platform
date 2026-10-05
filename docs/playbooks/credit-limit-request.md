@@ -407,7 +407,7 @@ is chosen, and only with that client's accounts. *Publish*.
 
 **Forms** → *Credit limit approval*: a **Section** `Screening` with *Read-only value* blocks
 `sanctionsHit` (Yes / No), `sanctionsMatches` (Structured), `adverseMediaScore`, `adverseMediaHeadlines`
-(Structured), a **Note** kind *Error*, visible when `sanctionsHit = true`, text `Sanctions screening
+(As is: it is one line of text), a **Note** kind *Error*, visible when `sanctionsHit = true`, text `Sanctions screening
 returned a hit: see the matches before deciding.` *Publish*.
 
 Run a case for **Alpenbank AG**. Open the approval task: the screening section is filled (`sanctionsHit`
@@ -441,7 +441,7 @@ a *Case details* block (`requestedAmount`, `currency`, `facilityType`, `tenorMon
   `limit | Limit | amount`, `maturity | Maturity | date`, `secured | Secured | yesNo`; *Totals under the
   table* `limit`; Validation *Min rows* 1. A **Calculated** `Total limit requested` (`totalLimit`,
   `sum(facilities.limit)`, Number, Amount). A **Note** kind *Warning* visible when
-  `totalLimit != requestedAmount`: `The facilities add up to {{totalLimit}}, the request says
+  `totalLimit > 0 and totalLimit != requestedAmount` (so it stays quiet until a facility is entered): `The facilities add up to {{totalLimit}}, the request says
   {{requestedAmount}}.`
 - **Covenants**: a **Table** `Covenants` (`covenants`): `covenant | Covenant`, `threshold | Threshold`,
   `frequency | Frequency | choice | QUARTERLY=Quarterly; SEMI_ANNUAL=Semi-annual; ANNUAL=Annual`,
@@ -487,7 +487,8 @@ a *Case details* block (`requestedAmount`, `currency`, `facilityType`, `tenorMon
    - `creditDecision` *equals* `REQUEST_INFO` → **Human task** `Provide more information`, *Form* **More
      information**, *Queue* `RELATIONSHIP_MANAGER`; then an arrow from this task back to *Assess the
      request* (a loop).
-   - `creditDecision` *equals* `DECLINE` → end event `Declined`.
+   - `creditDecision` *equals* `DECLINE` → end event `Declined`. (Rename the existing end event *Done* to
+     `Approved`, and give *Committee review (appetite breach)* its own end event `Committee decided`.)
    - *Otherwise path* → a second gateway `Four eyes needed?`:
      - `approverLevel` *equals* `CREDIT_ANALYST` → **Human task** `Senior approval`, *Form* **Senior
        approval (four-eyes)**, *Queue* `DIRECTOR`.

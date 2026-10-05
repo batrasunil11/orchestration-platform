@@ -1,0 +1,60 @@
+{
+  "key": "credit-limit-overdue",
+  "title": "Overdue assessment",
+  "context": [],
+  "schema": {
+    "type": "object",
+    "properties": {
+      "overdueAcknowledged": {
+        "type": "string",
+        "title": "Acknowledge",
+        "oneOf": [
+          {
+            "const": "NOTED",
+            "title": "Noted"
+          }
+        ]
+      }
+    }
+  },
+  "uiSchema": {
+    "overdueAcknowledged": {
+      "ui:widget": "decisionButtons"
+    },
+    "ui:layout": {
+      "version": 2,
+      "blocks": [
+        {
+          "row": [
+            {
+              "caseDetails": [
+                "counterparty.label",
+                "requestedAmount",
+                "approverLevel"
+              ],
+              "title": "Case details",
+              "span": 12
+            }
+          ]
+        },
+        {
+          "row": [
+            {
+              "callout": "The assessment is overdue.",
+              "severity": "warning",
+              "span": 12
+            }
+          ]
+        },
+        {
+          "row": [
+            {
+              "field": "overdueAcknowledged",
+              "span": 12
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

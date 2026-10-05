@@ -99,7 +99,7 @@ blockquote { margin: 0 0 14px; padding: 6px 16px; border-left: 3px solid var(--a
   <p class="eyebrow">Orchestration Platform</p>
   <h1>Playbook - Credit limit request with RAF-based delegated authority</h1>
   <p class="subtitle">Build a complete credit workflow in the browser, phase by phase, and run it end to end</p>
-  <p class="meta"><span>Built 2026-10-04</span><span>Flowable 8 · bpmn.io · React MUI</span><span>All data synthetic</span></p>
+  <p class="meta"><span>Built 2026-10-05</span><span>Flowable 8 · bpmn.io · React MUI</span><span>All data synthetic</span></p>
 </div></header>
 <div class="layout">
   <nav class="toc" aria-label="Contents"><p class="toc-title">Contents</p><ol><li class="h2"><a href="#s-0-the-use-case-card">0. The use case card</a></li>
@@ -485,7 +485,7 @@ path, but the path from … only runs when a step fails&quot;.)</li>
 <h3 id="s-34-show-the-results">3.4 Show the results</h3>
 <p><strong>Forms</strong> → <em>Credit limit approval</em>: a <strong>Section</strong> <code>Screening</code> with <em>Read-only value</em> blocks
 <code>sanctionsHit</code> (Yes / No), <code>sanctionsMatches</code> (Structured), <code>adverseMediaScore</code>, <code>adverseMediaHeadlines</code>
-(Structured), a <strong>Note</strong> kind <em>Error</em>, visible when <code>sanctionsHit = true</code>, text <code>Sanctions screening returned a hit: see the matches before deciding.</code> <em>Publish</em>.</p>
+(As is: it is one line of text), a <strong>Note</strong> kind <em>Error</em>, visible when <code>sanctionsHit = true</code>, text <code>Sanctions screening returned a hit: see the matches before deciding.</code> <em>Publish</em>.</p>
 <p>Run a case for <strong>Alpenbank AG</strong>. Open the approval task: the screening section is filled (<code>sanctionsHit</code>
 No, an adverse media score) and the case&#39;s timeline shows both connectors ran in parallel. All CRM
 clients are clean; the mock returns a hit for a legal name containing &quot;Sanction&quot; or &quot;Embargo&quot; or a
@@ -511,7 +511,7 @@ a <em>Case details</em> block (<code>requestedAmount</code>, <code>currency</cod
 <code>limit | Limit | amount</code>, <code>maturity | Maturity | date</code>, <code>secured | Secured | yesNo</code>; <em>Totals under the
 table</em> <code>limit</code>; Validation <em>Min rows</em> 1. A <strong>Calculated</strong> <code>Total limit requested</code> (<code>totalLimit</code>,
 <code>sum(facilities.limit)</code>, Number, Amount). A <strong>Note</strong> kind <em>Warning</em> visible when
-<code>totalLimit != requestedAmount</code>: <code>The facilities add up to {{totalLimit}}, the request says {{requestedAmount}}.</code></li>
+<code>totalLimit &gt; 0 and totalLimit != requestedAmount</code> (so it stays quiet until a facility is entered): <code>The facilities add up to {{totalLimit}}, the request says {{requestedAmount}}.</code></li>
 <li><strong>Covenants</strong>: a <strong>Table</strong> <code>Covenants</code> (<code>covenants</code>): <code>covenant | Covenant</code>, <code>threshold | Threshold</code>,
 <code>frequency | Frequency | choice | QUARTERLY=Quarterly; SEMI_ANNUAL=Semi-annual; ANNUAL=Annual</code>,
 <code>tested | Tested | yesNo</code>. A <strong>Yes / no</strong> switch <code>Covenants currently met</code> (<code>covenantsOk</code>) and a
@@ -553,7 +553,8 @@ minutes for the demo (<code>2</code> days in life), <em>Queue</em> stays <code>$
 <li><code>creditDecision</code> <em>equals</em> <code>REQUEST_INFO</code> → <strong>Human task</strong> <code>Provide more information</code>, <em>Form</em> <strong>More
 information</strong>, <em>Queue</em> <code>RELATIONSHIP_MANAGER</code>; then an arrow from this task back to <em>Assess the
 request</em> (a loop).</li>
-<li><code>creditDecision</code> <em>equals</em> <code>DECLINE</code> → end event <code>Declined</code>.</li>
+<li><code>creditDecision</code> <em>equals</em> <code>DECLINE</code> → end event <code>Declined</code>. (Rename the existing end event <em>Done</em> to
+<code>Approved</code>, and give <em>Committee review (appetite breach)</em> its own end event <code>Committee decided</code>.)</li>
 <li><em>Otherwise path</em> → a second gateway <code>Four eyes needed?</code>:<ul>
 <li><code>approverLevel</code> <em>equals</em> <code>CREDIT_ANALYST</code> → <strong>Human task</strong> <code>Senior approval</code>, <em>Form</em> <strong>Senior
 approval (four-eyes)</strong>, <em>Queue</em> <code>DIRECTOR</code>.</li>

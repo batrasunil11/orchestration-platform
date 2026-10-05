@@ -1,0 +1,162 @@
+{
+  "key": "credit-limit-approval",
+  "title": "Credit limit approval",
+  "context": [],
+  "schema": {
+    "type": "object",
+    "properties": {
+      "comments": {
+        "type": "string",
+        "title": "Comments"
+      },
+      "decision": {
+        "type": "string",
+        "title": "Decision",
+        "oneOf": [
+          {
+            "const": "APPROVE",
+            "title": "Approve"
+          },
+          {
+            "const": "APPROVE_WITH_CONDITIONS",
+            "title": "Approve with conditions"
+          },
+          {
+            "const": "REQUEST_INFO",
+            "title": "Request more information"
+          },
+          {
+            "const": "DECLINE",
+            "title": "Decline"
+          }
+        ]
+      }
+    },
+    "required": [
+      "decision"
+    ]
+  },
+  "uiSchema": {
+    "comments": {
+      "ui:widget": "textarea",
+      "ui:options": {
+        "rows": 3
+      }
+    },
+    "decision": {
+      "ui:widget": "decisionButtons",
+      "ui:options": {
+        "colours": {
+          "APPROVE": "success",
+          "REQUEST_INFO": "warning",
+          "DECLINE": "error"
+        }
+      }
+    },
+    "ui:layout": {
+      "version": 2,
+      "blocks": [
+        {
+          "row": [
+            {
+              "caseDetails": [
+                "requestedAmount",
+                "currency",
+                "facilityType",
+                "tenorMonths",
+                "internalRating",
+                "purpose",
+                "riskGrade",
+                "appetiteLimit",
+                "withinAppetite"
+              ],
+              "span": 12
+            }
+          ]
+        },
+        {
+          "row": [
+            {
+              "display": "counterparty.label",
+              "label": "Counterparty",
+              "span": 4
+            },
+            {
+              "display": "counterparty.country",
+              "label": "Country",
+              "span": 4
+            },
+            {
+              "display": "counterparty.currentExposure",
+              "label": "Current exposure",
+              "span": 4
+            }
+          ]
+        },
+        {
+          "section": "Screening",
+          "blocks": [
+            {
+              "row": [
+                {
+                  "display": "sanctionsHit",
+                  "label": "Sanctions hit",
+                  "format": "yesNo",
+                  "span": 4
+                },
+                {
+                  "display": "adverseMediaScore",
+                  "label": "Adverse media score",
+                  "span": 4
+                }
+              ]
+            },
+            {
+              "row": [
+                {
+                  "display": "sanctionsMatches",
+                  "label": "Sanctions matches",
+                  "format": "json",
+                  "span": 6
+                },
+                {
+                  "display": "adverseMediaHeadlines",
+                  "label": "Adverse media headlines",
+                  "span": 6
+                }
+              ]
+            },
+            {
+              "row": [
+                {
+                  "callout": "Sanctions screening returned a hit: see the matches before deciding.",
+                  "severity": "error",
+                  "span": 12,
+                  "rules": {
+                    "visible": "sanctionsHit = true"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "row": [
+            {
+              "field": "comments",
+              "span": 12
+            }
+          ]
+        },
+        {
+          "row": [
+            {
+              "field": "decision",
+              "span": 12
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

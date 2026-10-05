@@ -1,0 +1,296 @@
+{
+  "key": "credit-limit-request",
+  "title": "Credit limit request",
+  "context": [],
+  "schema": {
+    "type": "object",
+    "properties": {
+      "counterparty": {
+        "type": "object",
+        "title": "Counterparty"
+      },
+      "facilityType": {
+        "type": "string",
+        "title": "Facility type",
+        "oneOf": [
+          {
+            "const": "REVOLVER",
+            "title": "Revolving credit"
+          },
+          {
+            "const": "TERM",
+            "title": "Term loan"
+          },
+          {
+            "const": "GUARANTEE",
+            "title": "Guarantee"
+          },
+          {
+            "const": "TRADE_FINANCE",
+            "title": "Trade finance"
+          }
+        ]
+      },
+      "requestedAmount": {
+        "type": "number",
+        "title": "Requested amount",
+        "minimum": 1
+      },
+      "currency": {
+        "type": "string",
+        "title": "Currency",
+        "default": "USD"
+      },
+      "tenorMonths": {
+        "type": "number",
+        "title": "Tenor (months)",
+        "minimum": 1,
+        "maximum": 360
+      },
+      "internalRating": {
+        "type": "string",
+        "title": "Internal rating"
+      },
+      "sector": {
+        "type": "string",
+        "title": "Sector"
+      },
+      "currentExposure": {
+        "type": "number",
+        "title": "Current exposure"
+      },
+      "totalExposure": {
+        "type": "number",
+        "title": "Total exposure after this request"
+      },
+      "disbursementAccount": {
+        "type": "string",
+        "title": "Disbursement account"
+      },
+      "legalName": {
+        "type": "string",
+        "title": "Legal name"
+      },
+      "countryOfIncorporation": {
+        "type": "string",
+        "title": "Country of incorporation"
+      },
+      "clientId": {
+        "type": "string",
+        "title": "Client id"
+      },
+      "purpose": {
+        "type": "string",
+        "title": "Purpose"
+      }
+    },
+    "required": [
+      "counterparty",
+      "facilityType",
+      "requestedAmount",
+      "currency"
+    ]
+  },
+  "uiSchema": {
+    "counterparty": {
+      "ui:field": "autocomplete",
+      "ui:options": {
+        "source": "lookup",
+        "lookup": "crmClients",
+        "storeRecord": true
+      }
+    },
+    "requestedAmount": {
+      "ui:widget": "amount",
+      "ui:options": {
+        "currency": "{{currency}}"
+      }
+    },
+    "currency": {
+      "ui:field": "autocomplete",
+      "ui:options": {
+        "source": "lookup",
+        "lookup": "currencies"
+      }
+    },
+    "internalRating": {
+      "ui:widget": "calculated",
+      "ui:readonly": true,
+      "ui:options": {
+        "expression": "counterparty.internalRating",
+        "format": "text"
+      }
+    },
+    "sector": {
+      "ui:widget": "calculated",
+      "ui:readonly": true,
+      "ui:options": {
+        "expression": "counterparty.sector",
+        "format": "text"
+      }
+    },
+    "currentExposure": {
+      "ui:widget": "calculated",
+      "ui:readonly": true,
+      "ui:options": {
+        "expression": "counterparty.currentExposure",
+        "format": "amount"
+      }
+    },
+    "totalExposure": {
+      "ui:widget": "calculated",
+      "ui:readonly": true,
+      "ui:options": {
+        "expression": "currentExposure + requestedAmount",
+        "format": "amount"
+      }
+    },
+    "disbursementAccount": {
+      "ui:field": "choice",
+      "ui:options": {
+        "source": "lookup",
+        "lookup": "clientAccounts",
+        "params": {
+          "clientId": "counterparty.value"
+        },
+        "variant": "dropdown"
+      }
+    },
+    "legalName": {
+      "ui:widget": "calculated",
+      "ui:readonly": true,
+      "ui:options": {
+        "expression": "counterparty.label",
+        "format": "text"
+      }
+    },
+    "countryOfIncorporation": {
+      "ui:widget": "calculated",
+      "ui:readonly": true,
+      "ui:options": {
+        "expression": "counterparty.country",
+        "format": "text"
+      }
+    },
+    "clientId": {
+      "ui:widget": "calculated",
+      "ui:readonly": true,
+      "ui:options": {
+        "expression": "counterparty.value",
+        "format": "text"
+      }
+    },
+    "purpose": {
+      "ui:widget": "textarea",
+      "ui:help": "What the facility is for and why now.",
+      "ui:options": {
+        "rows": 3
+      }
+    },
+    "ui:layout": {
+      "version": 2,
+      "blocks": [
+        {
+          "row": [
+            {
+              "field": "counterparty",
+              "span": 6
+            },
+            {
+              "field": "facilityType",
+              "span": 6
+            }
+          ]
+        },
+        {
+          "row": [
+            {
+              "field": "requestedAmount",
+              "span": 4
+            },
+            {
+              "field": "currency",
+              "span": 4
+            },
+            {
+              "field": "tenorMonths",
+              "span": 4
+            }
+          ]
+        },
+        {
+          "row": [
+            {
+              "field": "internalRating",
+              "span": 3
+            },
+            {
+              "field": "sector",
+              "span": 3
+            },
+            {
+              "field": "currentExposure",
+              "span": 3
+            },
+            {
+              "field": "totalExposure",
+              "span": 3
+            }
+          ]
+        },
+        {
+          "row": [
+            {
+              "callout": "This more than doubles the exposure on {{counterparty.label}}.",
+              "severity": "warning",
+              "span": 12,
+              "rules": {
+                "visible": "requestedAmount > currentExposure * 2"
+              }
+            }
+          ]
+        },
+        {
+          "row": [
+            {
+              "field": "disbursementAccount",
+              "span": 12
+            }
+          ]
+        },
+        {
+          "section": "Derived data",
+          "blocks": [
+            {
+              "row": [
+                {
+                  "field": "legalName",
+                  "span": 4
+                },
+                {
+                  "field": "countryOfIncorporation",
+                  "span": 4
+                },
+                {
+                  "field": "clientId",
+                  "span": 4
+                }
+              ]
+            }
+          ],
+          "description": "Read from the client record; later steps and connectors use them.",
+          "collapsible": true,
+          "collapsed": true
+        },
+        {
+          "row": [
+            {
+              "field": "purpose",
+              "span": 12
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

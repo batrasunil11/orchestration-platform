@@ -1,0 +1,521 @@
+{
+  "key": "credit-limit-assessment",
+  "title": "Credit assessment",
+  "context": [],
+  "schema": {
+    "type": "object",
+    "properties": {
+      "facilities": {
+        "type": "array",
+        "title": "Facilities",
+        "items": {
+          "type": "object",
+          "properties": {
+            "facility": {
+              "type": "string",
+              "title": "Facility"
+            },
+            "type": {
+              "type": "string",
+              "title": "Type",
+              "oneOf": [
+                {
+                  "const": "REVOLVER",
+                  "title": "Revolving"
+                },
+                {
+                  "const": "TERM",
+                  "title": "Term loan"
+                },
+                {
+                  "const": "GUARANTEE",
+                  "title": "Guarantee"
+                }
+              ]
+            },
+            "limit": {
+              "type": "number",
+              "title": "Limit"
+            },
+            "maturity": {
+              "type": "string",
+              "format": "date",
+              "title": "Maturity"
+            },
+            "secured": {
+              "type": "boolean",
+              "title": "Secured"
+            }
+          }
+        },
+        "minItems": 1
+      },
+      "totalLimit": {
+        "type": "number",
+        "title": "Total limit requested"
+      },
+      "covenants": {
+        "type": "array",
+        "title": "Covenants",
+        "items": {
+          "type": "object",
+          "properties": {
+            "covenant": {
+              "type": "string",
+              "title": "Covenant"
+            },
+            "threshold": {
+              "type": "string",
+              "title": "Threshold"
+            },
+            "frequency": {
+              "type": "string",
+              "title": "Frequency",
+              "oneOf": [
+                {
+                  "const": "QUARTERLY",
+                  "title": "Quarterly"
+                },
+                {
+                  "const": "SEMI_ANNUAL",
+                  "title": "Semi-annual"
+                },
+                {
+                  "const": "ANNUAL",
+                  "title": "Annual"
+                }
+              ]
+            },
+            "tested": {
+              "type": "boolean",
+              "title": "Tested"
+            }
+          }
+        }
+      },
+      "covenantsOk": {
+        "type": "boolean",
+        "title": "Covenants currently met"
+      },
+      "covenantBreach": {
+        "type": "string",
+        "title": "Breach and remedy"
+      },
+      "narrative": {
+        "type": "string",
+        "title": "Credit narrative"
+      },
+      "riskScore": {
+        "type": "number",
+        "title": "Risk score",
+        "minimum": 0,
+        "maximum": 100
+      },
+      "conditions": {
+        "type": "array",
+        "title": "Conditions precedent",
+        "items": {
+          "type": "object",
+          "properties": {
+            "condition": {
+              "type": "string",
+              "title": "Condition"
+            },
+            "dueBy": {
+              "type": "string",
+              "format": "date",
+              "title": "Due by"
+            },
+            "owner": {
+              "type": "string",
+              "title": "Owner",
+              "oneOf": [
+                {
+                  "const": "RM",
+                  "title": "Relationship manager"
+                },
+                {
+                  "const": "CLIENT",
+                  "title": "Client"
+                },
+                {
+                  "const": "LEGAL",
+                  "title": "Legal"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "decisionComments": {
+        "type": "string",
+        "title": "Comments"
+      },
+      "creditDecision": {
+        "type": "string",
+        "title": "Decision",
+        "oneOf": [
+          {
+            "const": "APPROVE",
+            "title": "Recommend approval"
+          },
+          {
+            "const": "APPROVE_WITH_CONDITIONS",
+            "title": "Recommend with conditions"
+          },
+          {
+            "const": "REQUEST_INFO",
+            "title": "Request more information"
+          },
+          {
+            "const": "DECLINE",
+            "title": "Recommend decline"
+          }
+        ]
+      }
+    },
+    "required": [
+      "facilities",
+      "narrative"
+    ]
+  },
+  "uiSchema": {
+    "facilities": {
+      "ui:field": "grid",
+      "ui:options": {
+        "columns": {
+          "limit": {
+            "type": "amount"
+          }
+        },
+        "totals": [
+          "limit"
+        ]
+      }
+    },
+    "totalLimit": {
+      "ui:widget": "calculated",
+      "ui:readonly": true,
+      "ui:options": {
+        "expression": "sum(facilities.limit)",
+        "format": "amount"
+      }
+    },
+    "covenants": {
+      "ui:field": "grid"
+    },
+    "covenantsOk": {
+      "ui:widget": "switch"
+    },
+    "covenantBreach": {
+      "ui:widget": "textarea",
+      "ui:options": {
+        "rows": 3
+      },
+      "ui:rules": {
+        "visible": "covenantsOk = false",
+        "required": "covenantsOk = false"
+      }
+    },
+    "narrative": {
+      "ui:widget": "richText"
+    },
+    "riskScore": {
+      "ui:widget": "range",
+      "ui:options": {
+        "step": 5
+      }
+    },
+    "conditions": {
+      "ui:field": "repeating",
+      "ui:options": {
+        "itemLabel": "Condition"
+      }
+    },
+    "decisionComments": {
+      "ui:widget": "textarea",
+      "ui:options": {
+        "rows": 3
+      },
+      "ui:rules": {
+        "required": "creditDecision in [\"REQUEST_INFO\", \"DECLINE\"]"
+      }
+    },
+    "creditDecision": {
+      "ui:widget": "decisionButtons",
+      "ui:options": {
+        "colours": {
+          "APPROVE": "success",
+          "REQUEST_INFO": "warning",
+          "DECLINE": "error"
+        }
+      }
+    },
+    "ui:layout": {
+      "version": 2,
+      "blocks": [
+        {
+          "row": [
+            {
+              "caseDetails": [
+                "requestedAmount",
+                "currency",
+                "facilityType",
+                "tenorMonths",
+                "riskGrade",
+                "approverLevel"
+              ],
+              "title": "Case details",
+              "span": 12
+            }
+          ]
+        },
+        {
+          "tabs": [
+            {
+              "label": "Request",
+              "blocks": [
+                {
+                  "row": [
+                    {
+                      "display": "counterparty.label",
+                      "label": "Counterparty",
+                      "span": 3
+                    },
+                    {
+                      "display": "counterparty.country",
+                      "label": "Country",
+                      "span": 3
+                    },
+                    {
+                      "display": "sector",
+                      "label": "Sector",
+                      "span": 3
+                    },
+                    {
+                      "display": "internalRating",
+                      "label": "Internal rating",
+                      "span": 3
+                    }
+                  ]
+                },
+                {
+                  "row": [
+                    {
+                      "display": "currentExposure",
+                      "label": "Current exposure",
+                      "format": "amount",
+                      "span": 3
+                    },
+                    {
+                      "display": "totalExposure",
+                      "label": "Total exposure",
+                      "format": "amount",
+                      "span": 3
+                    },
+                    {
+                      "display": "appetiteLimit",
+                      "label": "Appetite limit",
+                      "format": "amount",
+                      "span": 3
+                    }
+                  ]
+                },
+                {
+                  "row": [
+                    {
+                      "display": "purpose",
+                      "label": "Purpose",
+                      "span": 12
+                    }
+                  ]
+                },
+                {
+                  "row": [
+                    {
+                      "display": "additionalInformation",
+                      "label": "Additional information from the requester",
+                      "span": 12,
+                      "rules": {
+                        "visible": "additionalInformation != null"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "section": "Screening",
+                  "blocks": [
+                    {
+                      "row": [
+                        {
+                          "display": "sanctionsHit",
+                          "label": "Sanctions hit",
+                          "format": "yesNo",
+                          "span": 4
+                        },
+                        {
+                          "display": "adverseMediaScore",
+                          "label": "Adverse media score",
+                          "span": 4
+                        }
+                      ]
+                    },
+                    {
+                      "row": [
+                        {
+                          "display": "sanctionsMatches",
+                          "label": "Sanctions matches",
+                          "format": "json",
+                          "span": 6
+                        },
+                        {
+                          "display": "adverseMediaHeadlines",
+                          "label": "Adverse media headlines",
+                          "span": 6
+                        }
+                      ]
+                    },
+                    {
+                      "row": [
+                        {
+                          "callout": "Sanctions screening returned a hit: see the matches before deciding.",
+                          "severity": "error",
+                          "span": 12,
+                          "rules": {
+                            "visible": "sanctionsHit = true"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "label": "Facilities",
+              "blocks": [
+                {
+                  "row": [
+                    {
+                      "field": "facilities",
+                      "span": 12
+                    }
+                  ]
+                },
+                {
+                  "row": [
+                    {
+                      "field": "totalLimit",
+                      "span": 6
+                    }
+                  ]
+                },
+                {
+                  "row": [
+                    {
+                      "callout": "The facilities add up to {{totalLimit}}, the request says {{requestedAmount}}.",
+                      "severity": "warning",
+                      "span": 12,
+                      "rules": {
+                        "visible": "totalLimit > 0 and totalLimit != requestedAmount"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "label": "Covenants",
+              "blocks": [
+                {
+                  "row": [
+                    {
+                      "field": "covenants",
+                      "span": 12
+                    }
+                  ]
+                },
+                {
+                  "row": [
+                    {
+                      "field": "covenantsOk",
+                      "span": 12
+                    }
+                  ]
+                },
+                {
+                  "row": [
+                    {
+                      "field": "covenantBreach",
+                      "span": 12
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "label": "Assessment",
+              "blocks": [
+                {
+                  "row": [
+                    {
+                      "field": "narrative",
+                      "span": 12
+                    }
+                  ]
+                },
+                {
+                  "row": [
+                    {
+                      "field": "riskScore",
+                      "span": 6
+                    }
+                  ]
+                },
+                {
+                  "row": [
+                    {
+                      "field": "conditions",
+                      "span": 12
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "label": "Decision",
+              "blocks": [
+                {
+                  "row": [
+                    {
+                      "callout": "Fill in the conditions precedent on the Assessment tab before choosing \"Recommend with conditions\"; the buttons submit at once.",
+                      "severity": "info",
+                      "span": 12
+                    }
+                  ]
+                },
+                {
+                  "row": [
+                    {
+                      "field": "decisionComments",
+                      "span": 12
+                    }
+                  ]
+                },
+                {
+                  "row": [
+                    {
+                      "field": "creditDecision",
+                      "span": 12
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "ui:openAs": "page"
+  }
+}
