@@ -13,3 +13,6 @@ dist/
 
 # Local dev state (pid files and logs written by scripts/dev.ps1)
 .dev/
+
+# Tutorial videos are regenerated with npm run tutorials; too large for git
+docs/videos/

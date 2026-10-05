@@ -16,6 +16,8 @@
     "check:connectors": "node scripts/check-connectors.mjs",
     "check:assessment": "node scripts/check-assessment.mjs",
     "clean:tests": "node scripts/clean-test-models.mjs",
+    "tutorial": "node scripts/tutorials/run.mjs",
+    "tutorials": "node scripts/tutorials/run.mjs",
     "validate": "node scripts/validate-model.mjs",
     "diagrams": "node scripts/render-diagrams.mjs",
     "docs": "node scripts/build-docs.mjs"
