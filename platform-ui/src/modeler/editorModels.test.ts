@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mergeModels, sortModels, statusLabel } from './editorModels';
+import { keepIfSame, mergeModels, sortModels, statusLabel, type EditorModel } from './editorModels';
 import { type ModelVersion } from '@orchestration/client';
 
 const version = (over: Partial<ModelVersion>): ModelVersion => ({
@@ -64,5 +64,22 @@ describe('order of the model list', () => {
       { name: 'Z new', status: 'new' as const }
     ]);
     expect(sorted.map((m) => m.name)).toEqual(['Z new', 'A', 'B']);
+  });
+});
+
+describe('keeping the model shown', () => {
+  const model = (over: Partial<EditorModel> = {}): EditorModel => ({ key: 'credit', name: 'Credit', type: 'BPMN', fileName: 'credit.bpmn20.xml', status: 'deployed', version: 3, hint: '', updatedAt: 1000, ...over });
+
+  it('keeps the same object when a refresh describes the same model in the same state', () => {
+    const shown = model();
+    expect(keepIfSame(shown, model())).toBe(shown);
+  });
+
+  it('takes the new object when anything that matters changed', () => {
+    const shown = model();
+    for (const change of [{ version: 4 }, { status: 'draft' as const, draftId: 'd1' }, { name: 'Credit v2' }, { updatedAt: 2000 }, { key: 'other' }]) {
+      const next = model(change);
+      expect(keepIfSame(shown, next)).toBe(next);
+    }
   });
 });

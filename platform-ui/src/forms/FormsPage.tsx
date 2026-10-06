@@ -9,7 +9,7 @@ import { ModelPicker } from '../modeler/ModelPicker';
 import { useCan } from '../project/ProjectContext';
 import { isStarter, bundledOr, demoOnly, starterFormDefinition } from '../project/bundled';
 import { NewModelDialog } from '../modeler/NewModelDialog';
-import { mergeModels, sortModels, statusLabel, type EditorModel } from '../modeler/editorModels';
+import { keepIfSame, mergeModels, sortModels, statusLabel, type EditorModel } from '../modeler/editorModels';
 import { downloadText } from '../modeler/templates';
 import { SelectProp, TextProp } from '../modeler/properties/fields';
 import { fromEntry } from '@orchestration/forms';
@@ -110,14 +110,19 @@ export function FormsPage({ initialKey, onModelChange }: FormsPageProps) {
       prev.filter((m) => !merged.some((r) => r.key === m.key)).map((m) => ({ ...m, status: 'new' as const, draftId: undefined }));
     setModels((prev) => sortModels([...merged, ...unsaved(prev)]));
     // Without a key to select, a starting point gives way to the newest real model of the project
-    setModel((prev) => (!selectKey && isStarter(prev) ? (merged.find((m) => !isStarter(m)) ?? prev) : (merged.find((m) => m.key === (selectKey ?? prev.key)) ?? unsaved([prev])[0])));
+    // The same object when nothing about the model changed: the picker resets what is being typed in it whenever its value changes
+    setModel((prev) => keepIfSame(prev, !selectKey && isStarter(prev) ? (merged.find((m) => !isStarter(m)) ?? prev) : (merged.find((m) => m.key === (selectKey ?? prev.key)) ?? unsaved([prev])[0])));
     setRegistryLoaded(true);
     const byKey = new Map(demoOnly(ALL_PROCESSES).map((p) => [p.key, { key: p.key, name: p.name }]));
     registry.filter((m) => m.type === 'BPMN' && m.status !== 'DRAFT').forEach((m) => byKey.set(m.key, { key: m.key, name: m.name }));
     setProcesses([...byKey.values()].sort((a, b) => a.name.localeCompare(b.name)));
   }, []);
 
+  // A new key in the URL opens that model; the URL catching up with the model already shown changes nothing
+  const shownKey = useRef<string | null>(null);
+  shownKey.current = registryLoaded ? model.key : null;
   useEffect(() => {
+    if (initialKey && initialKey === shownKey.current) return;
     refreshModels(initialKey);
   }, [refreshModels, initialKey]);
 

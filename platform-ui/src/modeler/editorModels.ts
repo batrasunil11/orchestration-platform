@@ -76,3 +76,8 @@ export const statusLabel = (m: EditorModel): string => {
       return 'Demo file, not deployed yet';
   }
 };
+
+/** The previous object when the next one describes the same model in the same state (same key, status, version, draft, name, save time) */
+export function keepIfSame<T extends { key: string; status: ModelStatus; version: number; draftId?: string; name: string; updatedAt?: number }>(prev: T, next: T): T {
+  return prev.key === next.key && prev.status === next.status && prev.version === next.version && prev.draftId === next.draftId && prev.name === next.name && prev.updatedAt === next.updatedAt ? prev : next;
+}

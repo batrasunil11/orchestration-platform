@@ -1,7 +1,8 @@
 // The dashboard library in the platform: settings published for a process (statuses in business words,
 // columns, filters), the templates, filtering by status and by case data, tasks worked from the Work view.
-// Starts a credit assessment (left at its drafting step, no agent needed) and a credit approval, cleans
-// both up; the dashboard settings it publishes for the credit assessment stay (they are the demo's).
+// Starts a credit assessment and a credit approval, cleans both up; the dashboard settings it publishes for
+// the credit assessment stay (they are the demo's). The assessment is in "Drafting" while the AI drafts
+// (without the agent, up to 90 seconds) and "In review" after: the check accepts either.
 // Needs the engine and the UI dev server. Run: npm run check:dashboard
 import { chromium } from 'playwright';
 
@@ -33,14 +34,18 @@ try {
   await page.goto(`${BASE}/p/demo/dashboard/creditAssessment/settings`, { waitUntil: 'networkidle' });
   await page.getByTestId('dashboard-settings-page').waitFor({ timeout: 15000 });
   await page.waitForTimeout(1500);
-  // a previous run may have published the same status already
-  if (!(await page.getByTestId('status-editor').filter({ has: page.locator('input[value="Drafting"]') }).count())) {
+  // a previous run may have published the same statuses already
+  for (const [label, step] of [
+    ['Drafting', 'Draft each section'],
+    ['In review', 'Review the assessment']
+  ]) {
+    if (await page.getByTestId('status-editor').filter({ has: page.locator(`input[value="${label}"]`) }).count()) continue;
     const existing = await page.getByTestId('status-editor').count();
     await page.getByTestId('add-status').click();
     const editor = page.getByTestId('status-editor').nth(existing);
-    await editor.getByTestId('status-label').fill('Drafting');
+    await editor.getByTestId('status-label').fill(label);
     await editor.getByTestId('status-steps').getByRole('combobox').click();
-    await page.getByRole('option', { name: 'Draft each section' }).click();
+    await page.getByRole('option', { name: step }).click();
     await page.keyboard.press('Escape');
   }
   const filterBox = page.getByRole('combobox', { name: 'Case data to filter by' });
@@ -62,7 +67,9 @@ try {
   }
   await page.waitForTimeout(600);
   // the preview follows: the new status shows on the case already
-  check((await page.locator(`[data-testid="cases-table"] ${ROWS}`, { hasText: `Dashboard shipping ${STAMP}` }).first().textContent()).includes('Drafting'), 'the preview gives the drafting case its configured status before anything is saved');
+  const STATUS = /Drafting|In review/;
+  const previewText = await page.locator(`[data-testid="cases-table"] ${ROWS}`, { hasText: `Dashboard shipping ${STAMP}` }).first().textContent();
+  check(STATUS.test(previewText), `the preview gives the case its configured status before anything is saved (${STATUS.exec(previewText)?.[0]})`);
   if (!(await page.getByTestId('save-dashboard').isDisabled())) {
     await page.getByTestId('save-dashboard').click();
     await page.getByText(/published as version/).waitFor({ timeout: 15000 });
@@ -74,15 +81,16 @@ try {
   await page.getByTestId('dashboard-cases').waitFor({ timeout: 15000 });
   await page.waitForTimeout(1500);
   const shippingRow = page.locator(`[data-testid="cases-table"] ${ROWS}`, { hasText: `Dashboard shipping ${STAMP}` }).first();
-  check((await shippingRow.textContent()).includes('Drafting'), 'the case grid shows the configured status');
+  const status = STATUS.exec(await shippingRow.textContent())?.[0];
+  check(Boolean(status), `the case grid shows the configured status (${status})`);
   check((await page.locator('[data-testid="cases-table"] .ag-header-cell-text', { hasText: 'Requested exposure' }).count()) === 1, 'the configured column is there');
   check((await shippingRow.textContent()).includes('4,000,000.00'), 'and shows the amount formatted');
   await page.getByRole('combobox', { name: 'Status' }).click();
-  check((await page.getByRole('option', { name: 'Drafting' }).count()) === 1, 'the status filter offers the configured status');
-  await page.getByRole('option', { name: 'Drafting' }).click();
+  check((await page.getByRole('option', { name: 'Drafting' }).count()) === 1 && (await page.getByRole('option', { name: 'In review' }).count()) === 1, 'the status filter offers the configured statuses');
+  await page.getByRole('option', { name: status }).click();
   await page.waitForTimeout(500);
-  const drafting = await page.locator(`[data-testid="cases-table"] ${ROWS}`).count();
-  check(drafting >= 1 && (await page.locator(`[data-testid="cases-table"] ${ROWS}`).allTextContents()).every((t) => t.includes('Drafting')), `filtering by it leaves only drafting cases (${drafting})`);
+  const matching = await page.locator(`[data-testid="cases-table"] ${ROWS}`).count();
+  check(matching >= 1 && (await page.locator(`[data-testid="cases-table"] ${ROWS}`).allTextContents()).every((t) => t.includes(status)), `filtering by it leaves only cases in that status (${matching} "${status}")`);
   await page.getByRole('combobox', { name: 'Sector' }).click();
   check((await page.getByRole('option', { name: 'SHIPPING' }).count()) === 1, 'the case data filter offers the values seen in the cases');
   await page.getByRole('option', { name: 'SHIPPING' }).click();

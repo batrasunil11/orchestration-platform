@@ -23,7 +23,7 @@ import type { ProcessCatalog } from '../forms/variables/variableCatalog';
 import { ProcessDataPanel } from './ProcessDataPanel';
 import { validateDefinitions, type Problem, type ValidationContext } from './validate';
 import { service, type Canvas, type ElementRegistry, type EventBus, type Selection } from './services';
-import { mergeModels, sortModels, statusLabel, type EditorModel } from './editorModels';
+import { keepIfSame, mergeModels, sortModels, statusLabel, type EditorModel } from './editorModels';
 import { downloadText, inspectModel, processTemplate, type ProcessTemplate } from './templates';
 import { client } from '../client';
 import { loadDirectory } from '../directory';
@@ -148,12 +148,17 @@ export function ProcessEditor({ onOpenDecision, onOpenForm, initialKey, onModelC
       prev.filter((m) => !merged.some((r) => r.key === m.key)).map((m) => ({ ...m, status: 'new' as const, draftId: undefined }));
     setModels((prev) => sortModels([...merged, ...unsaved(prev)]));
     // Without a key to select, a starting point gives way to the newest real model of the project
-    setModel((prev) => (!selectKey && isStarter(prev) ? (merged.find((m) => !isStarter(m)) ?? prev) : (merged.find((m) => m.key === (selectKey ?? prev.key)) ?? unsaved([prev])[0])));
+    // The same object when nothing about the model changed: the picker resets what is being typed in it whenever its value changes
+    setModel((prev) => keepIfSame(prev, !selectKey && isStarter(prev) ? (merged.find((m) => !isStarter(m)) ?? prev) : (merged.find((m) => m.key === (selectKey ?? prev.key)) ?? unsaved([prev])[0])));
     setRegistryLoaded(true);
     setCatalog(await loadCatalog());
   }, []);
 
+  // A new key in the URL opens that model; the URL catching up with the model already shown changes nothing
+  const shownKey = useRef<string | null>(null);
+  shownKey.current = registryLoaded ? model.key : null;
   useEffect(() => {
+    if (initialKey && initialKey === shownKey.current) return;
     refreshModels(initialKey);
   }, [refreshModels, initialKey]);
 
