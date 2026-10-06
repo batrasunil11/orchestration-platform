@@ -5,6 +5,9 @@
   "schema": {
     "type": "object",
     "properties": {
+      "exposureView": {
+        "title": "Exposure before and after the request"
+      },
       "narrativeBusinessProfile": {
         "type": "string",
         "title": "Narrative"
@@ -325,6 +328,17 @@
     ]
   },
   "uiSchema": {
+    "exposureView": {
+      "ui:field": "appComponent",
+      "ui:options": {
+        "component": "ExposureChart",
+        "props": {
+          "current": "currentExposure",
+          "requested": "requestedExposure"
+        },
+        "height": 200
+      }
+    },
     "narrativeBusinessProfile": {
       "ui:widget": "richText"
     },
@@ -571,6 +585,21 @@
                       "button": true,
                       "icon": "openInNew",
                       "span": 3
+                    }
+                  ]
+                },
+                {
+                  "row": [
+                    {
+                      "field": "exposureView",
+                      "span": 8
+                    },
+                    {
+                      "action": "appEvent",
+                      "label": "Open the client file",
+                      "span": 4,
+                      "icon": "openInNew",
+                      "name": "openClient"
                     }
                   ]
                 },

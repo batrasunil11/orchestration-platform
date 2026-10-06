@@ -85,6 +85,11 @@ it.skipIf(!process.env.GENERATE)('generates the credit assessment forms', () => 
             row(display('counterparty.label', 'Borrower', 3), display('counterparty.country', 'Country', 3), display('sector', 'Sector', 3), display('counterparty.internalRating', 'Internal rating', 3)),
             row(display('outlook.outlook', 'Sector outlook', 3), display('outlook.score', 'Outlook score', 3), display('ratios.netDebtToEbitda', 'Net debt / EBITDA', 3), display('ratios.interestCover', 'Interest cover', 3)),
             row(display('documents', 'Documents', 6), f('actionButton', nextId('d'), 'Refresh client record', { action: 'callSource', lookup: 'crmClients', query: 'clientId', writes: { currentExposure: 'currentExposure' }, icon: 'refresh', span: 3 }), f('link', nextId('d'), 'Open in the CRM', { href: 'https://crm.example.com/clients/{{clientId}}', button: true, icon: 'openInNew', span: 3 })),
+            // a component of the application embedding the form (the platform registers ExposureChart), and a button the application handles
+            row(
+              f('appComponent', 'exposureView', 'Exposure before and after the request', { component: 'ExposureChart', componentProps: { current: 'currentExposure', requested: 'requestedExposure' }, height: 200, span: 8 }),
+              f('actionButton', nextId('d'), 'Open the client file', { action: 'appEvent', eventName: 'openClient', icon: 'openInNew', span: 4 })
+            ),
             row(display('purpose', 'Purpose', 12)),
             row(display('additionalInformation', 'Additional information from the relationship manager', 12, undefined, { visible: 'additionalInformation != null' }))
           ]

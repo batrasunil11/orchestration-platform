@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Playbook</title>
+<title>Playbook: Credit limit request</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Serif:wght@500&family=IBM+Plex+Mono:wght@400&display=swap">
 <style>
@@ -97,12 +97,14 @@ blockquote { margin: 0 0 14px; padding: 6px 16px; border-left: 3px solid var(--a
 <body>
 <header class="masthead"><div class="masthead-inner">
   <p class="eyebrow">Orchestration Platform</p>
-  <h1>Playbook - Credit limit request with RAF-based delegated authority</h1>
-  <p class="subtitle">Build a complete credit workflow in the browser, phase by phase, and run it end to end</p>
-  <p class="meta"><span>Built 2026-10-05</span><span>Flowable 8 · bpmn.io · React MUI</span><span>All data synthetic</span></p>
+  <h1>Playbook: Credit limit request</h1>
+  
+  <p class="meta"><span>Built 2026-10-06</span><span>Flowable 8 · bpmn.io · React MUI</span><span>All data synthetic</span></p>
 </div></header>
 <div class="layout">
-  <nav class="toc" aria-label="Contents"><p class="toc-title">Contents</p><ol><li class="h2"><a href="#s-0-the-use-case-card">0. The use case card</a></li>
+  <nav class="toc" aria-label="Contents"><p class="toc-title">Contents</p><ol><li class="h2"><a href="#s-title-playbook---credit-limit-request-with-raf-based-delegated-authority-subtitle-build-a-complete-credit-workflow-in-the-browser-phase-by-phase-and-run-it-end-to-end">title: Playbook - Credit limit request with RAF-based delegated authority
+subtitle: Build a complete credit workflow in the browser, phase by phase, and run it end to end</a></li>
+<li class="h2"><a href="#s-0-the-use-case-card">0. The use case card</a></li>
 <li class="h3"><a href="#s-variable-dictionary-what-the-case-carries">Variable dictionary (what the case carries)</a></li>
 <li class="h3"><a href="#s-naming-conventions">Naming conventions</a></li>
 <li class="h3"><a href="#s-before-you-start">Before you start</a></li>
@@ -135,7 +137,10 @@ blockquote { margin: 0 0 14px; padding: 6px 16px; border-left: 3px solid var(--a
 <li class="h2"><a href="#s-phase-6-optional-reuse-periodic-review">Phase 6 (optional) — Reuse: periodic review</a></li>
 <li class="h2"><a href="#s-keeping-the-files-make-it-part-of-the-repository">Keeping the files (make it part of the repository)</a></li>
 <li class="h2"><a href="#s-how-to-reuse-this-playbook-as-a-template">How to reuse this playbook as a template</a></li></ol></nav>
-  <article><h1 id="s-playbook-credit-limit-request">Playbook: Credit limit request</h1>
+  <article><hr>
+<h2 id="s-title-playbook---credit-limit-request-with-raf-based-delegated-authority-subtitle-build-a-complete-credit-workflow-in-the-browser-phase-by-phase-and-run-it-end-to-end">title: Playbook - Credit limit request with RAF-based delegated authority
+subtitle: Build a complete credit workflow in the browser, phase by phase, and run it end to end</h2>
+<h1 id="s-playbook-credit-limit-request">Playbook: Credit limit request</h1>
 <p>This is a step-by-step build of one real credit-group workflow using only the browser: the <strong>Forms</strong>,
 <strong>Rules</strong>, <strong>Process</strong>, <strong>Data</strong> and <strong>Models</strong> tabs. Each phase ends with a process you can start, work
 from the inbox and watch in the case monitor. Later phases add concepts; nothing from an earlier phase is
@@ -191,7 +196,7 @@ information computed from the models, so you can check your work against it.</p>
 <h3 id="s-before-you-start">Before you start</h3>
 <ol>
 <li>Start everything (<code>scripts/start-dev.ps1</code>), open <a href="http://localhost:5173">http://localhost:5173</a>.</li>
-<li><strong>Models</strong> → <em>Deploy all demo models</em> once, so the demo forms, tables and processes exist (the gallery
+<li><strong>Models</strong> → <em>Demo content</em> → <em>Load the demo models into this project</em> (as an administrator) once, so the demo forms, tables and processes exist (the gallery
 forms are handy to peek at while you build).</li>
 <li><strong>Data</strong> → check that <em>CRM clients</em>, <em>Accounts of a client</em>, <em>Issuers</em> and <em>Relationship managers</em> are
 listed. Pick <em>CRM clients</em> → <em>Try it</em>: ten clients, each record carrying <code>sector</code>, <code>internalRating</code>
@@ -634,7 +639,7 @@ rules tables serve both. This is the proof that the library of forms and rules i
 <hr>
 <h2 id="s-keeping-the-files-make-it-part-of-the-repository">Keeping the files (make it part of the repository)</h2>
 <p>Everything you built is versioned in the registry (<strong>Models</strong> tab: every version with <em>Download</em>). To
-make the use case part of the demo that <em>Deploy all demo models</em> publishes:</p>
+make the use case part of the demo that <em>Load the demo models into this project</em> publishes:</p>
 <ol>
 <li>Export: <strong>Process</strong> → <em>File</em> → <em>Export as file</em> → <code>credit-limit-request.bpmn20.xml</code>; <strong>Rules</strong> → each
 table → <code>credit-risk-grade.dmn</code>, <code>risk-appetite.dmn</code>, <code>credit-authority.dmn</code>; <strong>Forms</strong> → each form

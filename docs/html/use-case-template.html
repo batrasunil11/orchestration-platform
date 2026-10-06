@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Playbook template</title>
+<title>Playbook: <use case name></title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Serif:wght@500&family=IBM+Plex+Mono:wght@400&display=swap">
 <style>
@@ -97,12 +97,14 @@ blockquote { margin: 0 0 14px; padding: 6px 16px; border-left: 3px solid var(--a
 <body>
 <header class="masthead"><div class="masthead-inner">
   <p class="eyebrow">Orchestration Platform</p>
-  <h1>Playbook template - <use case name></h1>
-  <p class="subtitle">Copy this file to docs/playbooks/<use-case>.md and fill it in before building</p>
-  <p class="meta"><span>Built 2026-10-05</span><span>Flowable 8 · bpmn.io · React MUI</span><span>All data synthetic</span></p>
+  <h1>Playbook: <use case name></h1>
+  
+  <p class="meta"><span>Built 2026-10-06</span><span>Flowable 8 · bpmn.io · React MUI</span><span>All data synthetic</span></p>
 </div></header>
 <div class="layout">
-  <nav class="toc" aria-label="Contents"><p class="toc-title">Contents</p><ol><li class="h2"><a href="#s-0-the-use-case-card">0. The use case card</a></li>
+  <nav class="toc" aria-label="Contents"><p class="toc-title">Contents</p><ol><li class="h2"><a href="#s-title-playbook-template---subtitle-copy-this-file-to-docsplaybooksmd-and-fill-it-in-before-building">title: Playbook template - <use case name>
+subtitle: Copy this file to docs/playbooks/<use-case>.md and fill it in before building</a></li>
+<li class="h2"><a href="#s-0-the-use-case-card">0. The use case card</a></li>
 <li class="h3"><a href="#s-variable-dictionary">Variable dictionary</a></li>
 <li class="h3"><a href="#s-naming-conventions">Naming conventions</a></li>
 <li class="h3"><a href="#s-before-you-start">Before you start</a></li>
@@ -115,7 +117,10 @@ blockquote { margin: 0 0 14px; padding: 6px 16px; border-left: 3px solid var(--a
 <li class="h2"><a href="#s-phase-3">Phase 3 — …</a></li>
 <li class="h2"><a href="#s-checklist-of-platform-capabilities-a-use-case-can-show">Checklist of platform capabilities a use case can show</a></li>
 <li class="h2"><a href="#s-keeping-the-files">Keeping the files</a></li></ol></nav>
-  <article><h1 id="s-playbook">Playbook: <use case name></h1>
+  <article><hr>
+<h2 id="s-title-playbook-template---subtitle-copy-this-file-to-docsplaybooksmd-and-fill-it-in-before-building">title: Playbook template - <use case name>
+subtitle: Copy this file to docs/playbooks/<use-case>.md and fill it in before building</h2>
+<h1 id="s-playbook">Playbook: <use case name></h1>
 <p>&lt;One paragraph: what the workflow does and for whom. Each phase below ends with a process you can start,
 work from the inbox and watch in the case monitor; later phases add concepts, nothing is thrown away.&gt;</p>
 <p>Conventions: <strong>Tab</strong> names are the tabs of the application; <em>Button</em> and <em>field labels</em> are in italics;
@@ -138,7 +143,7 @@ check. Technical names are fixed so the phases fit together: keep them exactly.<
 keys <code>camelCase</code>, outputs = variable names; codes <code>UPPER_SNAKE</code>; queues = the personas&#39; group names.</p>
 <h3 id="s-before-you-start">Before you start</h3>
 <ol>
-<li>Start everything, open the UI, <strong>Models</strong> → <em>Deploy all demo models</em> (once).</li>
+<li>Start everything, open the UI, <strong>Models</strong> → <em>Demo content</em> → <em>Load the demo models into this project</em> (as an administrator) (once).</li>
 <li><strong>Data</strong> → check the data sources the forms will use; <em>Try it</em> on each.</li>
 </ol>
 <hr>
@@ -165,7 +170,8 @@ keys <code>camelCase</code>, outputs = variable names; codes <code>UPPER_SNAKE</
 <li>Forms: tabs and sections · rules (visible / required / read-only) · calculated fields · tables with
 totals · repeating group · rich text · autocomplete from a data source with the whole record ·
 dependent drop-down · <strong>file upload</strong> · <strong>link</strong> with case values · <strong>action button</strong> (call a data
-source and fill fields) · decision buttons · full-page form</li>
+source and fill fields) · decision buttons · full-page form · <strong>app component</strong> · action button that
+<strong>tells the application</strong></li>
 <li>Process: rules tasks and <code>${variable}</code> queues · decision with otherwise path · parallel split and join ·
 <strong>repeat for each item</strong> (sub-process over a list) · timer escalation (keep the step) · error fallback
 (merge with a decision before a parallel join) · <strong>message</strong> pause / resume · call process · AI agent
@@ -173,7 +179,10 @@ with timer fallback · Set case data kinds (<strong>generated reference</strong>
 <li>Integration: Java connector · <strong>HTTP connector defined under Data</strong> (Try it, reply mapping, error
 setting) · data source from an API · <code>{env:NAME}</code> secrets</li>
 <li>People: queues from the <strong>directory</strong> · pick up / put back · <code>${initiator}</code> · four-eyes</li>
-<li>Operations: Dashboard timeline and data · send a message · suspend / resume · Check warnings</li>
+<li>Operations: Dashboard timeline and data · send a message · suspend / resume · Check warnings ·
+<strong>dashboard settings</strong> (statuses in business words, columns, filters) · the five dashboard views</li>
+<li>Delivery: its own <strong>project</strong> · roles for who edits it · its processes on a page of an <strong>end-user
+application</strong> (<code>app.config.ts</code>)</li>
 </ul>
 <h2 id="s-keeping-the-files">Keeping the files</h2>
 <p>Export → <code>usecases/&lt;use-case&gt;/{bpmn,dmn,forms,tests}/</code> → register in <code>platform-ui/src/usecases/catalog.ts</code>

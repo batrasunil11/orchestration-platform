@@ -1,7 +1,7 @@
 # Demo walkthrough
 
 About 20 minutes. Everything runs locally; all data is synthetic. Start with `scripts/start-dev.ps1`
-(or `.sh`), open http://localhost:5173, go to **Models** and press **Deploy all demo models**.
+(or `.sh`), open http://localhost:5173, go to **Models** and open *Demo content* and press **Load the demo models into this project** (as Aisha, an administrator).
 
 The persona menu (top right) switches whose inbox you see. There is no login yet; personas stand in
 for users and their groups.

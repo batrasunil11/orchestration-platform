@@ -5,7 +5,13 @@ export default new Tutorial('01-tour', { title: 'A tour of the platform', subtit
   .step('This is the orchestration platform: business workflows built in the browser, run by a process engine, worked by people from an inbox, with rules and connectors doing the routine parts.', async (page, t) => {
     await t.pause(1500);
   })
-  .step('Every screen is a tab. The Inbox is where people work: each persona sees the tasks of their queues. Switch persona at the top right to see the platform as a relationship manager, an analyst or a director.', async (page, t) => {
+  .step('Work is organised in projects: each team has its own processes, rules, forms and cases. The project box at the top left switches between them, and the address of every page names the project, so two browser tabs can work in two projects.', async (page, t) => {
+    await t.click(page.getByTestId('project-switcher').getByRole('combobox'));
+    await t.pause(1800);
+    await page.keyboard.press('Escape');
+    await t.pause(400);
+  })
+  .step('Every screen is a tab. The Inbox is where people work: each persona sees the tasks of their queues. Switch persona at the top right to see the platform as a relationship manager, an analyst or a director; the menu also shows what each may change.', async (page, t) => {
     await t.tab('Inbox');
     await t.pause(1200);
     await t.persona('Omar');
@@ -40,12 +46,12 @@ export default new Tutorial('01-tour', { title: 'A tour of the platform', subtit
     await t.click(page.getByTestId('data-tabs').getByRole('tab', { name: 'Connectors' }));
     await t.pause(1500);
   })
-  .step('The Dashboard is the case monitor: every case, where it is, who has it, its data and its timeline, and the actions a supervisor can take.', async (page, t) => {
+  .step('The Dashboard shows every case, where it is and who has it, in five views: my work, cases, operations, team and analytics. Per process, its settings name the statuses in business words and choose the columns and filters.', async (page, t) => {
     await t.tab('Dashboard');
     await page.getByTestId('cases-table').waitFor({ timeout: 15000 });
     await t.pause(2000);
   })
-  .step('Models lists every version of everything deployed, with drafts, uploads and downloads. The next tutorials build each piece: a form, a process, the rules, and then run a case end to end.', async (page, t) => {
+  .step('Models lists every process, rules table, form and dashboard of the project, one row each with its versions folded underneath, drafts, uploads and downloads. The next tutorials build each piece: a form, a process, the rules, and then run a case end to end.', async (page, t) => {
     await t.tab('Models');
     await page.getByTestId('registry-table').waitFor({ timeout: 15000 });
     await t.pause(2500);

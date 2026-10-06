@@ -1,7 +1,7 @@
 // The credit assessment generator through the screens: Dana starts it from the Start tab with a real upload,
 // the connectors and the AI agent (which must be running against this engine) draft the six sections, Omar
 // picks the review up in the inbox, rates and recommends, Chen approves, the Dashboard shows the booking.
-// Needs the engine, the UI dev server, the use case deployed (Models > Deploy all demo models) and
+// Needs the engine, the UI dev server, the use case deployed (Models > Demo content > Load the demo models) and
 // `python agents/assessment_draft_agent.py`. Run: npm run check:assessment
 import { mkdirSync } from 'node:fs';
 import { chromium } from 'playwright';
@@ -94,6 +94,12 @@ try {
   await drawer().getByTestId('pick-up').click();
   await page.waitForTimeout(600);
   check((await drawer().getByRole('tab').allTextContents()).includes('Cash flow and leverage'), 'the review opens full page with one tab per criteria section');
+  // the Overview tab places a component of the application (ExposureChart) and a button the application handles
+  check((await drawer().getByTestId('exposure-chart').count()) === 1, 'the overview shows the exposure chart, an app component the platform provides');
+  check((await drawer().getByRole('slider').count()) === 0, 'a component that holds no value offers nothing to change');
+  await drawer().getByTestId('action-Open the client file').click();
+  await page.getByTestId('form-event').waitFor({ timeout: 5000 });
+  check(((await page.getByTestId('form-event').textContent()) ?? '').includes('"openClient"'), '"Open the client file" tells the application (the platform shows it; an application acts on it)');
   await drawer().getByRole('tab', { name: 'Cash flow and leverage' }).click();
   await page.waitForTimeout(600);
   check((await drawer().textContent()).includes('Leverage of 0.8x'), 'the AI draft is in the narrative, ready to edit');

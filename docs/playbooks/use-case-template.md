@@ -40,7 +40,7 @@ keys `camelCase`, outputs = variable names; codes `UPPER_SNAKE`; queues = the pe
 
 ### Before you start
 
-1. Start everything, open the UI, **Models** → *Deploy all demo models* (once).
+1. Start everything, open the UI, **Models** → *Demo content* → *Load the demo models into this project* (as an administrator) (once).
 2. **Data** → check the data sources the forms will use; *Try it* on each.
 
 ---
@@ -85,7 +85,8 @@ Tick the ones the use case uses, so demos and tutorials cover the platform evenl
 - Forms: tabs and sections · rules (visible / required / read-only) · calculated fields · tables with
   totals · repeating group · rich text · autocomplete from a data source with the whole record ·
   dependent drop-down · **file upload** · **link** with case values · **action button** (call a data
-  source and fill fields) · decision buttons · full-page form
+  source and fill fields) · decision buttons · full-page form · **app component** · action button that
+  **tells the application**
 - Process: rules tasks and `${variable}` queues · decision with otherwise path · parallel split and join ·
   **repeat for each item** (sub-process over a list) · timer escalation (keep the step) · error fallback
   (merge with a decision before a parallel join) · **message** pause / resume · call process · AI agent
@@ -93,7 +94,10 @@ Tick the ones the use case uses, so demos and tutorials cover the platform evenl
 - Integration: Java connector · **HTTP connector defined under Data** (Try it, reply mapping, error
   setting) · data source from an API · `{env:NAME}` secrets
 - People: queues from the **directory** · pick up / put back · `${initiator}` · four-eyes
-- Operations: Dashboard timeline and data · send a message · suspend / resume · Check warnings
+- Operations: Dashboard timeline and data · send a message · suspend / resume · Check warnings ·
+  **dashboard settings** (statuses in business words, columns, filters) · the five dashboard views
+- Delivery: its own **project** · roles for who edits it · its processes on a page of an **end-user
+  application** (`app.config.ts`)
 
 ## Keeping the files
 

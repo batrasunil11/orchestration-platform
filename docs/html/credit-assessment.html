@@ -99,7 +99,7 @@ blockquote { margin: 0 0 14px; padding: 6px 16px; border-left: 3px solid var(--a
   <p class="eyebrow">Orchestration Platform</p>
   <h1>Playbook: Credit assessment generator</h1>
   
-  <p class="meta"><span>Built 2026-10-05</span><span>Flowable 8 · bpmn.io · React MUI</span><span>All data synthetic</span></p>
+  <p class="meta"><span>Built 2026-10-06</span><span>Flowable 8 · bpmn.io · React MUI</span><span>All data synthetic</span></p>
 </div></header>
 <div class="layout">
   <nav class="toc" aria-label="Contents"><p class="toc-title">Contents</p><ol><li class="h2"><a href="#s-title-playbook---credit-assessment-generator-ai-drafted-analyst-reviewed-subtitle-a-full-use-case-that-shows-nearly-every-capability-of-the-platform-shipped-ready-to-run-and-to-rebuild">title: Playbook - Credit assessment generator (AI-drafted, analyst-reviewed)
@@ -157,7 +157,7 @@ values to type are in <code>code</code>.</p>
 <h2 id="s-1-run-it-ten-minutes">1. Run it (ten minutes)</h2>
 <ol>
 <li>Start the platform: <code>.\scripts\dev.ps1 start</code> (engine, UI and the three agents, including the
-drafting agent). <strong>Models</strong> → <em>Deploy all demo models</em> (the use case is registered: its six forms, two
+drafting agent). <strong>Models</strong> → <em>Demo content</em> → <em>Load the demo models into this project</em> (as an administrator) (the use case is registered: its six forms, two
 tables and the process deploy with the rest).</li>
 <li><strong>Data → Connectors</strong>: the five connectors of the case are listed under <em>Defined here or in
 application.yml</em>. Open <em>Fetch the financial ratios</em>, type <code>CL-100003</code> as <code>clientId</code>, <em>Try it</em>: the
@@ -201,7 +201,10 @@ drafts are being written abandons them and goes straight to the review.</li>
 <tr><td>Four-eyes approval with the analyst&#39;s work read-only</td><td>the approval form</td></tr>
 <tr><td>Booking connector with a JSON body built from case data</td><td><em>Book the assessment</em></td></tr>
 <tr><td>Timer escalation that keeps the step</td><td><em>Overdue</em> → <em>Chase the overdue review</em></td></tr>
-<tr><td>Pick up / put back, &quot;yours&quot; and &quot;Omar is on it&quot;</td><td>the inbox</td></tr></tbody></table></div>
+<tr><td>Pick up / put back, &quot;yours&quot; and &quot;Omar is on it&quot;</td><td>the inbox</td></tr>
+<tr><td><strong>App component</strong> and an action button that <strong>tells the application</strong></td><td>the review&#39;s Overview: the exposure chart; <em>Open the client file</em> (a notice in the platform, the client page in the Credit desk app)</td></tr>
+<tr><td><strong>Dashboard settings</strong>: a status in business words by step, a column, a filter</td><td>Dashboard → <em>Credit assessment generator</em> → <em>Settings</em> (<em>Drafting</em> when a case is on <em>Draft each section</em>)</td></tr>
+<tr><td>The same use case in an <strong>end-user application</strong></td><td><code>.\scripts\dev.ps1 start app</code>, <a href="http://localhost:5175">http://localhost:5175</a> → <em>Credit assessments</em>, <em>My work</em></td></tr></tbody></table></div>
 <h2 id="s-3-rebuild-it-by-hand-learning-path">3. Rebuild it by hand (learning path)</h2>
 <p>Each step can be done in the browser and compared with the shipped version (open the shipped model next to
 yours; export both and diff if you like). Do them in order; each is independent of the others.</p>

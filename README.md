@@ -21,11 +21,12 @@ Needs Java 21, Node 22 and Python 3.10+. No database or Docker: the engine uses 
 ```powershell
 .\scripts\start-dev.ps1        # Windows: engine, UI and both agents, each in a window
 .\scripts\dev.ps1 start            # Windows: the same in the background, logs in .dev\logs
-.\scripts\dev.ps1 restart engine    # after a Java change (also: stop, status, logs; targets engine | ui | agents | all)
+.\scripts\dev.ps1 restart engine    # after a Java change (also: stop, status, logs; targets engine | ui | agents | app | all)
+.\scripts\dev.ps1 start app        # the example end-user application, http://localhost:5175
 ./scripts/start-dev.sh         # macOS / Linux
 ```
 
-Then open http://localhost:5173, go to **Models**, press **Deploy all demo models**, and follow
+Then open http://localhost:5173, go to **Models**, open *Demo content* and press **Load the demo models into this project** (as Aisha, an administrator), and follow
 [docs/demo-script.md](docs/demo-script.md). Or start the parts by hand:
 
 ```bash
@@ -42,8 +43,13 @@ To have an LLM write the agents' summaries, set `ANTHROPIC_API_KEY` (and `pip in
 
 | Folder | Contents |
 |---|---|
-| `engine-service` | Spring Boot 4 + Flowable 8 (BPMN, DMN, CMMN); platform API `/api/models` with FEEL→JUEL translation, sandbox testing and a model registry; `/api/lookups` data sources for form controls (built-in lists, `application.yml`, and sources saved from the Data tab: REST APIs with parameters, headers and a try-it preview); `/api/processes/{key}/variables` observed case variables; REST connectors; mock external systems |
-| `platform-ui` | React + MUI: inbox with JSON Schema forms, start-a-case, process editor (bpmn-js) with a properties panel, platform palette and validation, rules editor (dmn-js) with test runner, form designer (drag-and-drop canvas, FEEL rules, variable catalogue, every MUI control plus AG Grid, mui-tiptap / CKEditor 5, MUI X pickers and tree view), dashboard with case monitor, model registry; theme isolated in `src/theme/theme.ts`, form renderer behind `src/forms/index.ts`, form controls behind `src/forms/widgets/index.ts` |
+| `engine-service` | Spring Boot 4 + Flowable 8 (BPMN, DMN, CMMN); projects as tenants (`/api/projects`), roles enforced on every write, dashboard settings (`/api/dashboards`); platform API `/api/models` with FEEL→JUEL translation, sandbox testing and a model registry; `/api/lookups` data sources for form controls (built-in lists, `application.yml`, and sources saved from the Data tab: REST APIs with parameters, headers and a try-it preview); `/api/processes/{key}/variables` observed case variables; REST connectors; mock external systems |
+| `packages/client` | `@orchestration/client`: the API client (engine and platform endpoints, user and project on every call) |
+| `packages/forms` | `@orchestration/forms`: the form renderer and controls, `TaskForm` / `StartForm` / `FormView`, events, app components; controls behind `src/widgets/index.ts` |
+| `packages/dashboard` | `@orchestration/dashboard`: case and task grids (AG Grid), case detail, statistics and charts, five dashboard templates, `WorkInbox` |
+| `packages/create-app` | `create-orchestration-app`: generates an end-user application configured in one file |
+| `apps/example-app` | "Credit desk", an end-user application made with the generator (port 5175) |
+| `platform-ui` | React + MUI, built on the packages: projects in the header and in every page's address, roles, inbox and dashboards with settings per process, start-a-case, process editor (bpmn-js) with a properties panel, platform palette and validation, rules editor (dmn-js) with test runner, form designer (drag-and-drop canvas, FEEL rules, variable catalogue, every MUI control plus AG Grid, mui-tiptap / CKEditor 5, MUI X pickers and tree view, app components), model registry; theme isolated in `src/theme/theme.ts` |
 | `agents` | Python external workers: document review, settlement repair; pluggable LLM |
 | `usecases/*` | per use case: `bpmn/`, `dmn/`, `forms/` (JSON Schema), `tests/` (rules test cases) |
 | `docs` | [**playbook: credit assessment generator**](docs/playbooks/credit-assessment.md) (the AI-drafted, analyst-reviewed use case that shows nearly every capability; shipped ready to run), [**playbook: credit limit request**](docs/playbooks/credit-limit-request.md) (build a complete credit workflow in the browser, phase by phase; [template](docs/playbooks/use-case-template.md) for the next use case), [**complete guide**](docs/guide.md) (terminology, architecture, use cases, routing patterns), [architecture](docs/architecture.md), [demo walkthrough](docs/demo-script.md), [phase 0 findings](docs/phase-0-findings.md), [plan for case monitor, properties panel, new processes and forms from the UI](docs/plan-no-code-ui.md); presentable HTML versions in `docs/html/` (`npm run docs` in platform-ui), rendered diagrams in `docs/img/` (`npm run diagrams`), six narrated **tutorial videos** regenerated from the running platform with `npm run tutorials` into `docs/videos/` (guide section 3.17) |
@@ -53,13 +59,17 @@ To have an LLM write the agents' summaries, set `ANTHROPIC_API_KEY` (and `pip in
 ## Tests
 
 ```bash
-cd engine-service && ./mvnw test      # 53 tests: translator, registry, lookups and data sources, three end-to-end use case runs
-cd platform-ui && npm test            # editor extension, conditions, durations, element model, validation, form model, rules, variable catalogue
+cd engine-service && ./mvnw test      # 74 tests: translator, registry, lookups, connectors, files, cases, projects, roles, dashboards, CORS, use cases end to end
+npm test                              # from the root: the packages (client, forms, dashboard, generator template) and platform-ui
 cd agents && python -m unittest       # agent logic
 cd platform-ui && npm run check:editor   # drives the process editor in a headless browser (engine + UI running)
 cd platform-ui && npm run check:cases    # drives the case monitor: start, open, act on and complete a case
 cd platform-ui && npm run check:authoring   # new process from a template, draft, reload, deploy, start; new table; import, export, upload
 cd platform-ui && npm run check:forms       # drive the form designer: every control, rules, variables panel, drafts, publish, use it on a task
+cd platform-ui && npm run check:projects     # projects kept apart, page addresses, grouped Models page
+cd platform-ui && npm run check:roles        # viewer / rules editor / administrator, in the screens and in the engine
+cd platform-ui && npm run check:dashboard    # dashboard settings, the five views, a task worked from the dashboard
+cd platform-ui && npm run check:example-app  # the end-user application end to end (scripts\dev.ps1 start app)
 cd platform-ui && npm run validate -- ../usecases/client-onboarding/bpmn/kyc-review.bpmn20.xml   # validate a BPMN file
 ```
 
@@ -79,9 +89,13 @@ exists at the step that shows the form, what sets it, what real cases carried) w
 mode, drafts and versioned publishing, three gallery forms (guide section 3.9); a Data tab where master
 data sources for drop-downs are defined from any REST API or a static list and tried against the real
 reply, with dependent drop-downs and whole-record storage (guide section 3.10); command-line validator;
-connector and agent catalogue API; AI authoring skill.
+connector and agent catalogue API; AI authoring skill. Projects (Flowable tenants) with a switcher, an
+address for every page, roles enforced by the engine, a grouped Models page (guide sections 3.18–3.20);
+dashboards in five views with settings per process (3.21); the forms and dashboards as libraries for any
+React application, with events and app components (3.22); an end-user application generator and the
+"Credit desk" example app (3.23).
 
-Next: login (Keycloak/OIDC) replacing the personas; review/approve steps for drafts; Kafka intake for
+Next: login (Keycloak/OIDC) replacing the personas (roles and queues then come from directory groups); publishing the packages to a registry; review/approve steps for drafts; Kafka intake for
 the trade feed; PostgreSQL via Docker Compose; MCP server so assistants can operate the platform.
 
 ## Licences

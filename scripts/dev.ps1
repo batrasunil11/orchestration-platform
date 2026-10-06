@@ -155,7 +155,7 @@ switch ($Action) {
         foreach ($name in (Select-Parts)) { Start-Part $name }
         foreach ($name in (Select-Parts)) { Wait-Part $name }
         if ($script:failed) { exit 1 }
-        Write-Host "UI http://localhost:5173   engine http://localhost:8080   (Models > Deploy all demo models once on a fresh database)"
+        Write-Host "UI http://localhost:5173   engine http://localhost:8080   (Models > Demo content > Load the demo models once on a fresh database)"
     }
     'stop' {
         Write-Host 'Stopping:'

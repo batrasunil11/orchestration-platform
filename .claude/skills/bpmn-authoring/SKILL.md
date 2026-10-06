@@ -184,7 +184,7 @@ Add more in the UI (Data tab, saved in `platform_lookup`) or under `platform.loo
 `kind` static (`values`) or rest (`url` template with `{q}`, `{parent}`, `{self}`, other `{name}` parameters;
 `method`, `headers` with `{env:NAME}`, `body`, `itemsPath`, `valueField`, `labelField`, `parentField`,
 `cacheSeconds`). A control fills a parameter from the case or another field through `ui:options.params`.
-The components behind the control names live in `platform-ui/src/forms/widgets/index.ts`.
+The components behind the control names live in `packages/forms/src/widgets/index.ts`.
 
 Publish with `POST /api/forms` (body = the definition) so screens use it at once, or save a draft with
 `POST /api/models/drafts`; demo files are also registered in `platform-ui/src/usecases/catalog.ts`.

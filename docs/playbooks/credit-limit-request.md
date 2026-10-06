@@ -73,7 +73,7 @@ information computed from the models, so you can check your work against it.
 ### Before you start
 
 1. Start everything (`scripts/start-dev.ps1`), open http://localhost:5173.
-2. **Models** → *Deploy all demo models* once, so the demo forms, tables and processes exist (the gallery
+2. **Models** → *Demo content* → *Load the demo models into this project* (as an administrator) once, so the demo forms, tables and processes exist (the gallery
    forms are handy to peek at while you build).
 3. **Data** → check that *CRM clients*, *Accounts of a client*, *Issuers* and *Relationship managers* are
    listed. Pick *CRM clients* → *Try it*: ten clients, each record carrying `sector`, `internalRating`
@@ -580,7 +580,7 @@ rules tables serve both. This is the proof that the library of forms and rules i
 ## Keeping the files (make it part of the repository)
 
 Everything you built is versioned in the registry (**Models** tab: every version with *Download*). To
-make the use case part of the demo that *Deploy all demo models* publishes:
+make the use case part of the demo that *Load the demo models into this project* publishes:
 
 1. Export: **Process** → *File* → *Export as file* → `credit-limit-request.bpmn20.xml`; **Rules** → each
    table → `credit-risk-grade.dmn`, `risk-appetite.dmn`, `credit-authority.dmn`; **Forms** → each form

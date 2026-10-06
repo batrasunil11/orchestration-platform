@@ -19,6 +19,7 @@ export interface AppComponentProps {
   field: string;
   /** Settings typed in the designer for this placement */
   props: Record<string, unknown>;
+  /** The form is read-only, or the component holds no value: it should offer nothing to change */
   readOnly: boolean;
   /** Raises a 'component' event to the application */
   emit: (payload: unknown) => void;

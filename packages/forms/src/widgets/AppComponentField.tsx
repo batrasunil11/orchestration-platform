@@ -54,7 +54,8 @@ export function AppComponentField({ schema, uiSchema, formData, onChange, disabl
           {title}
         </Typography>
       )}
-      <Component value={formData} onChange={change} values={ctx?.scope ?? {}} caseData={ctx?.caseData ?? {}} field={field} props={options.props ?? {}} readOnly={locked} emit={emit} />
+      {/* a component that holds no value cannot change anything: it gets readOnly so it shows no inert controls */}
+      <Component value={formData} onChange={change} values={ctx?.scope ?? {}} caseData={ctx?.caseData ?? {}} field={field} props={options.props ?? {}} readOnly={locked || !options.holdsValue} emit={emit} />
     </Box>
   );
 }

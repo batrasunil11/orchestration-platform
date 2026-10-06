@@ -1,5 +1,6 @@
 // The one file to edit: which processes this application shows, as which dashboard, for whom.
 import { ClientSummaryCard } from './components/ClientSummaryCard';
+import { ExposureChart } from './components/ExposureChart';
 import { defineApp } from './platform';
 
 export default defineApp({
@@ -17,7 +18,7 @@ export default defineApp({
     { key: 'clientOnboarding', label: 'Client onboarding', template: 'team' }
   ],
   // Components the forms may place (the designer's "App component" control, by this name)
-  components: { ClientSummaryCard },
+  components: { ClientSummaryCard, ExposureChart },
   // What the forms tell the application: an action button "Tell the application" or a component event
   onFormEvent: (event, { navigate }) => {
     if (event.type === 'action' && event.name === 'openClient') {

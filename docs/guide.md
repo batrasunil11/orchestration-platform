@@ -45,18 +45,20 @@ with the models carried over.
 |---|---|
 | Design a process | BPMN editor in the browser (bpmn.io) with a **properties panel** in business language: click any step to see and change its form, queue, due date, rules table, connector or AI agent; palette entries for *Human task*, *Rules task*, *Connector*, *AI agent*, *Call process*; a **Check** that lists problems before deploy (section 3.6). **New** processes and rules tables from templates, **drafts** saved in the registry, **import and export** of BPMN and DMN files made in any tool (section 3.8) |
 | Design decision logic | DMN decision-table editor in the browser, with **saved test cases** you run before deploying |
-| Work tasks | Inbox per role, each task with a form and the case's details; wide forms open as a full page |
+| Work tasks | Inbox per role in a grid (my tasks / my queues / everyone), each task with its form, Pick up and Put back; wide forms open as a full page; every task has its own address |
 | Design forms | **Form designer** in the browser: the live form is the canvas; drag controls onto it, rows on a 12-unit grid, sections and tabs; every MUI control plus autocomplete with lookups, trees, amounts, date-times, rich text, tables, an AG Grid data grid, repeating groups, calculated fields and decision buttons; visible / required / read-only / disabled **rules** in FEEL; a **variable catalogue** derived from the process models says which case variables exist at the step that shows the form; Test mode, drafts, versioned publishing (section 3.9). **Data sources** for drop-downs: master data from any REST API or a static list, defined and tried in the browser, with dependent drop-downs (section 3.10) |
 | Start work | Start forms for each process; a trade-feed replay for the settlement case |
 | Integrate systems | Connectors: small Java classes that call a REST API and copy the reply into the case |
 | Use AI | Agents in Python that pick up work from the engine and return an opinion the rules or a person act on |
 | Enforce SLAs | Due dates, priorities, timers and escalation tasks in the models |
 | Govern | Every deployed version is kept with the author's original file; the engine audits every step |
-| Monitor | Live dashboard: open cases, waiting and overdue tasks, throughput, SLA rate, queues, and a **case monitor**: every case in a table filtered by process and status; open one to see its progress on the diagram, the timeline, the waiting form (complete it there), all its data, and supervisor actions (section 3.7) |
+| Monitor | **Dashboards** in five views (my work, cases, operations, team, analytics) for every process or one: cases and tasks in grids filtered by status and by case data, statistics, charts; open a case to see its progress on the diagram, the timeline, the waiting form (complete it there), all its data, and supervisor actions. **Dashboard settings** per process give statuses in business words, columns and filters (sections 3.7, 3.21) |
+| Organise | **Projects**: each team's processes, rules, forms and cases apart, switched in the header; every page has an address; **roles** (viewer, rules editor, author, administrator) decide who may change what, in the screens and in the engine (sections 3.18–3.20) |
+| Build applications | The platform's forms and dashboards as **libraries** for any React application, with events and app components; a **generator** for end-user applications configured in one file (sections 3.22, 3.23) |
 
 ### What is deliberately left for the next phase
 
-Login (users and groups come from a persona menu today), the review and approve steps of the model
+Login (users, their groups and their roles come from a persona menu today), the review and approve steps of the model
 lifecycle (drafts exist; review and approval do not yet), Kafka intake for the trade feed, and
 PostgreSQL via Docker. All are listed in the roadmap in section 12. Everything in
 `docs/plan-no-code-ui.md` (case monitor, properties panel, authoring, forms) is delivered.
@@ -285,12 +287,16 @@ Vite proxies API calls to the engine so there is no cross-origin configuration.
 
 | Screen | How it is made |
 |---|---|
-| **Inbox** | lists tasks for the persona's groups from `/process-api/runtime/tasks`; opening a task loads its variables and candidate groups and renders the task's form (matched by `formKey`) |
+| **Inbox** | `WorkInbox` from `@orchestration/dashboard`: the persona's tasks in a grid; opening one shows `TaskForm` from `@orchestration/forms` (its variables, queues and the form its step names) |
 | **Start** | one tab per process that has a start form; the settlement tab also has *Replay trade feed* |
 | **Process** | `bpmn-js` Modeler in a `<div>`, with a small **Flowable extension** we wrote so Flowable-specific attributes (candidate groups, form keys, connector names) survive editing; a **properties panel** (our own MUI component, section 3.6) shows and edits the selected element; platform entries in the palette; badges on system steps; *Check* validates; *Deploy* validates again and posts the XML to `/api/models/processes` |
 | **Rules** | `dmn-js` Modeler opened directly on the decision table; *Run tests* posts the current table plus the saved test cases; *Deploy* posts to `/api/models/decisions` and reports how many cells were translated |
-| **Dashboard** | runtime and history queries aggregated in the browser; MUI X Charts bar charts |
-| **Models** | the registry table plus *Deploy all demo models* |
+| **Dashboard** | `ProcessDashboard` from `@orchestration/dashboard` (one snapshot of engine queries, AG Grid tables, MUI X Charts), the view and the open case in the URL; *Settings* edits the process's dashboard settings |
+| **Models** | one row per model of the project with its versions folded underneath, filters and search; *Load the demo models* |
+| **Projects** | the projects with their counts; create, rename, delete an empty one |
+
+The forms renderer, the inbox and the dashboards live in `packages/` and are used by the platform exactly as
+an application uses them (section 3.22); `platform-ui` adds the designers, the editors and the registry.
 
 Design decisions that matter for a bank:
 
@@ -603,14 +609,14 @@ each a FEEL expression evaluated in the browser by `feelin`, calculated fields a
 `choice` (drop-down, radio or tick boxes from a variable or a data source), `tree`, `grid`, `dataGrid`,
 `repeating`; `ui:options.source` / `lookup` / `variable` / `params` / `storeRecord` say where options
 come from) and mapped to components in
-`platform-ui/src/forms/widgets/index.ts`: rich text is mui-tiptap by default and CKEditor 5 with
+`packages/forms/src/widgets/index.ts`: rich text is mui-tiptap by default and CKEditor 5 with
 `VITE_RICH_TEXT_EDITOR=ckeditor` (licence key in `VITE_CKEDITOR_LICENSE_KEY`), the data grid is AG Grid
 Community, the tree is MUI X Tree View, the pickers MUI X Date Pickers; a different component for any
 control registers under the same name. Lookups come from `/api/lookups` (built-in reference data plus
 `platform.lookups` in `application.yml`: static lists or REST calls with `{q}`), observed variables from
 `/api/processes/{key}/variables`, and the variable catalogue is computed in the browser from the
 deployed BPMN, DMN and forms (`platform-ui/src/forms/variables/variableCatalog.ts`). The renderer is
-the same react-jsonschema-form component behind the single swap point in `platform-ui/src/forms/index.ts`.
+the same react-jsonschema-form component the forms library exports (`SchemaForm` in `packages/forms`); a different renderer implements the same props (`FormRendererProps`).
 
 ---
 
@@ -780,7 +786,7 @@ the current screens:
 | `06-dashboard-check` | the case monitor, messages, supervisor actions, and what Check catches (2 min) |
 
 ```bash
-.\scripts\dev.ps1 start                      # engine, UI and the agents; Models > Deploy all demo models once
+.\scripts\dev.ps1 start                      # engine, UI and the agents; Models > Demo content > Load the demo models once
 pip install edge-tts                         # the voice (free, needs internet); without it the Windows voice is used
 cd platform-ui && npm run tutorial -- 02-forms   # one video
 cd platform-ui && npm run tutorials              # all six, then docs/videos/index.html
@@ -794,6 +800,206 @@ each); the `.json` next to each holds the narration, so the text can be reviewed
 a video, edit its steps and run the command again; when a screen changes, the step that no longer finds its
 element fails loudly, which is how stale videos are noticed.
 
+### 3.18 Projects: one engine, many teams
+
+As more processes arrive the lists get long and models of different teams sit side by side. A **project**
+groups a team's processes, rules tables, forms and dashboard settings, and keeps its cases apart: the
+**Demo project** holds the four use cases; a new project starts empty.
+
+- **Switch** with the project box at the top left. The page stays the same (Process stays Process), the
+  lists show only the project's models, the Inbox and the Dashboard only its cases.
+- **Create** with *New project…* in the same box (administrators): a name and a key such as
+  `client-onboarding`. The key is in every page's URL and on every case; it cannot change later.
+- **Manage** with *Manage projects…*: rename, see how many processes, tables and forms each holds, delete
+  an empty one. A project with deployed models is not deleted, so nothing is orphaned.
+- **Shared**: data sources and connectors are defined once and used by every project (one CRM lookup,
+  one booking connector). People and queues come from the one directory.
+
+Under the hood a project is a **Flowable tenant**: everything deployed in it and every case started from
+it carry the project's key, and the engine answers queries per tenant. The same process key may exist in
+two projects as two different processes, each with its own version numbers. The UI sends the project in an
+`X-Project` header; an older script that sends none works in the demo project. A database from before
+projects existed is moved into the demo project once, at the engine's first start, with its running cases,
+tasks and history; the engine log says how much it moved.
+
+### 3.19 Roles: who may change what
+
+Queues decide which **tasks** a person sees (section 3.15). A **role** decides what a person may **change**
+in the platform. Every user of the directory has one:
+
+| Role | May |
+|---|---|
+| **Viewer** | look at everything: processes, tables, forms, dashboards, cases; work their tasks |
+| **Rules editor** | the above, plus save, test and deploy rules tables |
+| **Author** | the above, plus processes, forms, data sources, connectors and dashboard settings |
+| **Administrator** | the above, plus create and delete projects, delete models, load the demo content |
+
+The screens follow the role: an editor the persona may not change shows a *read-only* chip and its Deploy,
+Save draft and New are off; delete icons appear only for administrators. The **engine enforces the same
+rules** on every write, so a script or another tool cannot go round them: it answers 403 with who was
+refused and why ("Priya Nair may not do this: the role rules lacks editing processes"). Versions record
+their author.
+
+The roles live in the directory (`role:` on each user in `application.yml`). In the demo: Dana and Marcus
+are authors, Priya and Chen rules editors, Aisha and Lena administrators, the others viewers. A call
+without a user (a script, an agent) counts as an administrator until login exists. When login arrives the
+user comes from the token instead of the persona menu and nothing else changes; the roles then map to
+directory groups like the queues do.
+
+### 3.20 Every page has an address
+
+Each screen has its own URL, so it can be bookmarked, sent to a colleague or opened in a second tab:
+
+| Page | URL |
+|---|---|
+| Inbox, a task open | `/p/demo/inbox`, `/p/demo/inbox/<task id>` |
+| Start, one process | `/p/demo/start/creditAssessment` |
+| A process, a rules table, a form in their editors | `/p/demo/process/creditApproval`, `/p/demo/rules/approvalAuthority`, `/p/demo/forms/ca-review` |
+| Data sources, connectors | `/p/demo/data/sources`, `/p/demo/data/connectors` |
+| Dashboard of every process, of one, a case open, a view | `/p/demo/dashboard`, `/p/demo/dashboard/creditAssessment`, `…/cases/<case id>`, `?view=analytics` |
+| Dashboard settings of a process | `/p/demo/dashboard/creditAssessment/settings` |
+| Models, projects | `/p/demo/models`, `/p/demo/projects` |
+
+The **project is part of the address** and nowhere else, so two tabs on two projects never mix: each tab
+works in the project its URL names. The persona is kept per tab too, so one tab can be Dana starting a case
+and another Omar working it. A reload brings back exactly what was open, including a draft in an editor.
+
+### 3.21 Dashboards: templates and settings per process
+
+The **Dashboard** tab shows every case of the project, or one process's cases when a process is picked.
+**View** switches between five arrangements (templates), the same ones an application gets from the
+dashboard library (section 3.22):
+
+| View | What it shows | For |
+|---|---|---|
+| **My work** | my tasks (picked up by me), my queues' tasks, everyone's; the cases I am involved in | the people who work the cases |
+| **Cases** | every case in a grid: subject, status, current step, who has it, due, started, plus the configured fields; filters by status and by case data; search; CSV export | finding a case, answering "where is it?" |
+| **Operations** | numbers (open, waiting, overdue, completed with cycle time, tasks within SLA), the cases, the open tasks, waiting by queue and by step | the team lead's morning view |
+| **Team** | tasks per person and per queue, every open task | balancing work, reassigning |
+| **Analytics** | started and finished per day, cycle times, cases by status, tasks on time vs late, outcome charts | reporting, trends |
+
+Clicking a case opens it on the right: its diagram with progress, the timeline, the form waiting for a
+person (worked there, with Pick up), its data and the supervisor actions. Clicking a task opens its form.
+The grids sort, filter from each column's menu, resize, and export what is shown.
+
+**Dashboard settings** (button *Settings* when a process is picked; authors) make a process's dashboards
+speak its language, without code:
+
+- **Statuses in business words.** The engine knows "waiting on a person" or "running"; a credit team says
+  *Drafting*, *In review*, *Awaiting approval*, *Declined*. A status is given either by the **step** the case
+  is on (pick the steps from the process) or by a **value** in its data (`decision` equals `DECLINE`), with a
+  colour. The first that matches wins; a case with no match keeps the engine's words. The statuses appear in
+  the grid and in the status filter.
+- **Columns**: case data fields shown after the standard columns, as text, number, amount, date or yes/no.
+- **Filters**: case data fields offered as filters above the grid; a *choice* filter lists the values seen in
+  the cases, a *text* filter matches what is typed.
+- **Subject**: which fields name a case, tried in order.
+- **Extra charts** for the Analytics view (cases by a field, such as the decision).
+- **The view that opens first.**
+
+A preview on the right follows every change. **Publish** saves a new version (kept in the registry like
+forms, listed on the Models page as *Dashboard*); every dashboard of the process, in the platform and in
+applications, follows it at once.
+
+### 3.22 Using the platform's forms and dashboards in your own application
+
+The platform's screens are built from three libraries, and any React application can use the same ones:
+
+| Package | What it gives |
+|---|---|
+| `@orchestration/client` | one object that knows where the engine is, who the user is and which project: every API grouped by subject (tasks, cases, forms, models, lookups, connectors, files, directory, projects, dashboards) |
+| `@orchestration/forms` | the forms designed in the platform: `<TaskForm taskId>`, `<StartForm processKey>`, `<FormView formKey>`, with every control, rule, calculation and data source; events for the application |
+| `@orchestration/dashboard` | `<ProcessDashboard processKey template>`, `<WorkInbox>`, and the blocks they are made of (case and task grids, case detail, statistics, charts) |
+
+```tsx
+const client = createClient({ baseUrl: 'https://engine.example.com', project: 'demo', user: 'credit-analyst', scopeCasesToProject: true });
+
+<ThemeProvider theme={yourDesignSystemTheme}>
+  <PlatformProvider client={client} components={{ ClientSummaryCard }} onEvent={handleFormEvent}>
+    <WorkInbox />                                                     {/* the user's tasks; a task opens its form */}
+    <StartForm processKey="creditAssessment" onStarted={({ processInstanceId }) => navigate(`/cases/${processInstanceId}`)} />
+    <ProcessDashboard processKey="creditAssessment" template="operations" />
+  </PlatformProvider>
+</ThemeProvider>
+```
+
+**Forms by key or by task.** `TaskForm` loads the task, its case data, its queue and the form its step
+names, offers Pick up / Put back and completes the task. `StartForm` finds the start form of a process
+and starts the case as the client's user. `FormView` shows any published form, editable or read-only.
+When the platform publishes a new version of a form, applications show it on their next load: nothing is
+redeployed.
+
+**Events.** Every form tells the application what happens, in one shape
+(`{ type, formKey, taskId, processInstanceId, values, name, payload }`): `change`, `submit`, `completed`,
+`started`, `error`, and two meant for the application:
+
+- **`action`**: an **action button** of kind **Tell the application** (Forms designer → Action button →
+  *What it does*). The form does nothing itself; the application receives the event's name and the form's
+  values and acts: opens its client page, prints, starts something else.
+- **`component`**: raised by an app component (below).
+
+**App components.** The form designer has an **App component** control: a place in the form for a component
+of the application (a chart, a document viewer, a client header), named in the designer. The application
+registers components under those names with `PlatformProvider components={…}`; each receives the field's
+value (and can set it, when *Holds a value* is on), the form's values and the case data, its settings from
+the designer, and `emit` to raise a `component` event. A name the application does not provide shows a
+placeholder that says so, so the form stays usable in the platform. The platform itself registers two
+examples, `ClientSummaryCard` and `ExposureChart`.
+
+**Theming.** The libraries use MUI and never create a theme: they follow the application's `ThemeProvider`.
+A design system that wraps MUI re-skins them with its own theme. The grids take their colours from it.
+
+**Backend vs browser.** The libraries call the engine from the browser, with the user and project as
+headers. During development an application proxies the engine through its dev server; in production
+either a reverse proxy serves both, or the engine lists the application's origin under
+`platform.cors.allowed-origins`. Connectors and data sources still run in the engine (section 3.14):
+the browser never calls other systems directly.
+
+Each package has a README with the full API (`packages/*/README.md`).
+
+### 3.23 Creating an end-user application
+
+An end-user application is what a business team uses day to day: their tasks, their requests, their
+processes' dashboards, in their own look, without the designers. The generator makes one:
+
+```bash
+node packages/create-app/bin/create.mjs apps/credit-desk --name "Credit desk" --port 5176
+# outside this repository: npx create-orchestration-app credit-desk
+```
+
+It creates a React + MUI application with a navigation rail: **My work** (the user's tasks, a task opens
+on its own page), **Start a request** (one tab per process with a start form), and **one page per process**
+showing its dashboard template, with case and task pages that have their own addresses. One file says what
+the application is:
+
+```ts
+export default defineApp({
+  title: 'Credit desk',
+  engineUrl: '/engine',
+  project: 'demo',
+  user: () => sessionStorage.getItem('app.user') ?? 'credit-analyst',
+  processes: [
+    { key: 'creditAssessment', label: 'Credit assessments', template: 'operations' },
+    { key: 'creditApproval', label: 'Credit approvals', template: 'cases' }
+  ],
+  components: { ClientSummaryCard },
+  onFormEvent: (event, { navigate }) => { if (event.type === 'action' && event.name === 'openClient') navigate(`/clients/…`); }
+});
+```
+
+Adding a process to the application is one line; its dashboard follows the settings published in the
+platform. `src/theme.ts` is the one file to replace with the bank's design system.
+
+`apps/example-app` (**Credit desk**, http://localhost:5175, `.\scripts\dev.ps1 start app`) was made this way.
+Switch the user at the top right and follow a case through it: Dana starts a credit assessment with the
+platform's start form and lands on the case on the *Credit assessments* page; Omar opens the review from
+*My work*. On the review's Overview tab the exposure chart is **the application's own component**
+(`src/components/ExposureChart.tsx`), and *Open the client file* takes him to a page of the application
+(`/clients/CL-…`), because `app.config.ts` routes that event there. In the platform the same form shows the
+platform's chart and a notice instead. `npm run check:example-app` drives a credit approval through the app
+end to end (start, dashboard, My work, task page, the application's client card in the form, the app event,
+the case page).
+
 ## 4. Repository structure
 
 ```
@@ -804,16 +1010,26 @@ orchestration-platform/
 │   │   ├── processes/            process deployment
 │   │   ├── registry/             model registry (JdbcClient + schema.sql)
 │   │   ├── models/               /api/models REST controller
+│   │   ├── projects/             projects (tenants), the X-Project header, the migration of older databases
+│   │   ├── security/             roles and permissions, CORS
+│   │   ├── dashboards/           dashboard settings per process
 │   │   ├── connectors/           REST connectors used by the models
 │   │   └── mocks/                /mock/** stand-in systems
 │   ├── src/main/resources/       application.yml (H2 + postgres profile), schema.sql
 │   └── src/test/java/            unit tests + three end-to-end use case tests
-├── platform-ui/                  React + MUI single-page app (Vite, TypeScript)
-│   ├── src/api/                  clients for /api/models and the engine REST API
+├── packages/                     libraries, an npm workspace (section 3.22)
+│   ├── client/                   @orchestration/client: the API client
+│   ├── forms/                    @orchestration/forms: renderer, widgets, TaskForm, StartForm, FormView
+│   ├── dashboard/                @orchestration/dashboard: grids, case detail, charts, templates, WorkInbox
+│   └── create-app/               create-orchestration-app: the end-user application generator and template
+├── apps/
+│   └── example-app/              "Credit desk", an end-user application made with the generator (port 5175)
+├── platform-ui/                  React + MUI single-page app (Vite, TypeScript), built on the packages
 │   ├── src/modeler/              ProcessEditor, RulesEditor, Flowable moddle extension
-│   ├── src/tasks/                Inbox, StartCase
-│   ├── src/forms/                SchemaForm (react-jsonschema-form + MUI)
-│   ├── src/dashboard/            Dashboard
+│   ├── src/forms/                the form designer (the renderer is in packages/forms)
+│   ├── src/tasks/                InboxPage, StartCase
+│   ├── src/dashboard/            DashboardPage, DashboardSettingsPage
+│   ├── src/project/              projects, roles, the project switcher
 │   ├── src/models/               ModelsPage (registry)
 │   ├── src/usecases/catalog.ts   what the UI knows about each use case
 │   ├── src/theme/theme.ts        the only place look-and-feel is defined
@@ -840,7 +1056,7 @@ downloads Maven and npm dependencies (a few minutes, once).
 
 ```powershell
 .\scripts\start-dev.ps1       # Windows: four windows - engine, UI, two agents
-# scripts\dev.ps1 start | stop | restart | status | logs [engine|ui|agents|all] [-Windows]: the same parts in the
+# scripts\dev.ps1 start | stop | restart | status | logs [engine|ui|agents|app|all] [-Windows]: the same parts in the
 # background with logs in .dev\logs, so one part can be restarted (restart engine) without hunting for windows
 ```
 
@@ -850,9 +1066,11 @@ downloads Maven and npm dependencies (a few minutes, once).
 
 Then:
 
-1. Open http://localhost:5173.
-2. Go to **Models** and press **Deploy all demo models** (loads the three use cases into the engine).
+1. Open http://localhost:5173 (it opens the demo project: http://localhost:5173/p/demo/inbox).
+2. On a fresh database, go to **Models**, open *Demo content* and press **Load the demo models into this
+   project** as an administrator (Aisha or Lena in the persona menu).
 3. Use **Start** to start cases and the persona menu (top right) to see each role's inbox.
+4. The end-user application: `.\scripts\dev.ps1 start app`, then http://localhost:5175.
 
 The demo walkthrough in `docs/demo-script.md` gives a 20-minute script through all three use cases.
 
@@ -871,8 +1089,8 @@ or `OLLAMA_URL=http://localhost:11434` before starting them.
 ### Run the tests
 
 ```bash
-cd engine-service && ./mvnw test        # translator, registry, lookups, files, HTTP connectors, cases (initiator, claim, messages), expression helpers, three use cases end to end
-cd platform-ui    && npm test           # editor extension, conditions, durations, set-data kinds, element model, validation, form model, variable catalogue
+cd engine-service && ./mvnw test        # translator, registry, lookups, files, HTTP connectors, cases (initiator, claim, messages), expression helpers, projects, roles, dashboards, CORS, use cases end to end
+npm test                                # from the repository root: every package (client, forms, dashboard, generator template) and platform-ui
 cd agents         && python -m unittest # agent logic
 cd platform-ui    && npm run check:editor            # drives the process editor in a headless browser (engine and UI running)
 cd platform-ui    && npm run check:cases             # drives the case monitor: start, open, act, complete (engine and UI running)
@@ -881,6 +1099,11 @@ cd platform-ui    && npm run check:forms             # build a form with a condi
 cd platform-ui    && npm run check:pickers           # model lists: newest first, searchable, deletable; unsaved-changes guard
 cd platform-ui    && npm run check:rules-inputs      # Check flags a rules task whose table reads data nothing provides (needs the credit limit request deployed)
 cd platform-ui    && npm run check:connectors        # define an HTTP connector from a reply, use it on a step, run a case through it
+cd platform-ui    && npm run check:assessment        # the credit assessment generator from the start form to the booking (agents running)
+cd platform-ui    && npm run check:projects          # a new project, its own models and cases, two tabs that never mix, page addresses, grouped Models page
+cd platform-ui    && npm run check:roles             # what a viewer, a rules editor and an administrator may change, in the screens and in the engine
+cd platform-ui    && npm run check:dashboard         # dashboard settings (statuses, columns, filters), the five views, a task worked from the dashboard
+cd platform-ui    && npm run check:example-app       # the end-user application end to end (needs scripts\dev.ps1 start app)
 cd platform-ui    && npm run clean:tests -- --yes    # remove what earlier check runs left in the registry
 cd platform-ui    && npm run validate -- ../usecases/client-onboarding/bpmn/kyc-review.bpmn20.xml   # validate any BPMN file
 ```
@@ -890,6 +1113,7 @@ cd platform-ui    && npm run validate -- ../usecases/client-onboarding/bpmn/kyc-
 | What | Where |
 |---|---|
 | UI | http://localhost:5173 |
+| Example end-user application | http://localhost:5175 |
 | Platform API | http://localhost:8080/api/models |
 | Engine REST | http://localhost:8080/process-api/… , /dmn-api/… , /external-job-api/… |
 | Health | http://localhost:8080/actuator/health |

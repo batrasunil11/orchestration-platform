@@ -10,6 +10,6 @@ mkdir -p "$root/logs"
 (cd "$root/agents" && python settlement_repair_agent.py > "$root/logs/agent-settle.log" 2>&1) &
 
 echo "Engine: http://localhost:8080   UI: http://localhost:5173   (logs in $root/logs)"
-echo "In the UI open Models and press 'Deploy all demo models', then Start a case."
+echo "In the UI open Models > Demo content > 'Load the demo models into this project' (as Aisha), then Start a case."
 trap 'kill 0' INT TERM
 wait

@@ -59,7 +59,7 @@ values to type are in `code`.
 ## 1. Run it (ten minutes)
 
 1. Start the platform: `.\scripts\dev.ps1 start` (engine, UI and the three agents, including the
-   drafting agent). **Models** → *Deploy all demo models* (the use case is registered: its six forms, two
+   drafting agent). **Models** → *Demo content* → *Load the demo models into this project* (as an administrator) (the use case is registered: its six forms, two
    tables and the process deploy with the rest).
 2. **Data → Connectors**: the five connectors of the case are listed under *Defined here or in
    application.yml*. Open *Fetch the financial ratios*, type `CL-100003` as `clientId`, *Try it*: the
@@ -107,6 +107,9 @@ values to type are in `code`.
 | Booking connector with a JSON body built from case data | *Book the assessment* |
 | Timer escalation that keeps the step | *Overdue* → *Chase the overdue review* |
 | Pick up / put back, "yours" and "Omar is on it" | the inbox |
+| **App component** and an action button that **tells the application** | the review's Overview: the exposure chart; *Open the client file* (a notice in the platform, the client page in the Credit desk app) |
+| **Dashboard settings**: a status in business words by step, a column, a filter | Dashboard → *Credit assessment generator* → *Settings* (*Drafting* when a case is on *Draft each section*) |
+| The same use case in an **end-user application** | `.\scripts\dev.ps1 start app`, http://localhost:5175 → *Credit assessments*, *My work* |
 
 ## 3. Rebuild it by hand (learning path)
 
