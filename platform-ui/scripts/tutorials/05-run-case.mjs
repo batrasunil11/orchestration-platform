@@ -6,12 +6,13 @@ import { BASE, Tutorial } from './lib/recorder.mjs';
 const STAMP = Date.now().toString(36).toUpperCase().slice(-4);
 let caseId = null;
 const drawer = (page) => page.locator('.MuiDrawer-paper');
+// A persona's inbox opens on their queues; the task names below are unique to this case's process
 const openTask = async (page, t, name) => {
   await t.tab('Inbox');
   await t.pause(600);
   await page.getByRole('button', { name: 'refresh' }).click();
   await t.pause(800);
-  await t.click(page.locator('.MuiListItemButton-root', { hasText: name }).first());
+  await t.click(page.locator('[data-testid="tasks-table"] .ag-grid-scrolling-container .ag-row', { hasText: name }).first());
   await drawer(page).waitFor();
   await t.pause(1200);
 };
@@ -52,9 +53,9 @@ export default new Tutorial('05-run-case', { title: 'A case from start to finish
   .step('On the Dashboard the case shows the parallel gather and then six copies of the drafting step; a few seconds later the review task is waiting for a credit analyst.', async (page, t) => {
     await t.tab('Dashboard');
     await page.getByTestId('cases-table').waitFor({ timeout: 15000 });
-    await t.type(page.getByLabel('Search'), 'Thames');
+    await t.type(page.getByRole('textbox', { name: 'Search' }), 'Thames');
     await t.pause(800);
-    await t.click(page.getByTestId('cases-table').locator('tbody tr').first());
+    await t.click(page.getByTestId('cases-table').locator('.ag-grid-scrolling-container .ag-row').first());
     await page.getByTestId('case-detail').waitFor({ timeout: 10000 });
     for (let i = 0; i < 30 && caseId; i++) {
       const vars = await (await page.request.get(`${BASE}/process-api/runtime/process-instances/${caseId}/variables`)).json();
@@ -107,10 +108,10 @@ export default new Tutorial('05-run-case', { title: 'A case from start to finish
   .step('The Dashboard keeps the finished case: its data, every step with who did what and when, the connector calls and the rules that fired.', async (page, t) => {
     await t.tab('Dashboard');
     await page.getByTestId('cases-table').waitFor({ timeout: 15000 });
-    await t.pick(page.getByLabel('Status'), 'Completed');
-    await t.type(page.getByLabel('Search'), 'Thames');
+    await t.pick(page.getByRole('combobox', { name: 'Status' }), 'Completed');
+    await t.type(page.getByRole('textbox', { name: 'Search' }), 'Thames');
     await t.pause(800);
-    await t.click(page.getByTestId('cases-table').locator('tbody tr').first());
+    await t.click(page.getByTestId('cases-table').locator('.ag-grid-scrolling-container .ag-row').first());
     await page.getByTestId('case-detail').waitFor({ timeout: 10000 });
     await t.pause(3500);
   });

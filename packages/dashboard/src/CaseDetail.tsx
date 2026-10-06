@@ -20,19 +20,25 @@ import {
   Typography
 } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
-import { canWork, groupLabel, type Persona } from '../personas';
-import { useForms } from '../forms/formsStore';
+import { groupLabel, type DirectoryUser, type EngineTask, type HistoricActivity } from '@orchestration/client';
+import { TaskForm, useClient } from '@orchestration/forms';
 import { CaseDiagram } from './CaseDiagram';
-import { STATUS_LABELS, type CaseRow } from './caseModel';
-import { type EngineTask, type HistoricActivity } from '@orchestration/client';
-import { client } from '../client';
-import { FormView } from '@orchestration/forms';
+import { canWork, STATUS_COLOR, type CaseRow } from './caseModel';
+import { personName } from './snapshot';
+import type { Viewer } from './viewer';
 
-interface CaseDetailProps {
+export interface CaseDetailProps {
   row: CaseRow;
-  persona: Persona;
+  /** Who is looking: decides which tasks can be worked here and whether the supervisor actions show */
+  viewer: Viewer;
+  /** The directory, for names instead of ids */
+  people?: DirectoryUser[];
+  /** Bundled forms to fall back on for tasks whose form key was never published */
+  fallbackForms?: Parameters<typeof TaskForm>[0]['fallbackForms'];
   onChanged: () => Promise<void> | void;
-  onClose: () => void;
+  onClose?: () => void;
+  /** Whether to draw the diagram with the progress (default: yes) */
+  diagram?: boolean;
 }
 
 const TYPE_LABELS: Record<string, string> = {
@@ -83,7 +89,8 @@ interface TimelineEntry extends HistoricActivity {
   depth: number;
 }
 
-export function CaseDetail({ row, persona, onChanged, onClose }: CaseDetailProps) {
+export function CaseDetail({ row, viewer, people = [], fallbackForms, onChanged, onClose, diagram = true }: CaseDetailProps) {
+  const client = useClient();
   const [tab, setTab] = useState(0);
   const [timeline, setTimeline] = useState<TimelineEntry[]>([]);
   const [xml, setXml] = useState<string | null>(null);
@@ -91,7 +98,7 @@ export function CaseDetail({ row, persona, onChanged, onClose }: CaseDetailProps
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
-    const [activities, source] = await Promise.all([client.cases.activities(row.id).catch(() => []), client.cases.definitionXml(row.processDefinitionId).catch(() => null)]);
+    const [activities, source] = await Promise.all([client.cases.activities(row.id).catch(() => []), diagram ? client.cases.definitionXml(row.processDefinitionId).catch(() => null) : Promise.resolve(null)]);
     // Sub-cases (call activities) keep their own history; show it nested under the calling step
     const entries: TimelineEntry[] = [];
     for (const a of activities) {
@@ -103,7 +110,7 @@ export function CaseDetail({ row, persona, onChanged, onClose }: CaseDetailProps
     }
     setTimeline(entries);
     setXml(source);
-  }, [row.id, row.processDefinitionId]);
+  }, [client, row.id, row.processDefinitionId, diagram]);
 
   const stamp = `${row.status}|${row.currentSteps.join('|')}|${row.assignee}|${row.dueDate}`;
   useEffect(() => {
@@ -136,13 +143,16 @@ export function CaseDetail({ row, persona, onChanged, onClose }: CaseDetailProps
             {row.processName} · started {new Date(row.started).toLocaleString()} · case {row.id.slice(0, 8)}
           </Typography>
           <Stack direction="row" spacing={0.5} sx={{ mt: 0.5 }}>
-            <Chip size="small" label={STATUS_LABELS[row.status]} color={row.status === 'person' ? 'primary' : row.status === 'completed' ? 'success' : row.status === 'suspended' ? 'warning' : 'default'} />
+            <Chip size="small" label={row.statusLabel} color={row.configured?.colour ?? STATUS_COLOR[row.status]} data-testid="case-status" />
             {row.overdue && <Chip size="small" color="error" label="overdue" />}
+            {row.assignee && <Chip size="small" variant="outlined" label={`${personName(people, row.assignee)} has it`} />}
           </Stack>
         </Box>
-        <IconButton onClick={onClose} aria-label="close">
-          <CloseIcon />
-        </IconButton>
+        {onClose && (
+          <IconButton onClick={onClose} aria-label="close">
+            <CloseIcon />
+          </IconButton>
+        )}
       </Stack>
       {message && (
         <Alert severity={message.ok ? 'success' : 'error'} onClose={() => setMessage(null)}>
@@ -158,7 +168,7 @@ export function CaseDetail({ row, persona, onChanged, onClose }: CaseDetailProps
 
       {tab === 0 && (
         <Stack spacing={1.5}>
-          <CaseDiagram xml={xml} done={done} current={current} />
+          {diagram && <CaseDiagram xml={xml} done={done} current={current} />}
           <Typography variant="subtitle2">What happened</Typography>
           <Table size="small" data-testid="case-timeline">
             <TableBody>
@@ -171,7 +181,7 @@ export function CaseDetail({ row, persona, onChanged, onClose }: CaseDetailProps
                       {e.activityName || e.activityId}
                       <Typography variant="caption" color="text.secondary" sx={{ ml: 1 }}>
                         {TYPE_LABELS[e.activityType] ?? e.activityType}
-                        {e.assignee ? ` · ${e.assignee}` : ''}
+                        {e.assignee ? ` · ${personName(people, e.assignee)}` : ''}
                       </Typography>
                     </TableCell>
                     <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
@@ -191,9 +201,16 @@ export function CaseDetail({ row, persona, onChanged, onClose }: CaseDetailProps
               {row.ended ? 'This case has ended.' : 'No task is waiting on a person right now.'}
             </Typography>
           )}
-          {row.tasks.map((task) => (
-            <TaskPanel key={task.id} task={task} queues={row.queues} persona={persona} busy={busy} onComplete={(values) => run('Task completed.', () => client.tasks.complete(task.id, values))} />
-          ))}
+          {row.tasks.map((task) =>
+            canWork(viewer, row.queues, task.assignee) ? (
+              <TaskForm key={task.id} taskId={task.id} fallbackForms={fallbackForms} onCompleted={() => run('Task completed.', async () => undefined)} onError={(e) => setMessage({ ok: false, text: e.message })} />
+            ) : (
+              <Box key={task.id}>
+                <Typography variant="subtitle1">{task.name}</Typography>
+                <Alert severity="info">This task sits in the {row.queues.map(groupLabel).join(' / ') || 'unassigned'} queue. Someone in that queue works it.</Alert>
+              </Box>
+            )
+          )}
         </Stack>
       )}
 
@@ -213,57 +230,15 @@ export function CaseDetail({ row, persona, onChanged, onClose }: CaseDetailProps
       )}
 
       {tab === 3 && (
-        <ActionsPanel row={row} persona={persona} busy={busy} steps={stepsOf(xml)} current={current} run={run} />
+        <ActionsPanel row={row} viewer={viewer} people={people} busy={busy} steps={stepsOf(xml)} current={current} run={run} />
       )}
     </Stack>
   );
 }
 
-function TaskPanel({
-  task,
-  queues,
-  persona,
-  busy,
-  onComplete
-}: {
-  task: EngineTask;
-  queues: string[];
-  persona: Persona;
-  busy: boolean;
-  onComplete: (values: Record<string, unknown>) => void;
-}) {
-  const [context, setContext] = useState<Record<string, unknown> | null>(null);
-  const { byKey } = useForms();
-  useEffect(() => {
-    client.tasks.variables(task.id).then(setContext).catch(() => setContext({}));
-  }, [task.id]);
-  const form = byKey(task.formKey) ?? { key: 'generic', title: task.name, context: [], schema: { type: 'object', properties: {} }, uiSchema: {} };
-  const allowed = canWork(persona, queues, task.assignee);
-  return (
-    <Box>
-      <Typography variant="subtitle1">{task.name}</Typography>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-        {queues.map(groupLabel).join(', ') || 'no queue'}
-        {task.assignee ? ` · assigned to ${task.assignee}` : ''}
-        {task.dueDate ? ` · due ${new Date(task.dueDate).toLocaleString()}` : ''}
-      </Typography>
-      {!allowed ? (
-        <Alert severity="info">
-          This task sits in the {queues.map(groupLabel).join(' / ') || 'unassigned'} queue. Switch to a persona in that queue to complete it here.
-        </Alert>
-      ) : context === null ? (
-        <Typography variant="body2" color="text.secondary">
-          Loading…
-        </Typography>
-      ) : (
-        <FormView form={form} caseData={context} submitLabel="Complete task" busy={busy} onSubmit={onComplete} />
-      )}
-    </Box>
-  );
-}
-
 /** The messages the case is waiting for: one button each (a pause, "documents received", a regeneration) */
 function MessagesPanel({ caseId, busy, run }: { caseId: string; busy: boolean; run: (done: string, action: () => Promise<unknown>) => void }) {
+  const client = useClient();
   const [waiting, setWaiting] = useState<{ name: string; activityId: string }[]>([]);
   useEffect(() => {
     let cancelled = false;
@@ -271,7 +246,7 @@ function MessagesPanel({ caseId, busy, run }: { caseId: string; busy: boolean; r
     return () => {
       cancelled = true;
     };
-  }, [caseId, busy]);
+  }, [client, caseId, busy]);
   if (!waiting.length) return null;
   return (
     <Stack spacing={1} data-testid="case-messages">
@@ -292,19 +267,22 @@ function MessagesPanel({ caseId, busy, run }: { caseId: string; busy: boolean; r
 
 function ActionsPanel({
   row,
-  persona,
+  viewer,
+  people,
   busy,
   steps,
   current,
   run
 }: {
   row: CaseRow;
-  persona: Persona;
+  viewer: Viewer;
+  people: DirectoryUser[];
   busy: boolean;
   steps: { id: string; name: string }[];
   current: string[];
   run: (label: string, action: () => Promise<unknown>) => Promise<void>;
 }) {
+  const client = useClient();
   const [assignee, setAssignee] = useState('');
   const [due, setDue] = useState('');
   const [reason, setReason] = useState('');
@@ -318,8 +296,8 @@ function ActionsPanel({
       </Typography>
     );
   }
-  if (!persona.supervisor) {
-    return <Alert severity="info">Reassigning, suspending, cancelling and moving cases need a supervisor persona.</Alert>;
+  if (!viewer.supervisor) {
+    return <Alert severity="info">Reassigning, suspending, cancelling and moving cases need a supervisor.</Alert>;
   }
   const task = row.tasks[0];
   return (
@@ -328,8 +306,15 @@ function ActionsPanel({
         <Stack spacing={1}>
           <Typography variant="subtitle2">Task: {task.name}</Typography>
           <Stack direction="row" spacing={1}>
-            <TextField size="small" label="Assign to (user id)" value={assignee} onChange={(e) => setAssignee(e.target.value)} sx={{ flex: 1 }} />
-            <Button variant="outlined" disabled={busy || !assignee.trim()} onClick={() => run(`Assigned to ${assignee.trim()}.`, () => client.tasks.update(task.id, { assignee: assignee.trim() }))}>
+            <TextField select={people.length > 0} size="small" label={people.length ? 'Assign to' : 'Assign to (user id)'} value={assignee} onChange={(e) => setAssignee(e.target.value)} sx={{ flex: 1 }} slotProps={{ htmlInput: { 'data-testid': 'assign-to' } }}>
+              {people.map((u) => (
+                <MenuItem key={u.id} value={u.id}>
+                  {u.name}
+                  {u.title ? ` · ${u.title}` : ''}
+                </MenuItem>
+              ))}
+            </TextField>
+            <Button variant="outlined" disabled={busy || !assignee.trim()} onClick={() => run(`Assigned to ${personName(people, assignee.trim())}.`, () => client.tasks.update(task.id, { assignee: assignee.trim() }))}>
               Assign
             </Button>
             <Button disabled={busy || !task.assignee} onClick={() => run('Back in the queue.', () => client.tasks.update(task.id, { assignee: null }))}>

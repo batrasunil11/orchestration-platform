@@ -145,7 +145,7 @@ const openInboxTask = async (caseId) => {
   await page.waitForTimeout(800);
   const tasks = await (await page.request.get(`${BASE}/process-api/runtime/tasks?processInstanceId=${caseId}`)).json();
   const taskId = tasks.data[0]?.id;
-  const item = page.locator('.MuiListItemButton-root', { hasText: 'Review and approve credit request' }).first();
+  const item = page.locator('[data-testid="tasks-table"] .ag-grid-scrolling-container .ag-row', { hasText: 'Review and approve credit request' }).first();
   await item.click();
   await drawer().waitFor();
   await page.waitForTimeout(1000);
@@ -706,7 +706,7 @@ if (lookupsReal) {
   await page.waitForTimeout(800);
   const task = (await (await page.request.get(`${BASE}/process-api/runtime/tasks?processInstanceId=${caseId}`)).json()).data[0];
   check(task.assignee === 'director', `Pick up assigns the task to the persona (${task.assignee})`);
-  check((await page.locator('.MuiListItemButton-root', { hasText: 'Review and approve credit request' }).first().textContent()).includes('yours'), 'the inbox marks the task as yours');
+  check((await page.locator('[data-testid="tasks-table"] .ag-grid-scrolling-container .ag-row', { hasText: 'Review and approve credit request' }).first().textContent()).includes('yours'), 'the inbox marks the task as yours');
   await drawer().getByTestId('put-back').click();
   await page.waitForTimeout(800);
   const back = (await (await page.request.get(`${BASE}/process-api/runtime/tasks?processInstanceId=${caseId}`)).json()).data[0];

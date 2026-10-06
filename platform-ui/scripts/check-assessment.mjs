@@ -31,7 +31,7 @@ const openTask = async (name) => {
   await page.waitForTimeout(600);
   await page.getByRole('button', { name: 'refresh' }).click();
   await page.waitForTimeout(800);
-  await page.locator('.MuiListItemButton-root', { hasText: name }).first().click();
+  await page.locator('[data-testid="tasks-table"] .ag-grid-scrolling-container .ag-row', { hasText: name }).first().click();
   await drawer().waitFor();
   await page.waitForTimeout(1500);
 };
@@ -142,7 +142,7 @@ try {
   await page.waitForTimeout(600);
   await page.getByLabel('Search').fill('Thames');
   await page.waitForTimeout(800);
-  const rows = page.getByTestId('cases-table').locator('tbody tr', { hasText: 'Completed' });
+  const rows = page.getByTestId('cases-table').locator('.ag-grid-scrolling-container .ag-row', { hasText: 'Completed' });
   check((await rows.count()) >= 1 && (await rows.first().textContent()).includes('Credit assessment generator'), 'the Dashboard lists the completed assessment');
   await page.screenshot({ path: `${OUT}/assessment-dashboard.png` });
 } catch (e) {

@@ -23,11 +23,13 @@ export interface TaskFormProps {
   fallbackForms?: FormDefinition[];
   /** Extra content in the header, right of the title (a close button, say) */
   headerActions?: ReactNode;
+  /** The task was picked up or put back: a list behind the form may want to refresh */
+  onTaskChanged?: (task: EngineTask) => void;
 }
 
 export const isOverdue = (task: Pick<EngineTask, 'dueDate'>) => task.dueDate !== null && task.dueDate !== undefined && new Date(task.dueDate) < new Date();
 
-export function TaskForm({ taskId, onCompleted, onError, onEvent, showHeader = true, claim, submitLabel = 'Complete task', fallbackForms, headerActions }: TaskFormProps) {
+export function TaskForm({ taskId, onCompleted, onError, onEvent, showHeader = true, claim, submitLabel = 'Complete task', fallbackForms, headerActions, onTaskChanged }: TaskFormProps) {
   const client = useClient();
   const { onEvent: providerEvent } = usePlatform();
   const { task, variables, groups, error, refresh } = useTask(taskId);
@@ -57,6 +59,7 @@ export function TaskForm({ taskId, onCompleted, onError, onEvent, showHeader = t
     try {
       await client.tasks.claim(taskId);
       await refresh();
+      if (task) onTaskChanged?.(task);
     } catch (e) {
       fail(e);
     }
@@ -66,6 +69,7 @@ export function TaskForm({ taskId, onCompleted, onError, onEvent, showHeader = t
     try {
       await client.tasks.unclaim(taskId);
       await refresh();
+      if (task) onTaskChanged?.(task);
     } catch (e) {
       fail(e);
     }

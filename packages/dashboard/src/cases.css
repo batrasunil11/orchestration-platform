@@ -9,3 +9,11 @@
   stroke: #005daa !important;
   stroke-width: 3px !important;
 }
+
+/* the row of the case or task shown in the detail drawer */
+.ag-row.case-grid-selected {
+  background-color: rgba(0, 93, 170, 0.08);
+}
+.ag-row {
+  cursor: pointer;
+}

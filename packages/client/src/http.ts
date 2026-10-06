@@ -112,10 +112,13 @@ export class Transport {
     return (await this.request('GET', path)).text();
   }
 
-  /** GET that answers null on 404 instead of throwing */
+  /** GET that answers null on 404 or 204 instead of throwing */
   async optional<T>(path: string): Promise<T | null> {
     try {
-      return await this.get<T>(path);
+      const res = await this.request('GET', path);
+      if (res.status === 204) return null;
+      const text = await res.text();
+      return text ? (JSON.parse(text) as T) : null;
     } catch (e) {
       if (e instanceof ApiError && e.status === 404) return null;
       throw e;

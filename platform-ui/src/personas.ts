@@ -8,6 +8,8 @@ export interface Persona {
   groups: string[];
   /** May suspend, cancel, reassign and move cases in the case monitor */
   supervisor?: boolean;
+  /** What they may change in the platform (from the directory) */
+  authoring?: 'viewer' | 'rules' | 'author' | 'admin';
 }
 
 export const PERSONAS: Persona[] = [

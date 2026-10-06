@@ -10,7 +10,7 @@ import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
 import org.xml.sax.InputSource;
 
-/** Works out what an uploaded file is (BPMN, DMN or a JSON form) and which model key and name it carries. */
+/** Works out what an uploaded file is (BPMN, DMN, a JSON form or dashboard settings) and which model key and name it carries. */
 public final class ModelInspector {
 
     public record Info(ModelVersion.ModelType type, String key, String name) {
@@ -19,7 +19,10 @@ public final class ModelInspector {
     private ModelInspector() {
     }
 
-    /** Form definitions are JSON: { "key", "title", "schema", ... } */
+    /**
+     * JSON models: a form definition { "key", "title", "schema", ... } or a dashboard's settings
+     * { "kind": "dashboard", "processKey", ... } (keyed by the process they describe).
+     */
     @SuppressWarnings("unchecked")
     private static Info inspectForm(String json) {
         Map<String, Object> form;
@@ -27,6 +30,13 @@ public final class ModelInspector {
             form = JsonMapper.builder().build().readValue(json, Map.class);
         } catch (Exception e) {
             throw new IllegalArgumentException("Not a readable form definition: " + e.getMessage(), e);
+        }
+        if ("dashboard".equals(form.get("kind"))) {
+            if (!(form.get("processKey") instanceof String processKey) || processKey.isBlank()) {
+                throw new IllegalArgumentException("The dashboard settings have no \"processKey\"");
+            }
+            Object title = form.get("title");
+            return new Info(ModelVersion.ModelType.DASHBOARD, processKey, title instanceof String t && !t.isBlank() ? t : "Dashboard of " + processKey);
         }
         Object key = form.get("key");
         Object title = form.get("title");

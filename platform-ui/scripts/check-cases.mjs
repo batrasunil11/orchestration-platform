@@ -54,7 +54,7 @@ const closeDrawer = async () => {
 };
 const detail = () => page.getByTestId('case-detail');
 // CSS locators on purpose: while the drawer is open MUI hides the page from the accessibility tree
-const caseRow = () => page.getByTestId('cases-table').locator('tbody tr', { hasText: subject });
+const caseRow = () => page.getByTestId('cases-table').locator('.ag-grid-scrolling-container .ag-row', { hasText: subject });
 const openCase = async () => {
   await page.getByRole('button', { name: 'refresh cases' }).click();
   await caseRow().waitFor({ timeout: 15000 });
@@ -91,11 +91,11 @@ check((await page.getByTestId('case-data').textContent()).includes('approverLeve
 await detail().getByRole('tab', { name: /^Form/ }).click();
 await page.waitForTimeout(500);
 text = await detail().textContent();
-check(text.includes('Switch to a persona in that queue'), 'form withheld for a persona outside the queue');
+check(text.includes('Someone in that queue works it'), 'form withheld for a persona outside the queue');
 check(text.includes('Reassigning, suspending') === false, 'no supervisor text on the form tab');
 await detail().getByRole('tab', { name: 'Actions' }).click();
 await page.waitForTimeout(300);
-check((await detail().textContent()).includes('need a supervisor persona'), 'actions need a supervisor persona');
+check((await detail().textContent()).includes('need a supervisor'), 'actions need a supervisor persona');
 await page.screenshot({ path: `${OUT}/cases-no-permission.png` });
 
 // The demo "All queues" persona is a supervisor and may work every queue
@@ -112,11 +112,13 @@ await detail().getByRole('button', { name: 'Resume' }).click();
 await page.getByText('Case resumed').waitFor({ timeout: 10000 });
 await page.waitForTimeout(1200);
 check((await detail().textContent()).includes('Waiting on a person'), 'case resumed');
-await detail().getByLabel('Assign to (user id)').fill('chen');
+// the supervisor picks a person from the directory
+await detail().getByLabel('Assign to').click();
+await page.getByRole('option', { name: /Chen Wei/ }).click();
 await detail().getByRole('button', { name: 'Assign', exact: true }).click();
-await page.getByText('Assigned to chen').waitFor({ timeout: 10000 });
+await page.getByText('Assigned to Chen Wei').waitFor({ timeout: 10000 });
 await page.waitForTimeout(1200);
-check((await caseRow().textContent()).includes('(chen)'), 'table shows the assignee');
+check((await caseRow().textContent()).includes('(Chen Wei)'), 'table shows the assignee by name');
 await page.screenshot({ path: `${OUT}/cases-actions.png` });
 
 // Complete the task from the drawer
@@ -149,14 +151,15 @@ await page.getByRole('combobox', { name: /^Status/ }).click();
 await page.getByRole('option', { name: 'Completed' }).click();
 await page.waitForTimeout(500);
 check((await caseRow().count()) === 1, 'completed filter shows it');
-await page.getByRole('combobox', { name: /^Process/ }).click();
+// the grid's own process filter (the page header has a process picker too, for a process's dashboard)
+await page.getByTestId('case-grid').getByRole('combobox', { name: /^Process/ }).click();
 await page.getByRole('option', { name: 'Credit Approval Routing' }).click();
 await page.waitForTimeout(500);
-const processCells = await page.getByTestId('cases-table').locator('tbody tr td:nth-child(2)').allTextContents();
+const processCells = await page.getByTestId('cases-table').locator('.ag-grid-scrolling-container .ag-row .ag-cell[col-id="processName"]').allTextContents();
 check(processCells.length > 0 && processCells.every((p) => p === 'Credit Approval Routing'), 'process filter narrows the table');
 await page.getByLabel('Search').fill(subject);
 await page.waitForTimeout(400);
-check((await page.getByTestId('cases-table').locator('tbody tr').count()) === 1, 'search narrows to the one case');
+check((await page.getByTestId('cases-table').locator('.ag-grid-scrolling-container .ag-row').count()) === 1, 'search narrows to the one case');
 await page.screenshot({ path: `${OUT}/cases-filtered.png` });
 
 console.log(`\n${failures.length} failure(s); console errors: ${errors.length}; case ${caseId}`);

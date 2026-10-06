@@ -9,7 +9,8 @@
   ],
   "scripts": {
     "dev": "npm run dev -w platform-ui",
-    "build": "npm run build --workspaces --if-present",
-    "test": "npm run test --workspaces --if-present"
+    "build": "npm run build -w packages/client && npm run build -w packages/forms && npm run build -w packages/dashboard && npm run build -w platform-ui",
+    "test": "npm run test --workspaces --if-present",
+    "build:packages": "npm run build -w packages/client && npm run build -w packages/forms && npm run build -w packages/dashboard"
   }
 }

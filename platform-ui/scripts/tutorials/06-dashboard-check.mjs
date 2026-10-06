@@ -11,11 +11,11 @@ export default new Tutorial('06-dashboard-check', { title: 'Monitoring cases, an
     await t.persona('Aisha');
     await t.tab('Dashboard');
     await page.getByTestId('cases-table').waitFor({ timeout: 15000 });
-    await t.type(page.getByLabel('Search'), 'Delta Shipping');
+    await t.type(page.getByRole('textbox', { name: 'Search' }), 'Delta Shipping');
     await t.pause(1500);
   })
   .step('Open a case: the diagram highlights where it is, the timeline shows every step with who did it and when, Data lists the case data, and Form shows what the person at the current step sees.', async (page, t) => {
-    await t.click(page.getByTestId('cases-table').locator('tbody tr').first());
+    await t.click(page.getByTestId('cases-table').locator('.ag-grid-scrolling-container .ag-row').first());
     await page.getByTestId('case-detail').waitFor({ timeout: 10000 });
     await t.pause(2000);
     await t.click(page.getByTestId('case-detail').getByRole('tab', { name: /^Data/ }));

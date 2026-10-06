@@ -13,6 +13,7 @@ import { Transport, type ClientOptions } from './http';
 import { lookupsApi, type LookupsApi } from './lookups';
 import { modelsApi, type ModelsApi } from './models';
 import { tasksApi, type TasksApi } from './tasks';
+import { dashboardsApi, type DashboardsApi } from './dashboards';
 
 export interface PlatformClient {
   readonly baseUrl: string;
@@ -40,6 +41,7 @@ export interface PlatformClient {
   files: FilesApi;
   directory: DirectoryApi;
   projects: ProjectsApi;
+  dashboards: DashboardsApi;
 }
 
 export function createClient(options: ClientOptions = {}): PlatformClient {
@@ -74,7 +76,8 @@ export function createClient(options: ClientOptions = {}): PlatformClient {
     connectors: connectorsApi(t),
     files: filesApi(t),
     directory: directoryApi(t),
-    projects: projectsApi(t)
+    projects: projectsApi(t),
+    dashboards: dashboardsApi(t)
   };
 }
 

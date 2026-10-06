@@ -150,7 +150,7 @@ check(started.ok(), `started a case of the new process (${started.status()})`);
 await tab('Dashboard');
 await page.getByTestId('cases-table').waitFor({ timeout: 15000 });
 await page.getByLabel('Search').fill(subject);
-const row = page.getByTestId('cases-table').locator('tbody tr', { hasText: subject });
+const row = page.getByTestId('cases-table').locator('.ag-grid-scrolling-container .ag-row', { hasText: subject });
 await row.waitFor({ timeout: 15000 });
 const rowText = await row.textContent();
 check(rowText.includes(processName) && rowText.includes('Handle path A') && rowText.includes('Director'), `case routed by the new process (${rowText.slice(0, 120)})`);

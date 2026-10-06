@@ -7,7 +7,7 @@ function fakeFetch(body: unknown = [], status = 200) {
   const fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     calls.push({ url: String(input), init: init ?? {} });
     return new Response(body === undefined ? null : JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
-  }) as unknown as typeof fetch;
+  }) as unknown as typeof globalThis.fetch;
   return { fetch, calls };
 }
 
@@ -75,7 +75,7 @@ describe('createClient', () => {
       const url = String(input);
       const data = url.includes('assignee=omar') ? [task('b', '2026-01-02')] : url.includes('ignoreAssignee') ? [task('a', '2026-01-01'), task('b', '2026-01-02')] : [task('a', '2026-01-01')];
       return new Response(JSON.stringify({ data, total: data.length }), { status: 200 });
-    }) as unknown as typeof fetch;
+    }) as unknown as typeof globalThis.fetch;
     const client = createClient({ fetch, user: 'omar' });
     const tasks = await client.tasks.inbox(['CREDIT_ANALYST']);
     expect(tasks.map((t) => t.id)).toEqual(['b', 'a']);

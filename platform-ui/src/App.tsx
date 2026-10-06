@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useState } from 'react';
-import { AppBar, Box, MenuItem, Paper, Snackbar, Tab, Tabs, TextField, Toolbar, Tooltip, Typography } from '@mui/material';
+import { AppBar, Box, MenuItem, Paper, Snackbar, Stack, Tab, Tabs, TextField, Toolbar, Typography } from '@mui/material';
 import { BrowserRouter, Link as RouterLink, Navigate, Outlet, Route, Routes, useLocation, useNavigate, useParams } from 'react-router';
-import { DEFAULT_PROJECT } from '@orchestration/client';
+import { DEFAULT_PROJECT, groupLabel } from '@orchestration/client';
 import { PlatformProvider, type FormEvent } from '@orchestration/forms';
-import { Inbox } from './tasks/Inbox';
+import { InboxPage } from './tasks/InboxPage';
 import { StartCase } from './tasks/StartCase';
 import { ProcessEditor } from './modeler/ProcessEditor';
 import { RulesEditor } from './modeler/RulesEditor';
 import { FormsPage } from './forms/FormsPage';
-import { Dashboard } from './dashboard/Dashboard';
+import { DashboardPage } from './dashboard/DashboardPage';
+import { DashboardSettingsPage } from './dashboard/DashboardSettingsPage';
 import { ModelsPage } from './models/ModelsPage';
 import { DataPage } from './data/DataPage';
 import { PERSONAS, type Persona } from './personas';
@@ -48,13 +49,17 @@ export function App() {
         <Route path="/" element={<Navigate to={`/p/${DEFAULT_PROJECT}/inbox`} replace />} />
         <Route path="/p/:project" element={<Shell />}>
           <Route index element={<Navigate to="inbox" replace />} />
-          <Route path="inbox" element={<InboxRoute />} />
+          <Route path="inbox/:taskId?" element={<InboxPage />} />
           <Route path="start/:processKey?" element={<StartCase />} />
           <Route path="process/:key?" element={<ProcessRoute />} />
           <Route path="rules/:key?" element={<RulesRoute />} />
           <Route path="forms/:key?" element={<FormsRoute />} />
           <Route path="data/:tab?" element={<DataRoute />} />
-          <Route path="dashboard" element={<DashboardRoute />} />
+          <Route path="dashboard" element={<DashboardPage />} />
+          <Route path="dashboard/:processKey" element={<DashboardPage />} />
+          <Route path="dashboard/:processKey/settings" element={<DashboardSettingsPage />} />
+          <Route path="dashboard/:processKey/cases/:caseId" element={<DashboardPage />} />
+          <Route path="dashboard/cases/:caseId" element={<DashboardPage />} />
           <Route path="models" element={<ModelsRoute />} />
           <Route path="projects" element={<ProjectsPage />} />
           <Route path="*" element={<Navigate to="inbox" replace />} />
@@ -120,28 +125,35 @@ function Header({ personas, personaId, onPersona }: { personas: Persona[]; perso
             <Tab key={t.path} label={t.label} component={RouterLink} to={path(t.path)} />
           ))}
         </Tabs>
-        <Tooltip title={`Role: ${ROLE_LABELS[me.role]}. The role says what may be changed; the queues say which tasks are seen.`}>
-          <TextField
-            select
-            size="small"
-            value={personaId}
-            onChange={(e) => onPersona(e.target.value)}
-            variant="outlined"
-            sx={{
-              minWidth: 230,
-              '& .MuiInputBase-root': { color: 'inherit', bgcolor: 'rgba(255,255,255,0.12)' },
-              '& .MuiSvgIcon-root': { color: 'inherit' },
-              '& fieldset': { border: 0 }
-            }}
-            data-testid="persona-switcher"
-          >
-            {personas.map((p) => (
-              <MenuItem key={p.id} value={p.id}>
-                {p.name} · {p.role}
-              </MenuItem>
-            ))}
-          </TextField>
-        </Tooltip>
+        <TextField
+          select
+          size="small"
+          value={personaId}
+          onChange={(e) => onPersona(e.target.value)}
+          variant="outlined"
+          sx={{
+            minWidth: 230,
+            '& .MuiInputBase-root': { color: 'inherit', bgcolor: 'rgba(255,255,255,0.12)' },
+            '& .MuiSvgIcon-root': { color: 'inherit' },
+            '& fieldset': { border: 0 }
+          }}
+          data-testid="persona-switcher"
+          slotProps={{ select: { renderValue: (v) => `${personas.find((p) => p.id === v)?.name ?? v} · ${personas.find((p) => p.id === v)?.role ?? ''}` } }}
+        >
+          {personas.map((p) => (
+            <MenuItem key={p.id} value={p.id}>
+              <Stack sx={{ minWidth: 0 }}>
+                <span>
+                  {p.name} · {p.role}
+                </span>
+                <Typography variant="caption" color="text.secondary">
+                  {p.id === me.id || (p.id === 'everyone' && me.id === null) ? `${ROLE_LABELS[me.role]} · ` : p.authoring ? `${ROLE_LABELS[p.authoring]} · ` : ''}
+                  {p.groups.length ? p.groups.map((g) => groupLabel(g)).join(', ') : 'every queue'}
+                </Typography>
+              </Stack>
+            </MenuItem>
+          ))}
+        </TextField>
       </Toolbar>
     </AppBar>
   );
@@ -161,16 +173,6 @@ function Page() {
 }
 
 /* ------------------------------ pages bound to their URL ------------------------------ */
-
-function InboxRoute() {
-  const { persona } = useProject();
-  return <Inbox persona={persona} />;
-}
-
-function DashboardRoute() {
-  const { persona } = useProject();
-  return <Dashboard persona={persona} />;
-}
 
 function ProcessRoute() {
   const { key } = useParams();

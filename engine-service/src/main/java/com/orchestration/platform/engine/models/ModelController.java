@@ -106,6 +106,7 @@ public class ModelController {
                 : info.key() + switch (info.type()) {
                     case DMN -> ".dmn";
                     case FORM -> ".form.json";
+                    case DASHBOARD -> ".dashboard.json";
                     default -> ".bpmn20.xml";
                 };
         return registry.saveDraft(info.type(), info.key(), info.name(), fileName, upload.xml(), author(upload, user));

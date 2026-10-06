@@ -87,7 +87,7 @@ try {
   await page.goto(`${BASE}/p/${PROJECT}/inbox`, { waitUntil: 'networkidle' });
   await page.waitForTimeout(1200);
   const inboxText = await page.textContent('body');
-  check(inboxText.includes('Review and approve credit request') && inboxText.includes(`isolated${STAMP}`), 'the project\'s inbox shows the task of the case started in it');
+  check(inboxText.includes('Review and approve credit request') && inboxText.includes(`Isolated process ${STAMP}`), 'the project\'s inbox shows the task of the case started in it');
   // the demo project's cases do not leak into the new project either
   await page.goto(`${BASE}/p/${PROJECT}/dashboard`, { waitUntil: 'networkidle' });
   await page.getByTestId('cases-table').waitFor({ timeout: 15000 });

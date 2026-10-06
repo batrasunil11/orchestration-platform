@@ -333,3 +333,53 @@ export interface ObservedVariable {
   sample: unknown;
   lastSeen: string | null;
 }
+
+/* ------------------------------ platform: dashboard settings ------------------------------ */
+
+export type DashboardTemplate = 'work' | 'cases' | 'operations' | 'team' | 'analytics';
+
+/** A column of the case grid: a case data field and how to show it */
+export interface DashboardColumn {
+  field: string;
+  label?: string;
+  type?: 'text' | 'number' | 'amount' | 'date' | 'dateTime' | 'boolean';
+}
+
+/** A status of the process in business words, decided by the step the case is on or a value in its data */
+export interface DashboardStatus {
+  id: string;
+  label: string;
+  colour?: 'default' | 'primary' | 'secondary' | 'info' | 'success' | 'warning' | 'error';
+  when: { steps?: string[]; variable?: { name: string; equals: unknown } };
+}
+
+/** A filter offered above the case grid */
+export interface DashboardFilter {
+  field: string;
+  label?: string;
+  type?: 'text' | 'choice' | 'number' | 'boolean';
+  /** choice: the values offered; left out, the values seen in the cases are offered */
+  options?: { value: string; label?: string }[];
+}
+
+export interface DashboardChart {
+  /** outcome: counts of a case data field's values; the others need no field */
+  kind: 'queue' | 'step' | 'status' | 'throughput' | 'cycleTime' | 'outcome';
+  field?: string;
+  label?: string;
+}
+
+/** Everything a dashboard needs to know about a process beyond what the engine tells it */
+export interface DashboardConfig {
+  kind: 'dashboard';
+  processKey: string;
+  title?: string;
+  /** Case data fields tried in order for a case's subject */
+  subject: string[];
+  columns: DashboardColumn[];
+  statuses: DashboardStatus[];
+  filters: DashboardFilter[];
+  charts?: DashboardChart[];
+  defaultTemplate?: DashboardTemplate;
+  version?: number;
+}
