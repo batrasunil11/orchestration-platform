@@ -86,7 +86,8 @@ export function FileUploadField({ schema, uiSchema, formData, onChange, required
             {multiple ? 'Add files' : files.length ? 'Replace file' : 'Choose file'}
           </Button>
           <Typography variant="caption" color="text.secondary">
-            {options.hint ?? `or drop ${multiple ? 'files' : 'a file'} here${options.accept ? ` (${options.accept.replace(/,/g, ', ')})` : ''}`}
+            {/* the field's help text already shows under the field: the drop zone then says what it accepts */}
+            {(options.hint !== uiSchema?.['ui:help'] && options.hint) || `or drop ${multiple ? 'files' : 'a file'} here${options.accept ? ` (${options.accept.replace(/,/g, ', ')})` : ''}`}
           </Typography>
           <input ref={input} type="file" hidden multiple={multiple} accept={options.accept} onChange={(e) => e.target.files && void add(e.target.files)} />
         </Box>

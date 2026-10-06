@@ -773,8 +773,8 @@ configure it and Check does not look at it". Each becomes supported when a use c
 
 ### 3.17 Tutorial videos, regenerated on demand
 
-Six narrated screen recordings are produced from the running platform, not by hand, so they are always of
-the current screens:
+Seven narrated screen recordings are produced from the running platform, not by hand, so they are always
+of the current screens:
 
 | Video | What it shows |
 |---|---|
@@ -784,12 +784,13 @@ the current screens:
 | `04-rules` | a rules table: inputs, outputs, first match wins, tests (1½ min) |
 | `05-run-case` | the credit assessment generator from the start form to the booking (2 min) |
 | `06-dashboard-check` | the case monitor, messages, supervisor actions, and what Check catches (2 min) |
+| `07-libraries-and-app` | the Credit desk application: the platform's forms and dashboards in an app of its own, an app component, an event the app handles (2 min; needs `.\scripts\dev.ps1 start app`) |
 
 ```bash
 .\scripts\dev.ps1 start                      # engine, UI and the agents; Models > Demo content > Load the demo models once
 pip install edge-tts                         # the voice (free, needs internet); without it the Windows voice is used
 cd platform-ui && npm run tutorial -- 02-forms   # one video
-cd platform-ui && npm run tutorials              # all six, then docs/videos/index.html
+cd platform-ui && npm run tutorials              # all seven, then docs/videos/index.html
 ```
 
 Each tutorial is a script in `platform-ui/scripts/tutorials/` made of steps `{ say, run }`: the sentence is
