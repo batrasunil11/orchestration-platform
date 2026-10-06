@@ -32,6 +32,10 @@ management:
 
 # AI agents (Flowable external workers) the editor can offer. Each runs as its own process; see agents/.
 platform:
+  # Origins of applications that call the engine straight from the browser (an end-user app on its own
+  # host). Empty: no cross-origin calls; the apps of this repository proxy the engine through their dev server.
+  cors:
+    allowedOrigins: []
   # Files attached through forms: kept on disk, metadata in platform_file. Empty allowedTypes accepts anything.
   files:
     directory: ./data/files

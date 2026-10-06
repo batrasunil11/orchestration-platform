@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Start, stop, restart and inspect the local platform: engine (8080), UI (5173) and the two AI agents.
+  Start, stop, restart and inspect the local platform: engine (8080), UI (5173), the example end-user app (5175) and the AI agents.
 
 .DESCRIPTION
   Everything runs in the background by default, with logs in .dev\logs, so a person or a tool can restart one
@@ -10,6 +10,7 @@
 .EXAMPLE
   .\scripts\dev.ps1 start                 # engine, UI and agents in the background, waits until they answer
   .\scripts\dev.ps1 restart engine        # after a change to the Java code
+  .\scripts\dev.ps1 start app             # the example end-user application on 5175
   .\scripts\dev.ps1 stop                  # everything
   .\scripts\dev.ps1 status
   .\scripts\dev.ps1 logs engine           # last lines of a log (add -Follow to keep watching)
@@ -18,7 +19,7 @@
 #>
 param(
     [Parameter(Position = 0)][ValidateSet('start', 'stop', 'restart', 'status', 'logs', 'clean')][string]$Action = 'status',
-    [Parameter(Position = 1)][ValidateSet('all', 'engine', 'ui', 'agents')][string]$Target = 'all',
+    [Parameter(Position = 1)][ValidateSet('all', 'engine', 'ui', 'agents', 'app')][string]$Target = 'all',
     [switch]$Windows,
     [switch]$Follow
 )
@@ -36,6 +37,7 @@ $uiUrl = 'http://localhost:5173/'
 $parts = [ordered]@{
     'engine'          = @{ Group = 'engine'; Dir = 'engine-service'; Command = '.\mvnw.cmd -q spring-boot:run'; Port = 8080; Url = $engineUrl; Wait = 180 }
     'ui'              = @{ Group = 'ui'; Dir = 'platform-ui'; Command = 'npm run dev'; Port = 5173; Url = $uiUrl; Wait = 60 }
+    'app'             = @{ Group = 'app'; Dir = 'apps\example-app'; Command = 'npm run dev'; Port = 5175; Url = 'http://localhost:5175/'; Wait = 60 }
     'agent-documents' = @{ Group = 'agents'; Dir = 'agents'; Command = 'python document_review_agent.py'; Script = 'document_review_agent.py'; Port = 0; Url = $null; Wait = 0 }
     'agent-settlement' = @{ Group = 'agents'; Dir = 'agents'; Command = 'python settlement_repair_agent.py'; Script = 'settlement_repair_agent.py'; Port = 0; Url = $null; Wait = 0 }
     'agent-assessment' = @{ Group = 'agents'; Dir = 'agents'; Command = 'python assessment_draft_agent.py'; Script = 'assessment_draft_agent.py'; Port = 0; Url = $null; Wait = 0 }

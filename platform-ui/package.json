@@ -18,6 +18,7 @@
     "check:projects": "node scripts/check-projects.mjs",
     "check:roles": "node scripts/check-roles.mjs",
     "check:dashboard": "node scripts/check-dashboard.mjs",
+    "check:example-app": "node scripts/check-example-app.mjs",
     "clean:tests": "node scripts/clean-test-models.mjs",
     "tutorial": "node scripts/tutorials/run.mjs",
     "tutorials": "node scripts/tutorials/run.mjs",

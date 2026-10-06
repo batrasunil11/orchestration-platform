@@ -1,0 +1,17 @@
+{
+  "name": "create-orchestration-app",
+  "version": "0.1.0",
+  "description": "Creates an end-user application on the orchestration platform: a React + MUI app with a page per configured process (dashboards from @orchestration/dashboard), a My work inbox and start forms (@orchestration/forms), ready to swap its theme for a design system.",
+  "type": "module",
+  "bin": {
+    "create-orchestration-app": "./bin/create.mjs"
+  },
+  "files": [
+    "bin",
+    "template",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node bin/create.mjs --check"
+  }
+}
