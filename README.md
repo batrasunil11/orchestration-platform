@@ -5,13 +5,14 @@ Flowable 8, the bpmn.io editors and React MUI. Business analysts change workflow
 the browser, test them against saved cases and deploy them; developers plug in systems and AI agents;
 everything runs on standard BPMN and DMN with a full audit trail.
 
-Three capital-markets use cases ship as demos, all with synthetic data:
+Four capital-markets use cases ship as demos, all with synthetic data:
 
 | Use case | Shows |
 |---|---|
 | **Credit approval routing** | a rules table analysts own decides the approver; change it, test it, deploy it |
 | **Client onboarding + KYC** | parallel screening connectors, an AI document review with human fallback, two rules tables, four-eyes approval, SLA escalation, CRM and limit set-up |
 | **Trade settlement exceptions** | event-style intake, straight-through processing, rules-based break routing, automatic repair, AI repair suggestions, cutoff escalation |
+| **Credit assessment generator** | documents uploaded, HTTP connectors defined without code, one AI draft per criterion in parallel, an analyst review workspace, band and routing rules, four-eyes approval, booking; also shown in the Credit desk end-user app |
 | **Form gallery** | three forms that show every control and layout of the form designer: a trade ticket, a full onboarding intake, a credit memo |
 
 ## Run it
@@ -44,10 +45,10 @@ To have an LLM write the agents' summaries, set `ANTHROPIC_API_KEY` (and `pip in
 | Folder | Contents |
 |---|---|
 | `engine-service` | Spring Boot 4 + Flowable 8 (BPMN, DMN, CMMN); projects as tenants (`/api/projects`), roles enforced on every write, dashboard settings (`/api/dashboards`); platform API `/api/models` with FEEL→JUEL translation, sandbox testing and a model registry; `/api/lookups` data sources for form controls (built-in lists, `application.yml`, and sources saved from the Data tab: REST APIs with parameters, headers and a try-it preview); `/api/processes/{key}/variables` observed case variables; REST connectors; mock external systems |
-| `packages/client` | `@orchestration/client`: the API client (engine and platform endpoints, user and project on every call) |
-| `packages/forms` | `@orchestration/forms`: the form renderer and controls, `TaskForm` / `StartForm` / `FormView`, events, app components; controls behind `src/widgets/index.ts` |
-| `packages/dashboard` | `@orchestration/dashboard`: case and task grids (AG Grid), case detail, statistics and charts, five dashboard templates, `WorkInbox` |
-| `packages/create-app` | `create-orchestration-app`: generates an end-user application configured in one file |
+| [`packages/client`](packages/client/README.md) | `@orchestration/client`: the API client (engine and platform endpoints, user and project on every call) |
+| [`packages/forms`](packages/forms/README.md) | `@orchestration/forms`: the form renderer and controls, `TaskForm` / `StartForm` / `FormView`, events, app components; controls behind `src/widgets/index.ts` |
+| [`packages/dashboard`](packages/dashboard/README.md) | `@orchestration/dashboard`: case and task grids (AG Grid), case detail, statistics and charts, five dashboard templates, `WorkInbox` |
+| [`packages/create-app`](packages/create-app/README.md) | `create-orchestration-app`: generates an end-user application configured in one file |
 | `apps/example-app` | "Credit desk", an end-user application made with the generator (port 5175) |
 | `platform-ui` | React + MUI, built on the packages: projects in the header and in every page's address, roles, inbox and dashboards with settings per process, start-a-case, process editor (bpmn-js) with a properties panel, platform palette and validation, rules editor (dmn-js) with test runner, form designer (drag-and-drop canvas, FEEL rules, variable catalogue, every MUI control plus AG Grid, mui-tiptap / CKEditor 5, MUI X pickers and tree view, app components), model registry; theme isolated in `src/theme/theme.ts` |
 | `agents` | Python external workers: document review, settlement repair; pluggable LLM |
@@ -76,7 +77,7 @@ cd platform-ui && npm run validate -- ../usecases/client-onboarding/bpmn/kyc-rev
 ## Status
 
 Done: engine and platform API, translator, registry, editors with test runner, inbox and forms,
-dashboard, three use cases end to end, two agents, headless-browser check of every screen; properties
+dashboard, four use cases end to end, three agents, headless-browser check of every screen; properties
 panel, platform palette, badges and validation in the process editor (guide section 3.6); case monitor
 on the dashboard with diagram progress, timeline, form, data and supervisor actions (guide section 3.7);
 new processes and rules tables from templates, drafts in the registry, import/export of BPMN and DMN

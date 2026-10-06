@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Orchestration Platform</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Serif:wght@500&family=IBM+Plex+Mono:wght@400&display=swap">
+<style>
+:root {
+  --ground: #f4f6f9; --surface: #ffffff; --paper: #ffffff;
+  --ink: #16202b; --body: #2c3847; --muted: #5f6c7b;
+  --accent: #005daa; --accent-ink: #004a88; --accent-soft: #e7f0fa;
+  --rule: #d9e0e8; --code-bg: #eef2f7; --code-ink: #1f2a37;
+  --toc-w: 264px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ground: #0f141a; --surface: #151b23; --paper: #f7f8fa;
+    --ink: #e9eef4; --body: #c9d1db; --muted: #8d99a8;
+    --accent: #6fb1ee; --accent-ink: #9cc8f3; --accent-soft: #1a2a3c;
+    --rule: #28323e; --code-bg: #1b232d; --code-ink: #dbe3ec;
+  }
+}
+:root[data-theme="dark"] {
+  --ground: #0f141a; --surface: #151b23; --paper: #f7f8fa;
+  --ink: #e9eef4; --body: #c9d1db; --muted: #8d99a8;
+  --accent: #6fb1ee; --accent-ink: #9cc8f3; --accent-soft: #1a2a3c;
+  --rule: #28323e; --code-bg: #1b232d; --code-ink: #dbe3ec;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--ground); color: var(--body); font: 16px/1.6 "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; }
+a { color: var(--accent-ink); text-decoration-color: color-mix(in srgb, var(--accent) 40%, transparent); }
+a:hover { text-decoration-color: var(--accent); }
+.masthead { background: var(--surface); border-bottom: 1px solid var(--rule); }
+.masthead-inner { max-width: 1240px; margin: 0 auto; padding: 40px 24px 28px; }
+.eyebrow { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent-ink); font-weight: 600; margin: 0 0 10px; }
+.masthead h1 { font: 500 2.1rem/1.15 "IBM Plex Serif", Georgia, serif; color: var(--ink); margin: 0 0 8px; text-wrap: balance; letter-spacing: -0.01em; }
+.subtitle { margin: 0; color: var(--muted); font-size: 1.05rem; max-width: 70ch; }
+.meta { margin: 14px 0 0; font-size: 13px; color: var(--muted); display: flex; gap: 18px; flex-wrap: wrap; }
+.layout { max-width: 1240px; margin: 0 auto; padding: 32px 24px 80px; display: grid; grid-template-columns: var(--toc-w) minmax(0, 1fr); gap: 40px; align-items: start; }
+.toc { position: sticky; top: calc(16px + env(safe-area-inset-top, 0px)); max-height: calc(100vh - 32px); overflow: auto; font-size: 13.5px; padding-right: 8px; }
+.toc-title { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; font-weight: 600; }
+.toc ol { list-style: none; margin: 0; padding: 0; }
+.toc li { margin: 0; }
+.toc a { display: block; padding: 4px 0 4px 10px; border-left: 2px solid var(--rule); color: var(--body); text-decoration: none; line-height: 1.35; }
+.toc a:hover { border-left-color: var(--accent); color: var(--accent-ink); }
+.toc li.h3 a { padding-left: 22px; color: var(--muted); font-size: 12.5px; }
+article { background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 8px 40px 40px; min-width: 0; }
+article > h1 { display: none; }
+article h2 { font: 500 1.55rem/1.25 "IBM Plex Serif", Georgia, serif; color: var(--ink); margin: 48px 0 14px; padding-top: 28px; border-top: 1px solid var(--rule); text-wrap: balance; }
+article h2:first-of-type { border-top: 0; padding-top: 0; margin-top: 24px; }
+article h3 { font: 600 1.1rem/1.3 "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; color: var(--ink); margin: 32px 0 8px; text-wrap: balance; }
+article p, article li { max-width: 74ch; }
+article p { margin: 0 0 14px; }
+article ul, article ol { padding-left: 24px; margin: 0 0 14px; }
+article li { margin: 4px 0; }
+article li > p { margin: 0 0 6px; }
+article hr { border: 0; height: 0; margin: 0; }
+article strong { color: var(--ink); font-weight: 600; }
+article code { font: 0.88em/1.5 "IBM Plex Mono", Consolas, monospace; background: var(--code-bg); color: var(--code-ink); padding: 1px 5px; border-radius: 4px; }
+article pre { background: var(--code-bg); color: var(--code-ink); border: 1px solid var(--rule); border-radius: 6px; padding: 14px 16px; overflow-x: auto; font: 13px/1.55 "IBM Plex Mono", Consolas, monospace; margin: 0 0 16px; }
+article pre code { background: none; padding: 0; font: inherit; }
+.table-scroll { overflow-x: auto; margin: 0 0 18px; border: 1px solid var(--rule); border-radius: 6px; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; vertical-align: top; padding: 8px 12px; border-bottom: 1px solid var(--rule); }
+th { background: var(--accent-soft); color: var(--ink); font-weight: 600; font-size: 12.5px; letter-spacing: .02em; }
+tr:last-child td { border-bottom: 0; }
+td code { white-space: nowrap; }
+td { font-variant-numeric: tabular-nums; }
+figure { margin: 8px 0 22px; }
+figure.diagram { background: var(--paper); border: 1px solid var(--rule); border-radius: 6px; padding: 12px; }
+.diagram-scroll { overflow-x: auto; }
+.diagram-scroll svg { display: block; width: 100%; min-width: 640px; height: auto; max-width: 100%; }
+figcaption { font-size: 12.5px; color: var(--muted); margin-top: 8px; text-align: center; }
+blockquote { margin: 0 0 14px; padding: 6px 16px; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 0 6px 6px 0; }
+.footer { max-width: 1240px; margin: 0 auto; padding: 0 24px 40px; font-size: 13px; color: var(--muted); }
+@media (max-width: 1000px) {
+  .layout { grid-template-columns: 1fr; gap: 24px; padding: 20px 16px 60px; }
+  .toc { position: static; max-height: none; background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 14px 16px; }
+  .toc li.h3 { display: none; }
+  article { padding: 4px 18px 24px; }
+  .masthead-inner { padding: 28px 16px 20px; }
+  .masthead h1 { font-size: 1.6rem; }
+}
+@media print {
+  body { background: #fff; }
+  .toc, .masthead .meta { display: none; }
+  .layout { display: block; padding: 0; }
+  article { border: 0; padding: 0; }
+  article h2 { break-before: page; }
+  article h2:first-of-type { break-before: auto; }
+  figure.diagram, .table-scroll, pre { break-inside: avoid; }
+}
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+</style>
+</head>
+<body>
+<header class="masthead"><div class="masthead-inner">
+  <p class="eyebrow">Orchestration Platform</p>
+  <h1>Orchestration Platform</h1>
+  
+  <p class="meta"><span>Built 2026-10-06</span><span>Flowable 8 · bpmn.io · React MUI</span><span>All data synthetic</span></p>
+</div></header>
+<div class="layout">
+  <nav class="toc" aria-label="Contents"><p class="toc-title">Contents</p><ol><li class="h2"><a href="#s-run-it">Run it</a></li>
+<li class="h2"><a href="#s-repository">Repository</a></li>
+<li class="h2"><a href="#s-tests">Tests</a></li>
+<li class="h2"><a href="#s-status">Status</a></li>
+<li class="h2"><a href="#s-licences">Licences</a></li></ol></nav>
+  <article><h1 id="s-orchestration-platform">Orchestration Platform</h1>
+<p>An open-source process and decision orchestration platform in the spirit of Decisions.com, built on
+Flowable 8, the bpmn.io editors and React MUI. Business analysts change workflows and rules tables in
+the browser, test them against saved cases and deploy them; developers plug in systems and AI agents;
+everything runs on standard BPMN and DMN with a full audit trail.</p>
+<p>Four capital-markets use cases ship as demos, all with synthetic data:</p>
+<div class="table-scroll"><table><thead><tr><th>Use case</th><th>Shows</th></tr></thead><tbody><tr><td><strong>Credit approval routing</strong></td><td>a rules table analysts own decides the approver; change it, test it, deploy it</td></tr>
+<tr><td><strong>Client onboarding + KYC</strong></td><td>parallel screening connectors, an AI document review with human fallback, two rules tables, four-eyes approval, SLA escalation, CRM and limit set-up</td></tr>
+<tr><td><strong>Trade settlement exceptions</strong></td><td>event-style intake, straight-through processing, rules-based break routing, automatic repair, AI repair suggestions, cutoff escalation</td></tr>
+<tr><td><strong>Credit assessment generator</strong></td><td>documents uploaded, HTTP connectors defined without code, one AI draft per criterion in parallel, an analyst review workspace, band and routing rules, four-eyes approval, booking; also shown in the Credit desk end-user app</td></tr>
+<tr><td><strong>Form gallery</strong></td><td>three forms that show every control and layout of the form designer: a trade ticket, a full onboarding intake, a credit memo</td></tr></tbody></table></div>
+<h2 id="s-run-it">Run it</h2>
+<p>Needs Java 21, Node 22 and Python 3.10+. No database or Docker: the engine uses a local H2 file.</p>
+<pre><code class="language-powershell">.\scripts\start-dev.ps1        # Windows: engine, UI and both agents, each in a window
+.\scripts\dev.ps1 start            # Windows: the same in the background, logs in .dev\logs
+.\scripts\dev.ps1 restart engine    # after a Java change (also: stop, status, logs; targets engine | ui | agents | app | all)
+.\scripts\dev.ps1 start app        # the example end-user application, http://localhost:5175
+./scripts/start-dev.sh         # macOS / Linux
+</code></pre>
+<p>Then open <a href="http://localhost:5173">http://localhost:5173</a>, go to <strong>Models</strong>, open <em>Demo content</em> and press <strong>Load the demo models into this project</strong> (as Aisha, an administrator), and follow
+<a href="demo-script.html">docs/demo-script.md</a>. Or start the parts by hand:</p>
+<pre><code class="language-bash">cd engine-service &amp;&amp; ./mvnw spring-boot:run          # http://localhost:8080
+cd platform-ui &amp;&amp; npm install &amp;&amp; npm run dev         # http://localhost:5173
+cd agents &amp;&amp; python document_review_agent.py         # optional; processes fall back to humans without it
+cd agents &amp;&amp; python settlement_repair_agent.py
+</code></pre>
+<p>To have an LLM write the agents&#39; summaries, set <code>ANTHROPIC_API_KEY</code> (and <code>pip install anthropic</code>) or
+<code>OLLAMA_URL</code> before starting the agents. Without either they run deterministic checks only.</p>
+<h2 id="s-repository">Repository</h2>
+<div class="table-scroll"><table><thead><tr><th>Folder</th><th>Contents</th></tr></thead><tbody><tr><td><code>engine-service</code></td><td>Spring Boot 4 + Flowable 8 (BPMN, DMN, CMMN); projects as tenants (<code>/api/projects</code>), roles enforced on every write, dashboard settings (<code>/api/dashboards</code>); platform API <code>/api/models</code> with FEEL→JUEL translation, sandbox testing and a model registry; <code>/api/lookups</code> data sources for form controls (built-in lists, <code>application.yml</code>, and sources saved from the Data tab: REST APIs with parameters, headers and a try-it preview); <code>/api/processes/{key}/variables</code> observed case variables; REST connectors; mock external systems</td></tr>
+<tr><td><a href="package-client.html"><code>packages/client</code></a></td><td><code>@orchestration/client</code>: the API client (engine and platform endpoints, user and project on every call)</td></tr>
+<tr><td><a href="package-forms.html"><code>packages/forms</code></a></td><td><code>@orchestration/forms</code>: the form renderer and controls, <code>TaskForm</code> / <code>StartForm</code> / <code>FormView</code>, events, app components; controls behind <code>src/widgets/index.ts</code></td></tr>
+<tr><td><a href="package-dashboard.html"><code>packages/dashboard</code></a></td><td><code>@orchestration/dashboard</code>: case and task grids (AG Grid), case detail, statistics and charts, five dashboard templates, <code>WorkInbox</code></td></tr>
+<tr><td><a href="package-create-app.html"><code>packages/create-app</code></a></td><td><code>create-orchestration-app</code>: generates an end-user application configured in one file</td></tr>
+<tr><td><code>apps/example-app</code></td><td>&quot;Credit desk&quot;, an end-user application made with the generator (port 5175)</td></tr>
+<tr><td><code>platform-ui</code></td><td>React + MUI, built on the packages: projects in the header and in every page&#39;s address, roles, inbox and dashboards with settings per process, start-a-case, process editor (bpmn-js) with a properties panel, platform palette and validation, rules editor (dmn-js) with test runner, form designer (drag-and-drop canvas, FEEL rules, variable catalogue, every MUI control plus AG Grid, mui-tiptap / CKEditor 5, MUI X pickers and tree view, app components), model registry; theme isolated in <code>src/theme/theme.ts</code></td></tr>
+<tr><td><code>agents</code></td><td>Python external workers: document review, settlement repair; pluggable LLM</td></tr>
+<tr><td><code>usecases/*</code></td><td>per use case: <code>bpmn/</code>, <code>dmn/</code>, <code>forms/</code> (JSON Schema), <code>tests/</code> (rules test cases)</td></tr>
+<tr><td><code>docs</code></td><td><a href="credit-assessment.html"><strong>playbook: credit assessment generator</strong></a> (the AI-drafted, analyst-reviewed use case that shows nearly every capability; shipped ready to run), <a href="credit-limit-request.html"><strong>playbook: credit limit request</strong></a> (build a complete credit workflow in the browser, phase by phase; <a href="use-case-template.html">template</a> for the next use case), <a href="guide.html"><strong>complete guide</strong></a> (terminology, architecture, use cases, routing patterns), <a href="architecture.html">architecture</a>, <a href="demo-script.html">demo walkthrough</a>, <a href="phase-0-findings.html">phase 0 findings</a>, <a href="plan-no-code-ui.html">plan for case monitor, properties panel, new processes and forms from the UI</a>; presentable HTML versions in <code>docs/html/</code> (<code>npm run docs</code> in platform-ui), rendered diagrams in <code>docs/img/</code> (<code>npm run diagrams</code>), seven narrated <strong>tutorial videos</strong> regenerated from the running platform with <code>npm run tutorials</code> into <code>docs/videos/</code> (guide section 3.17)</td></tr>
+<tr><td><code>scripts</code></td><td>start everything for a local demo</td></tr>
+<tr><td><code>.claude/skills</code></td><td><code>bpmn-authoring</code>: teaches an AI coding assistant the platform&#39;s conventions for creating and editing BPMN, DMN and forms, and the validate-test-deploy loop</td></tr></tbody></table></div>
+<h2 id="s-tests">Tests</h2>
+<pre><code class="language-bash">cd engine-service &amp;&amp; ./mvnw test      # 74 tests: translator, registry, lookups, connectors, files, cases, projects, roles, dashboards, CORS, use cases end to end
+npm test                              # from the root: the packages (client, forms, dashboard, generator template) and platform-ui
+cd agents &amp;&amp; python -m unittest       # agent logic
+cd platform-ui &amp;&amp; npm run check:editor   # drives the process editor in a headless browser (engine + UI running)
+cd platform-ui &amp;&amp; npm run check:cases    # drives the case monitor: start, open, act on and complete a case
+cd platform-ui &amp;&amp; npm run check:authoring   # new process from a template, draft, reload, deploy, start; new table; import, export, upload
+cd platform-ui &amp;&amp; npm run check:forms       # drive the form designer: every control, rules, variables panel, drafts, publish, use it on a task
+cd platform-ui &amp;&amp; npm run check:projects     # projects kept apart, page addresses, grouped Models page
+cd platform-ui &amp;&amp; npm run check:roles        # viewer / rules editor / administrator, in the screens and in the engine
+cd platform-ui &amp;&amp; npm run check:dashboard    # dashboard settings, the five views, a task worked from the dashboard
+cd platform-ui &amp;&amp; npm run check:example-app  # the end-user application end to end (scripts\dev.ps1 start app)
+cd platform-ui &amp;&amp; npm run validate -- ../usecases/client-onboarding/bpmn/kyc-review.bpmn20.xml   # validate a BPMN file
+</code></pre>
+<h2 id="s-status">Status</h2>
+<p>Done: engine and platform API, translator, registry, editors with test runner, inbox and forms,
+dashboard, four use cases end to end, three agents, headless-browser check of every screen; properties
+panel, platform palette, badges and validation in the process editor (guide section 3.6); case monitor
+on the dashboard with diagram progress, timeline, form, data and supervisor actions (guide section 3.7);
+new processes and rules tables from templates, drafts in the registry, import/export of BPMN and DMN
+files, uploads on the Models page, Start tab driven by the deployed processes (guide section 3.8);
+form designer: the live form as a drag-and-drop canvas with 12-unit rows, sections and tabs, every MUI
+control plus autocomplete with lookups, trees, amounts, date-times, rich text (mui-tiptap or CKEditor 5),
+tables, an AG Grid data grid, repeating groups, calculated fields and decision buttons, FEEL rules for
+visible / required / read-only / disabled, a variable catalogue derived from the process models (what
+exists at the step that shows the form, what sets it, what real cases carried) with sample values, Test
+mode, drafts and versioned publishing, three gallery forms (guide section 3.9); a Data tab where master
+data sources for drop-downs are defined from any REST API or a static list and tried against the real
+reply, with dependent drop-downs and whole-record storage (guide section 3.10); command-line validator;
+connector and agent catalogue API; AI authoring skill. Projects (Flowable tenants) with a switcher, an
+address for every page, roles enforced by the engine, a grouped Models page (guide sections 3.18–3.20);
+dashboards in five views with settings per process (3.21); the forms and dashboards as libraries for any
+React application, with events and app components (3.22); an end-user application generator and the
+&quot;Credit desk&quot; example app (3.23).</p>
+<p>Next: login (Keycloak/OIDC) replacing the personas (roles and queues then come from directory groups); publishing the packages to a registry; review/approve steps for drafts; Kafka intake for
+the trade feed; PostgreSQL via Docker Compose; MCP server so assistants can operate the platform.</p>
+<h2 id="s-licences">Licences</h2>
+<p>Flowable, Keycloak, PostgreSQL: Apache 2.0. React, MUI, MUI X (pickers, tree view), RJSF, AG Grid
+Community, mui-tiptap / Tiptap, feelin: MIT. bpmn.io toolkits: bpmn.io licence (free for commercial use;
+the bpmn.io watermark must stay visible in the editors). CKEditor 5 is optional (<code>VITE_RICH_TEXT_EDITOR=ckeditor</code>)
+and is GPL or commercial: set <code>VITE_CKEDITOR_LICENSE_KEY</code> to your key; the default <code>GPL</code> key is only
+right for GPL-compatible deployments.</p>
+</article>
+</div>
+<p class="footer">Generated from <code>README.md</code> by <code>npm run docs</code>. Diagrams rendered from the deployed BPMN models.</p>
+</body>
+</html>

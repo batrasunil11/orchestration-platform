@@ -7,7 +7,7 @@ subtitle: Terminology, architecture, how to run it, and the use cases it covers
 
 This guide explains the platform from the ground up: the words you will hear (BPMN, DMN, engine,
 connector, agent), the engine we build on (Flowable) and why, how the user interface is made, how the
-code is organised, how to run it, and each of the three capital-markets use cases it ships with,
+code is organised, how to run it, and each of the four capital-markets use cases it ships with,
 including the routing logic behind them.
 
 It is written for someone who has not worked with workflow tools before; readers who know BPMN and

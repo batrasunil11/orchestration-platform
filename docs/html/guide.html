@@ -171,7 +171,7 @@ subtitle: Terminology, architecture, how to run it, and the use cases it covers<
 <h1 id="s-orchestration-platform---complete-guide">Orchestration Platform - Complete Guide</h1>
 <p>This guide explains the platform from the ground up: the words you will hear (BPMN, DMN, engine,
 connector, agent), the engine we build on (Flowable) and why, how the user interface is made, how the
-code is organised, how to run it, and each of the three capital-markets use cases it ships with,
+code is organised, how to run it, and each of the four capital-markets use cases it ships with,
 including the routing logic behind them.</p>
 <p>It is written for someone who has not worked with workflow tools before; readers who know BPMN and
 DMN can go straight to section 3.</p>
@@ -799,18 +799,19 @@ script, send, receive, manual and plain tasks; pools and lanes. The standard pal
 and the engine may run them, so <strong>Check</strong> warns: &quot;not supported by the platform yet; the panel cannot
 configure it and Check does not look at it&quot;. Each becomes supported when a use case needs it.</p>
 <h3 id="s-317-tutorial-videos-regenerated-on-demand">3.17 Tutorial videos, regenerated on demand</h3>
-<p>Six narrated screen recordings are produced from the running platform, not by hand, so they are always of
-the current screens:</p>
+<p>Seven narrated screen recordings are produced from the running platform, not by hand, so they are always
+of the current screens:</p>
 <div class="table-scroll"><table><thead><tr><th>Video</th><th>What it shows</th></tr></thead><tbody><tr><td><code>01-tour</code></td><td>the tabs and the idea behind each (2 min)</td></tr>
 <tr><td><code>02-forms</code></td><td>designing a form: controls, rows, a rule, a data source, Test mode, publishing (2½ min)</td></tr>
 <tr><td><code>03-process</code></td><td>building a process: template, panel, rules task, queues, condition, Data panel, connector, timer, Check, deploy (2 min)</td></tr>
 <tr><td><code>04-rules</code></td><td>a rules table: inputs, outputs, first match wins, tests (1½ min)</td></tr>
 <tr><td><code>05-run-case</code></td><td>the credit assessment generator from the start form to the booking (2 min)</td></tr>
-<tr><td><code>06-dashboard-check</code></td><td>the case monitor, messages, supervisor actions, and what Check catches (2 min)</td></tr></tbody></table></div>
+<tr><td><code>06-dashboard-check</code></td><td>the case monitor, messages, supervisor actions, and what Check catches (2 min)</td></tr>
+<tr><td><code>07-libraries-and-app</code></td><td>the Credit desk application: the platform&#39;s forms and dashboards in an app of its own, an app component, an event the app handles (2 min; needs <code>.\scripts\dev.ps1 start app</code>)</td></tr></tbody></table></div>
 <pre><code class="language-bash">.\scripts\dev.ps1 start                      # engine, UI and the agents; Models &gt; Demo content &gt; Load the demo models once
 pip install edge-tts                         # the voice (free, needs internet); without it the Windows voice is used
 cd platform-ui &amp;&amp; npm run tutorial -- 02-forms   # one video
-cd platform-ui &amp;&amp; npm run tutorials              # all six, then docs/videos/index.html
+cd platform-ui &amp;&amp; npm run tutorials              # all seven, then docs/videos/index.html
 </code></pre>
 <p>Each tutorial is a script in <code>platform-ui/scripts/tutorials/</code> made of steps <code>{ say, run }</code>: the sentence is
 spoken and shown as a caption while <code>run</code> drives the page with a visible cursor. The recorder
@@ -1068,9 +1069,9 @@ cd platform-ui    &amp;&amp; npm run validate -- ../usecases/client-onboarding/b
 <div class="table-scroll"><table><thead><tr><th>What</th><th>Where</th></tr></thead><tbody><tr><td>UI</td><td><a href="http://localhost:5173">http://localhost:5173</a></td></tr>
 <tr><td>Example end-user application</td><td><a href="http://localhost:5175">http://localhost:5175</a></td></tr>
 <tr><td>Platform API</td><td><a href="http://localhost:8080/api/models">http://localhost:8080/api/models</a></td></tr>
-<tr><td>Engine REST</td><td><a href="http://localhost:8080/process-api/%E2%80%A6">http://localhost:8080/process-api/…</a> , /dmn-api/… , /external-job-api/…</td></tr>
+<tr><td>Engine REST</td><td><a href="http://localhost:8080/process-api/…">http://localhost:8080/process-api/…</a> , /dmn-api/… , /external-job-api/…</td></tr>
 <tr><td>Health</td><td><a href="http://localhost:8080/actuator/health">http://localhost:8080/actuator/health</a></td></tr>
-<tr><td>Mock systems</td><td><a href="http://localhost:8080/mock/%E2%80%A6">http://localhost:8080/mock/…</a></td></tr></tbody></table></div>
+<tr><td>Mock systems</td><td><a href="http://localhost:8080/mock/…">http://localhost:8080/mock/…</a></td></tr></tbody></table></div>
 <h3 id="s-switching-to-postgresql">Switching to PostgreSQL</h3>
 <pre><code class="language-bash">DB_HOST=… DB_NAME=orchestration DB_USER=… DB_PASSWORD=… \
 ./mvnw spring-boot:run -Dspring-boot.run.profiles=postgres
@@ -1414,6 +1415,6 @@ cautious; a person or a rule decides. Every agent output is stored on the case a
 reviewer&#39;s screen, so it is also auditable.</p>
 </article>
 </div>
-<p class="footer">Generated from <code>docs/guide.md</code> by <code>npm run docs</code>. Diagrams rendered from the deployed BPMN models.</p>
+<p class="footer">Generated from <code>docs/guide.md</code> by <code>npm run docs</code>. <a href="index.html">All documents</a>. Diagrams rendered from the deployed BPMN models.</p>
 </body>
 </html>

@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>@orchestration/forms</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Serif:wght@500&family=IBM+Plex+Mono:wght@400&display=swap">
+<style>
+:root {
+  --ground: #f4f6f9; --surface: #ffffff; --paper: #ffffff;
+  --ink: #16202b; --body: #2c3847; --muted: #5f6c7b;
+  --accent: #005daa; --accent-ink: #004a88; --accent-soft: #e7f0fa;
+  --rule: #d9e0e8; --code-bg: #eef2f7; --code-ink: #1f2a37;
+  --toc-w: 264px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ground: #0f141a; --surface: #151b23; --paper: #f7f8fa;
+    --ink: #e9eef4; --body: #c9d1db; --muted: #8d99a8;
+    --accent: #6fb1ee; --accent-ink: #9cc8f3; --accent-soft: #1a2a3c;
+    --rule: #28323e; --code-bg: #1b232d; --code-ink: #dbe3ec;
+  }
+}
+:root[data-theme="dark"] {
+  --ground: #0f141a; --surface: #151b23; --paper: #f7f8fa;
+  --ink: #e9eef4; --body: #c9d1db; --muted: #8d99a8;
+  --accent: #6fb1ee; --accent-ink: #9cc8f3; --accent-soft: #1a2a3c;
+  --rule: #28323e; --code-bg: #1b232d; --code-ink: #dbe3ec;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--ground); color: var(--body); font: 16px/1.6 "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; }
+a { color: var(--accent-ink); text-decoration-color: color-mix(in srgb, var(--accent) 40%, transparent); }
+a:hover { text-decoration-color: var(--accent); }
+.masthead { background: var(--surface); border-bottom: 1px solid var(--rule); }
+.masthead-inner { max-width: 1240px; margin: 0 auto; padding: 40px 24px 28px; }
+.eyebrow { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent-ink); font-weight: 600; margin: 0 0 10px; }
+.masthead h1 { font: 500 2.1rem/1.15 "IBM Plex Serif", Georgia, serif; color: var(--ink); margin: 0 0 8px; text-wrap: balance; letter-spacing: -0.01em; }
+.subtitle { margin: 0; color: var(--muted); font-size: 1.05rem; max-width: 70ch; }
+.meta { margin: 14px 0 0; font-size: 13px; color: var(--muted); display: flex; gap: 18px; flex-wrap: wrap; }
+.layout { max-width: 1240px; margin: 0 auto; padding: 32px 24px 80px; display: grid; grid-template-columns: var(--toc-w) minmax(0, 1fr); gap: 40px; align-items: start; }
+.toc { position: sticky; top: calc(16px + env(safe-area-inset-top, 0px)); max-height: calc(100vh - 32px); overflow: auto; font-size: 13.5px; padding-right: 8px; }
+.toc-title { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; font-weight: 600; }
+.toc ol { list-style: none; margin: 0; padding: 0; }
+.toc li { margin: 0; }
+.toc a { display: block; padding: 4px 0 4px 10px; border-left: 2px solid var(--rule); color: var(--body); text-decoration: none; line-height: 1.35; }
+.toc a:hover { border-left-color: var(--accent); color: var(--accent-ink); }
+.toc li.h3 a { padding-left: 22px; color: var(--muted); font-size: 12.5px; }
+article { background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 8px 40px 40px; min-width: 0; }
+article > h1 { display: none; }
+article h2 { font: 500 1.55rem/1.25 "IBM Plex Serif", Georgia, serif; color: var(--ink); margin: 48px 0 14px; padding-top: 28px; border-top: 1px solid var(--rule); text-wrap: balance; }
+article h2:first-of-type { border-top: 0; padding-top: 0; margin-top: 24px; }
+article h3 { font: 600 1.1rem/1.3 "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; color: var(--ink); margin: 32px 0 8px; text-wrap: balance; }
+article p, article li { max-width: 74ch; }
+article p { margin: 0 0 14px; }
+article ul, article ol { padding-left: 24px; margin: 0 0 14px; }
+article li { margin: 4px 0; }
+article li > p { margin: 0 0 6px; }
+article hr { border: 0; height: 0; margin: 0; }
+article strong { color: var(--ink); font-weight: 600; }
+article code { font: 0.88em/1.5 "IBM Plex Mono", Consolas, monospace; background: var(--code-bg); color: var(--code-ink); padding: 1px 5px; border-radius: 4px; }
+article pre { background: var(--code-bg); color: var(--code-ink); border: 1px solid var(--rule); border-radius: 6px; padding: 14px 16px; overflow-x: auto; font: 13px/1.55 "IBM Plex Mono", Consolas, monospace; margin: 0 0 16px; }
+article pre code { background: none; padding: 0; font: inherit; }
+.table-scroll { overflow-x: auto; margin: 0 0 18px; border: 1px solid var(--rule); border-radius: 6px; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; vertical-align: top; padding: 8px 12px; border-bottom: 1px solid var(--rule); }
+th { background: var(--accent-soft); color: var(--ink); font-weight: 600; font-size: 12.5px; letter-spacing: .02em; }
+tr:last-child td { border-bottom: 0; }
+td code { white-space: nowrap; }
+td { font-variant-numeric: tabular-nums; }
+figure { margin: 8px 0 22px; }
+figure.diagram { background: var(--paper); border: 1px solid var(--rule); border-radius: 6px; padding: 12px; }
+.diagram-scroll { overflow-x: auto; }
+.diagram-scroll svg { display: block; width: 100%; min-width: 640px; height: auto; max-width: 100%; }
+figcaption { font-size: 12.5px; color: var(--muted); margin-top: 8px; text-align: center; }
+blockquote { margin: 0 0 14px; padding: 6px 16px; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 0 6px 6px 0; }
+.footer { max-width: 1240px; margin: 0 auto; padding: 0 24px 40px; font-size: 13px; color: var(--muted); }
+@media (max-width: 1000px) {
+  .layout { grid-template-columns: 1fr; gap: 24px; padding: 20px 16px 60px; }
+  .toc { position: static; max-height: none; background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 14px 16px; }
+  .toc li.h3 { display: none; }
+  article { padding: 4px 18px 24px; }
+  .masthead-inner { padding: 28px 16px 20px; }
+  .masthead h1 { font-size: 1.6rem; }
+}
+@media print {
+  body { background: #fff; }
+  .toc, .masthead .meta { display: none; }
+  .layout { display: block; padding: 0; }
+  article { border: 0; padding: 0; }
+  article h2 { break-before: page; }
+  article h2:first-of-type { break-before: auto; }
+  figure.diagram, .table-scroll, pre { break-inside: avoid; }
+}
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+</style>
+</head>
+<body>
+<header class="masthead"><div class="masthead-inner">
+  <p class="eyebrow">Orchestration Platform</p>
+  <h1>@orchestration/forms</h1>
+  
+  <p class="meta"><span>Built 2026-10-06</span><span>Flowable 8 · bpmn.io · React MUI</span><span>All data synthetic</span></p>
+</div></header>
+<div class="layout">
+  <nav class="toc" aria-label="Contents"><p class="toc-title">Contents</p><ol><li class="h2"><a href="#s-components">Components</a></li>
+<li class="h2"><a href="#s-events">Events</a></li>
+<li class="h2"><a href="#s-app-components">App components</a></li>
+<li class="h2"><a href="#s-replacing-the-renderer">Replacing the renderer</a></li>
+<li class="h2"><a href="#s-building">Building</a></li></ol></nav>
+  <article><h1 id="s-orchestrationforms">@orchestration/forms</h1>
+<p>The platform&#39;s forms in any React application: a task&#39;s form by task id, a process&#39;s start form by
+process key, or any published form by key, with every control, rule, calculation and data source the
+designer offers, and events for the host application. The platform itself renders its forms with this
+package.</p>
+<pre><code class="language-tsx">import { createClient } from &#39;@orchestration/client&#39;;
+import { PlatformProvider, TaskForm, StartForm, FormView } from &#39;@orchestration/forms&#39;;
+import &#39;@orchestration/forms/style.css&#39;;
+
+const client = createClient({ baseUrl: &#39;https://engine.example.com&#39;, project: &#39;demo&#39;, user: &#39;credit-analyst&#39; });
+
+&lt;ThemeProvider theme={yourTheme}&gt;                                  {/* the app owns the MUI theme */}
+  &lt;PlatformProvider client={client} components={{ ClientSummaryCard, PdfViewer }} onEvent={log}&gt;
+    &lt;TaskForm taskId={id} onCompleted={() =&gt; navigate(&#39;/inbox&#39;)} /&gt;
+    &lt;StartForm processKey=&quot;creditAssessment&quot; onStarted={({ processInstanceId }) =&gt; navigate(`/cases/${processInstanceId}`)} /&gt;
+    &lt;FormView formKey=&quot;ca-review&quot; caseData={variables} readOnly /&gt;
+  &lt;/PlatformProvider&gt;
+&lt;/ThemeProvider&gt;
+</code></pre>
+<h2 id="s-components">Components</h2>
+<div class="table-scroll"><table><thead><tr><th>Component</th><th>Shows</th></tr></thead><tbody><tr><td><code>&lt;TaskForm taskId&gt;</code></td><td>the task&#39;s form with its case data; header with queue, due date and who has it; Pick up / Put back; completes the task. <code>onCompleted</code>, <code>onError</code>, <code>showHeader</code>, <code>claim</code>, <code>headerActions</code>.</td></tr>
+<tr><td><code>&lt;StartForm processKey&gt;</code></td><td>the process&#39;s start form; starts the case as the client&#39;s user. <code>onStarted</code>, <code>values</code> to prefill, <code>fallbackForm</code>.</td></tr>
+<tr><td><code>&lt;FormView form | formKey&gt;</code></td><td>one form, by definition or key: <code>caseData</code>, <code>readOnly</code>, <code>onSubmit</code> (absent = read-only), <code>onChange</code>.</td></tr></tbody></table></div>
+<p>Hooks for applications that build their own screens: <code>useForms()</code>, <code>useForm(key)</code>, <code>useTask(taskId)</code>,
+<code>useStartForms()</code>.</p>
+<h2 id="s-events">Events</h2>
+<p>Every form raises one shape of event, to its own <code>onEvent</code> and to the provider&#39;s:</p>
+<pre><code class="language-ts">{ type: &#39;change&#39; | &#39;submit&#39; | &#39;completed&#39; | &#39;started&#39; | &#39;error&#39; | &#39;action&#39; | &#39;component&#39;,
+  formKey, taskId?, processInstanceId?, values, field?, name?, payload? }
+</code></pre>
+<ul>
+<li><code>action</code> comes from an action button of kind <strong>Tell the application</strong> (&quot;open the client file&quot;, &quot;print&quot;):
+<code>name</code> is what the designer typed, <code>values</code> the form&#39;s values. The form does nothing else; the
+application decides.</li>
+<li><code>component</code> comes from an app component calling <code>emit(payload)</code>.</li>
+<li><code>completed</code> / <code>started</code> tell you a task was completed or a case started, with the ids.</li>
+</ul>
+<h2 id="s-app-components">App components</h2>
+<p>A form can place a component of the application: a chart, a document viewer, a client header. The designer
+only knows its <strong>name</strong> and settings (the <strong>App component</strong> control); the application provides it:</p>
+<pre><code class="language-tsx">const PdfViewer: AppComponent = ({ value, onChange, values, caseData, props, readOnly, emit }) =&gt; …;
+&lt;PlatformProvider components={{ PdfViewer }}&gt;
+</code></pre>
+<p><code>values</code> are the form&#39;s current values plus the case data, <code>props</code> the settings typed in the designer
+(name = value lines), <code>value</code>/<code>onChange</code> the field&#39;s own value when the control <strong>holds a value</strong> (what the
+component sets is saved like any other field), <code>emit</code> raises a <code>component</code> event. A name nothing is
+registered under shows a placeholder saying so, so forms stay usable in the platform.</p>
+<h2 id="s-replacing-the-renderer">Replacing the renderer</h2>
+<p><code>SchemaForm</code> implements <code>FormRendererProps</code> with react-jsonschema-form and MUI. A different renderer (a
+design-system form library) implements the same props; the designer, the definitions and the screens do
+not change.</p>
+<h2 id="s-building">Building</h2>
+<p><code>npm run build</code> writes <code>dist/index.js</code>, <code>dist/forms.css</code> and the declarations. React, MUI and Emotion are
+peer dependencies; the application provides them and its <code>ThemeProvider</code>.</p>
+</article>
+</div>
+<p class="footer">Generated from <code>packages/forms/README.md</code> by <code>npm run docs</code>. <a href="index.html">All documents</a>. Diagrams rendered from the deployed BPMN models.</p>
+</body>
+</html>

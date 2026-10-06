@@ -1,9 +1,11 @@
-// Converts docs/*.md to standalone, presentable HTML in docs/html/, inlining the rendered diagrams.
-//   npm run docs                 -> all docs/*.md
+// Converts the documentation to standalone, presentable HTML in docs/html/, inlining the rendered diagrams:
+// docs/*.md and docs/playbooks/*.md under their own names, the README as index.html (the start page), and
+// each package's README as package-<name>.html. Links between documents point at their HTML pages.
+//   npm run docs                 -> everything
 //   npm run docs -- guide        -> docs/guide.md only
 //   npm run docs -- guide --fragment <out>   (page content without the html/head/body skeleton)
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync } from 'node:fs';
-import { resolve, join, basename, dirname } from 'node:path';
+import { resolve, join, basename, dirname, relative } from 'node:path';
 import { Marked } from 'marked';
 
 const root = resolve(import.meta.dirname, '../..');
@@ -15,13 +17,26 @@ const args = process.argv.slice(2);
 const fragment = args.includes('--fragment');
 const fragmentOut = fragment ? args[args.indexOf('--fragment') + 1] : null;
 const names = args.filter((a) => !a.startsWith('--') && a !== fragmentOut);
+const packagesDir = join(root, 'packages');
+const packageReadmes = existsSync(packagesDir) ? readdirSync(packagesDir).map((d) => join(packagesDir, d, 'README.md')).filter((f) => existsSync(f)) : [];
 const files = names.length
   ? names.map((n) => join(docsDir, n.endsWith('.md') ? n : `${n}.md`))
   : [
       ...readdirSync(docsDir).filter((f) => f.endsWith('.md')).map((f) => join(docsDir, f)),
       // Playbooks (docs/playbooks/*.md) render next to the others
-      ...(existsSync(join(docsDir, 'playbooks')) ? readdirSync(join(docsDir, 'playbooks')).filter((f) => f.endsWith('.md')).map((f) => join(docsDir, 'playbooks', f)) : [])
+      ...(existsSync(join(docsDir, 'playbooks')) ? readdirSync(join(docsDir, 'playbooks')).filter((f) => f.endsWith('.md')).map((f) => join(docsDir, 'playbooks', f)) : []),
+      join(root, 'README.md'),
+      ...packageReadmes
     ];
+
+/** The HTML page a Markdown file becomes; every page lands in docs/html, side by side */
+const htmlName = (file) => {
+  const rel = relative(root, file).replace(/\\/g, '/');
+  if (rel === 'README.md') return 'index.html';
+  const pkg = rel.match(/^packages\/([^/]+)\/README\.md$/);
+  if (pkg) return `package-${pkg[1]}.html`;
+  return `${basename(file, '.md')}.html`;
+};
 
 const slug = (text) =>
   text
@@ -52,6 +67,17 @@ function convert(md, mdDir) {
         const id = 's-' + slug(text);
         if (depth === 2 || depth === 3) toc.push({ depth, id, text });
         return `<h${depth} id="${id}">${text}</h${depth}>\n`;
+      },
+      // A link to another document goes to its HTML page (anchors kept); everything else is left alone
+      link({ href, title, tokens }) {
+        const text = this.parser.parseInline(tokens);
+        let target = href;
+        const m = href.match(/^([^:#?]+\.md)(#.*)?$/);
+        if (m) {
+          const file = resolve(mdDir, m[1]);
+          if (existsSync(file)) target = htmlName(file) + (m[2] ?? '');
+        }
+        return `<a href="${target}"${title ? ` title="${title}"` : ''}>${text}</a>`;
       },
       image({ href, text }) {
         // Inline SVG diagrams so the page is a single file and the drawing scales with the column
@@ -188,7 +214,7 @@ ${fontLink}
   <nav class="toc" aria-label="Contents"><p class="toc-title">Contents</p><ol>${tocHtml}</ol></nav>
   <article>${html}</article>
 </div>
-<p class="footer">Generated from <code>docs/${meta.__file}</code> by <code>npm run docs</code>. Diagrams rendered from the deployed BPMN models.</p>`;
+<p class="footer">Generated from <code>${meta.__file}</code> by <code>npm run docs</code>. ${meta.__file === 'README.md' ? '' : '<a href="index.html">All documents</a>. '}Diagrams rendered from the deployed BPMN models.</p>`;
   if (asFragment) return body;
   return `<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n${body.replace('</style>', '</style>\n</head>\n<body>')}\n</body>\n</html>\n`;
 }
@@ -196,13 +222,13 @@ ${fontLink}
 for (const file of files) {
   const md = readFileSync(file, 'utf8');
   const { meta, body } = frontMatter(md);
-  meta.__file = basename(file);
+  meta.__file = relative(root, file).replace(/\\/g, '/');
   if (!meta.title) {
     const h1 = body.match(/^#\s+(.+)$/m);
     meta.title = h1 ? h1[1] : basename(file, '.md');
   }
   const { html, toc } = convert(body, dirname(file));
-  const out = fragmentOut ?? join(outDir, `${basename(file, '.md')}.html`);
+  const out = fragmentOut ?? join(outDir, htmlName(file));
   writeFileSync(out, page(meta, toc, html, fragment));
   console.log('wrote', out, `(${Math.round(readFileSync(out).length / 1024)} KB)`);
 }
