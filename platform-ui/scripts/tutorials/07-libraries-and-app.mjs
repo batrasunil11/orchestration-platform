@@ -40,7 +40,7 @@ export default new Tutorial('07-libraries-and-app', { title: 'An application on 
     await t.type(form.getByLabel('Borrower'), `Harbour Logistics ${STAMP}`);
     await t.type(form.getByLabel(/Exposure amount|Amount/).first(), '750000');
     const rating = form.getByRole('combobox', { name: /rating/i }).first();
-    if (await rating.count()) await t.pick(rating, 'A');
+    if (await rating.count()) await t.pick(rating, /^A$/);
     await t.pause(500);
   })
   .step('Submitting starts the case in the engine and opens it on the process page: its progress on the diagram, the timeline, its data. The address names the case, so it can be sent in an e-mail.', async (page, t) => {
