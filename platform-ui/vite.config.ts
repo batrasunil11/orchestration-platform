@@ -14,7 +14,8 @@ export default defineConfig({
   resolve: {
     alias: {
       '@orchestration/client': packages('client'),
-      '@orchestration/forms': packages('forms')
+      '@orchestration/forms': packages('forms'),
+      '@orchestration/dashboard': packages('dashboard')
     }
   },
   server: {

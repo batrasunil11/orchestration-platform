@@ -24,6 +24,9 @@
       ],
       "@orchestration/forms": [
         "./../packages/forms/src/index.ts"
+      ],
+      "@orchestration/dashboard": [
+        "./../packages/dashboard/src/index.ts"
       ]
     }
   },
