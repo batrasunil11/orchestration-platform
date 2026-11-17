@@ -12,6 +12,7 @@ import { DashboardPage } from './dashboard/DashboardPage';
 import { DashboardSettingsPage } from './dashboard/DashboardSettingsPage';
 import { ModelsPage } from './models/ModelsPage';
 import { DataPage } from './data/DataPage';
+import { PoliciesPage } from './policies/PoliciesPage';
 import { PERSONAS, type Persona } from './personas';
 import { client } from './client';
 import { loadDirectory, personasFrom } from './directory';
@@ -28,6 +29,7 @@ const TABS: { label: string; path: string; editor?: boolean }[] = [
   { label: 'Rules', path: 'rules', editor: true },
   { label: 'Forms', path: 'forms', editor: true },
   { label: 'Data', path: 'data', editor: true },
+  { label: 'Policies', path: 'policies' },
   { label: 'Dashboard', path: 'dashboard' },
   { label: 'Models', path: 'models' }
 ];
@@ -60,6 +62,7 @@ export function App() {
           <Route path="dashboard/:processKey/settings" element={<DashboardSettingsPage />} />
           <Route path="dashboard/:processKey/cases/:caseId" element={<DashboardPage />} />
           <Route path="dashboard/cases/:caseId" element={<DashboardPage />} />
+          <Route path="policies/:policyKey?/:versionId?" element={<PoliciesPage />} />
           <Route path="models" element={<ModelsRoute />} />
           <Route path="projects" element={<ProjectsPage />} />
           <Route path="*" element={<Navigate to="inbox" replace />} />

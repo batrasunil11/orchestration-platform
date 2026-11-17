@@ -1,0 +1,25 @@
+{
+  "key": "policy-checker-review",
+  "title": "Approve the rules (second pair of eyes)",
+  "context": ["policyTitle", "policyReference", "policyVersion", "documentName", "maker", "makerComment"],
+  "schema": {
+    "type": "object",
+    "required": ["checkerDecision"],
+    "properties": {
+      "checkerDecision": {
+        "type": "string",
+        "title": "Decision",
+        "description": "Open the policy to read the tables beside the document. Approving deploys exactly the rules the maker submitted.",
+        "oneOf": [
+          { "const": "APPROVE", "title": "Approve and deploy" },
+          { "const": "RETURN", "title": "Return to the maker" }
+        ]
+      },
+      "reviewComment": { "type": "string", "title": "What should change (needed when returning)" }
+    }
+  },
+  "uiSchema": {
+    "checkerDecision": { "ui:widget": "radio" },
+    "reviewComment": { "ui:widget": "textarea", "ui:options": { "rows": 3 } }
+  }
+}

@@ -30,6 +30,13 @@ management:
       exposure:
         include: health,info
 
+# Which engine runs cases and tasks: flowable (embedded, the default) or camunda (Camunda 8 over its REST
+# API, see docs/camunda.md). With camunda, the policy catalogue (/api/policies) is switched on.
+#   platform.engine: camunda
+#   platform.camunda.url: http://localhost:8088      (and .username/.password or .token when its API is protected)
+#   platform.policies.extractor: auto                (claude | sample | auto: Claude when ANTHROPIC_API_KEY is set)
+#   platform.policies.model: claude-opus-5-5
+
 # AI agents (Flowable external workers) the editor can offer. Each runs as its own process; see agents/.
 platform:
   # Origins of applications that call the engine straight from the browser (an end-user app on its own
@@ -80,13 +87,15 @@ platform:
       - { id: OPS_SSI, label: Standing instructions desk, description: Maintain settlement instructions }
       - { id: OPS_CLIENT_SERVICE, label: Client service, description: Contact clients about breaks }
       - { id: OPS_SUPERVISOR, label: Operations supervisors, description: Escalations and cut-off decisions }
+      - { id: POLICY_MAKER, label: Policy rule makers, description: Turn a policy document into rules tables and submit them for approval }
+      - { id: POLICY_CHECKER, label: Policy rule checkers, description: Second pair of eyes on policy rules; approving deploys them }
     users:
       - { id: rm, name: Dana Whitfield, email: dana@example.com, title: Relationship manager, groups: [RELATIONSHIP_MANAGER], role: author }
-      - { id: analyst, name: Priya Nair, email: priya@example.com, title: KYC analyst, groups: [KYC_ANALYST], role: rules }
+      - { id: analyst, name: Priya Nair, email: priya@example.com, title: KYC analyst, groups: [KYC_ANALYST, POLICY_MAKER], role: rules }
       - { id: senior, name: Marcus Lee, email: marcus@example.com, title: Senior KYC officer, groups: [KYC_SENIOR, KYC_ANALYST], supervisor: true, role: author }
-      - { id: credit-analyst, name: Omar Haddad, email: omar@example.com, title: Credit analyst, groups: [CREDIT_ANALYST], role: viewer }
-      - { id: director, name: Chen Wei, email: chen@example.com, title: Credit director, groups: [DIRECTOR, CREDIT_ANALYST], role: rules }
-      - { id: md, name: Aisha Rahman, email: aisha@example.com, title: Managing director, groups: [MANAGING_DIRECTOR, DIRECTOR], supervisor: true, role: admin }
+      - { id: credit-analyst, name: Omar Haddad, email: omar@example.com, title: Credit analyst, groups: [CREDIT_ANALYST, POLICY_MAKER], role: viewer }
+      - { id: director, name: Chen Wei, email: chen@example.com, title: Credit director, groups: [DIRECTOR, CREDIT_ANALYST, POLICY_CHECKER], role: rules }
+      - { id: md, name: Aisha Rahman, email: aisha@example.com, title: Managing director, groups: [MANAGING_DIRECTOR, DIRECTOR, POLICY_CHECKER], supervisor: true, role: admin }
       - { id: committee, name: Credit committee secretary, email: committee@example.com, title: Committee secretary, groups: [CREDIT_COMMITTEE], role: viewer }
       - { id: ops, name: Sam Okafor, email: sam@example.com, title: Settlement operations, groups: [OPS_SETTLEMENTS, OPS_SSI, OPS_CLIENT_SERVICE], role: viewer }
       - { id: ops-supervisor, name: Lena Berg, email: lena@example.com, title: Operations supervisor, groups: [OPS_SUPERVISOR, OPS_SETTLEMENTS, OPS_SSI, OPS_CLIENT_SERVICE], supervisor: true, role: admin }

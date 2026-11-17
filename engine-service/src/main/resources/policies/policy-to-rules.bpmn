@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+                  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+                  xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" xmlns:modeler="http://camunda.org/schema/modeler/1.0"
+                  id="policyToRulesDefinitions" targetNamespace="http://orchestration.platform/policies"
+                  modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.6.0">
+  <!--
+    A policy document becomes deployed rules tables on two people's say.
+    Case data: policyKey, policyVersionId, policyTitle, policyVersion, documentName, maker (who uploaded or last
+    submitted), checker, makerDecision (SUBMIT | WITHDRAW), checkerDecision (APPROVE | RETURN), reviewComment.
+    The document and the rules file are not case data: they live in the platform's policy catalogue under policyVersionId.
+    Who may complete the two reviews, and what a decision needs, is checked by the platform (policies/PolicyWorkflow).
+  -->
+  <bpmn:process id="policyToRules" name="Policy to rules" isExecutable="true">
+    <bpmn:startEvent id="documentAdded" name="Policy document added">
+      <bpmn:outgoing>toExtract</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:sequenceFlow id="toExtract" sourceRef="documentAdded" targetRef="extractRules" />
+
+    <bpmn:serviceTask id="extractRules" name="Read the document into rules tables">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="policy.extract-rules" retries="2" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>toExtract</bpmn:incoming>
+      <bpmn:outgoing>toMaker</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:sequenceFlow id="toMaker" sourceRef="extractRules" targetRef="makerReview" />
+
+    <bpmn:userTask id="makerReview" name="Review the rules against the policy">
+      <bpmn:extensionElements>
+        <zeebe:userTask />
+        <zeebe:assignmentDefinition assignee="=maker" candidateGroups="POLICY_MAKER" />
+        <zeebe:formDefinition externalReference="policy-maker-review" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>toMaker</bpmn:incoming>
+      <bpmn:incoming>returned</bpmn:incoming>
+      <bpmn:outgoing>toMakerDecision</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:sequenceFlow id="toMakerDecision" sourceRef="makerReview" targetRef="makerDecided" />
+
+    <bpmn:exclusiveGateway id="makerDecided" name="Submitted?" default="submitted">
+      <bpmn:incoming>toMakerDecision</bpmn:incoming>
+      <bpmn:outgoing>submitted</bpmn:outgoing>
+      <bpmn:outgoing>withdrawn</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sequenceFlow id="submitted" name="submitted" sourceRef="makerDecided" targetRef="checkerReview" />
+    <bpmn:sequenceFlow id="withdrawn" name="withdrawn" sourceRef="makerDecided" targetRef="versionWithdrawn">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">=makerDecision = "WITHDRAW"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:endEvent id="versionWithdrawn" name="Version withdrawn">
+      <bpmn:incoming>withdrawn</bpmn:incoming>
+    </bpmn:endEvent>
+
+    <bpmn:userTask id="checkerReview" name="Approve the rules (second pair of eyes)">
+      <bpmn:extensionElements>
+        <zeebe:userTask />
+        <zeebe:assignmentDefinition candidateGroups="POLICY_CHECKER" />
+        <zeebe:formDefinition externalReference="policy-checker-review" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>submitted</bpmn:incoming>
+      <bpmn:outgoing>toCheckerDecision</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:sequenceFlow id="toCheckerDecision" sourceRef="checkerReview" targetRef="checkerDecided" />
+
+    <bpmn:exclusiveGateway id="checkerDecided" name="Approved?" default="approved">
+      <bpmn:incoming>toCheckerDecision</bpmn:incoming>
+      <bpmn:outgoing>approved</bpmn:outgoing>
+      <bpmn:outgoing>returned</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sequenceFlow id="approved" name="approved" sourceRef="checkerDecided" targetRef="deployRules" />
+    <bpmn:sequenceFlow id="returned" name="returned to the maker" sourceRef="checkerDecided" targetRef="makerReview">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">=checkerDecision = "RETURN"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+
+    <bpmn:serviceTask id="deployRules" name="Deploy the approved rules">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="policy.deploy-rules" retries="1" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>approved</bpmn:incoming>
+      <bpmn:outgoing>toDeployed</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:sequenceFlow id="toDeployed" sourceRef="deployRules" targetRef="rulesDeployed" />
+    <bpmn:endEvent id="rulesDeployed" name="Rules in force">
+      <bpmn:incoming>toDeployed</bpmn:incoming>
+    </bpmn:endEvent>
+  </bpmn:process>
+
+  <bpmndi:BPMNDiagram id="diagram">
+    <bpmndi:BPMNPlane id="plane" bpmnElement="policyToRules">
+      <bpmndi:BPMNShape id="s_documentAdded" bpmnElement="documentAdded"><dc:Bounds x="152" y="202" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="130" y="245" width="80" height="27" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_extractRules" bpmnElement="extractRules"><dc:Bounds x="240" y="180" width="110" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_makerReview" bpmnElement="makerReview"><dc:Bounds x="410" y="180" width="110" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_makerDecided" bpmnElement="makerDecided" isMarkerVisible="true"><dc:Bounds x="575" y="195" width="50" height="50" /><bpmndi:BPMNLabel><dc:Bounds x="573" y="165" width="56" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_checkerReview" bpmnElement="checkerReview"><dc:Bounds x="690" y="180" width="110" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_checkerDecided" bpmnElement="checkerDecided" isMarkerVisible="true"><dc:Bounds x="855" y="195" width="50" height="50" /><bpmndi:BPMNLabel><dc:Bounds x="853" y="252" width="54" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_deployRules" bpmnElement="deployRules"><dc:Bounds x="970" y="180" width="110" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_rulesDeployed" bpmnElement="rulesDeployed"><dc:Bounds x="1142" y="202" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="1127" y="245" width="68" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_versionWithdrawn" bpmnElement="versionWithdrawn"><dc:Bounds x="582" y="332" width="36" height="36" /><bpmndi:BPMNLabel><dc:Bounds x="556" y="375" width="90" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="e_toExtract" bpmnElement="toExtract"><di:waypoint x="188" y="220" /><di:waypoint x="240" y="220" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_toMaker" bpmnElement="toMaker"><di:waypoint x="350" y="220" /><di:waypoint x="410" y="220" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_toMakerDecision" bpmnElement="toMakerDecision"><di:waypoint x="520" y="220" /><di:waypoint x="575" y="220" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_submitted" bpmnElement="submitted"><di:waypoint x="625" y="220" /><di:waypoint x="690" y="220" /><bpmndi:BPMNLabel><dc:Bounds x="634" y="202" width="48" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_withdrawn" bpmnElement="withdrawn"><di:waypoint x="600" y="245" /><di:waypoint x="600" y="332" /><bpmndi:BPMNLabel><dc:Bounds x="607" y="280" width="50" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_toCheckerDecision" bpmnElement="toCheckerDecision"><di:waypoint x="800" y="220" /><di:waypoint x="855" y="220" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_approved" bpmnElement="approved"><di:waypoint x="905" y="220" /><di:waypoint x="970" y="220" /><bpmndi:BPMNLabel><dc:Bounds x="915" y="202" width="46" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_returned" bpmnElement="returned"><di:waypoint x="880" y="195" /><di:waypoint x="880" y="110" /><di:waypoint x="465" y="110" /><di:waypoint x="465" y="180" /><bpmndi:BPMNLabel><dc:Bounds x="622" y="92" width="106" height="14" /></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="e_toDeployed" bpmnElement="toDeployed"><di:waypoint x="1080" y="220" /><di:waypoint x="1142" y="220" /></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

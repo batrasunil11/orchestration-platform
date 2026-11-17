@@ -66,6 +66,11 @@ export class Transport {
     return this.scopeCasesToProject ? this.project : undefined;
   }
 
+  /** `true` when task and case queries are limited to the project (sent as scoped=true), else undefined */
+  get scoped(): true | undefined {
+    return this.scopeCasesToProject ? true : undefined;
+  }
+
   /** An absolute URL for a path such as /api/forms */
   url(path: string): string {
     return path.startsWith('http') ? path : `${this.baseUrl}${path}`;

@@ -1,0 +1,25 @@
+{
+  "key": "policy-maker-review",
+  "title": "Review the rules against the policy",
+  "context": ["policyTitle", "policyReference", "policyVersion", "documentName"],
+  "schema": {
+    "type": "object",
+    "required": ["makerDecision"],
+    "properties": {
+      "makerDecision": {
+        "type": "string",
+        "title": "Decision",
+        "description": "Open the policy to compare the tables with the document, correct them and run the examples. Submitting needs every example to pass.",
+        "oneOf": [
+          { "const": "SUBMIT", "title": "Submit the rules for approval" },
+          { "const": "WITHDRAW", "title": "Withdraw this version" }
+        ]
+      },
+      "makerComment": { "type": "string", "title": "Note for the checker" }
+    }
+  },
+  "uiSchema": {
+    "makerDecision": { "ui:widget": "radio" },
+    "makerComment": { "ui:widget": "textarea", "ui:options": { "rows": 3 } }
+  }
+}

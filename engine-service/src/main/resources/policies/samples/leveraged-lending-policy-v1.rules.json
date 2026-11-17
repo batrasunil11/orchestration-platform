@@ -1,0 +1,117 @@
+{
+  "title": "Leveraged Lending Policy",
+  "reference": "NCM-CRD-031",
+  "documentVersion": "1.0",
+  "effectiveDate": "2026-04-01",
+  "summary": "Classifies a loan by leverage, judges repayment capacity, derives the risk rating and sets the approver and the maximum final hold.",
+  "inputs": [
+    { "name": "totalLeverage", "label": "Total leverage (x EBITDA)", "type": "number", "description": "Total debt divided by last-twelve-months EBITDA, after the transaction (2.1)" },
+    { "name": "seniorLeverage", "label": "Senior leverage (x EBITDA)", "type": "number", "description": "Senior secured debt divided by the same EBITDA (2.1)" },
+    { "name": "sponsorBacked", "label": "Sponsor-backed", "type": "boolean", "description": "A private equity sponsor owns more than 50% of the borrower (2.2)" },
+    { "name": "repaymentSharePct", "label": "Repayment share (%)", "type": "number", "description": "Percentage of total debt repaid from base-case free cash flow within seven years (2.3)" },
+    { "name": "covenantLite", "label": "Covenant-lite", "type": "boolean", "description": "The facility has no financial maintenance covenant (2.4)" },
+    { "name": "commitmentUsd", "label": "Commitment (USD)", "type": "number", "description": "Amount underwritten before distribution, in US dollars (2.5)" }
+  ],
+  "decisions": [
+    {
+      "id": "leverageClassification",
+      "name": "Leverage classification",
+      "section": "3",
+      "hitPolicy": "FIRST",
+      "inputs": [
+        { "expression": "totalLeverage", "label": "Total leverage", "type": "number" },
+        { "expression": "seniorLeverage", "label": "Senior leverage", "type": "number" },
+        { "expression": "sponsorBacked", "label": "Sponsor-backed", "type": "boolean" }
+      ],
+      "outputs": [{ "name": "classification", "label": "Classification", "type": "string" }],
+      "rules": [
+        { "clause": "3.1(a)", "when": ["> 6", "-", "-"], "then": ["\"HIGHLY_LEVERAGED\""] },
+        { "clause": "3.1(b)", "when": ["(4..6]", "-", "-"], "then": ["\"LEVERAGED\""] },
+        { "clause": "3.1(c)", "when": ["-", "> 3", "-"], "then": ["\"LEVERAGED\""] },
+        { "clause": "3.1(d)", "when": ["(3.5..4]", "-", "true"], "then": ["\"LEVERAGED\""] },
+        { "clause": "3.1(e)", "when": ["-", "-", "-"], "then": ["\"STANDARD\""], "note": "All other transactions" }
+      ]
+    },
+    {
+      "id": "repaymentCapacity",
+      "name": "Repayment capacity",
+      "section": "4",
+      "hitPolicy": "FIRST",
+      "inputs": [{ "expression": "repaymentSharePct", "label": "Repayment share within seven years (%)", "type": "number" }],
+      "outputs": [{ "name": "capacity", "label": "Repayment capacity", "type": "string" }],
+      "rules": [
+        { "clause": "4.1(a)", "when": [">= 50"], "then": ["\"STRONG\""] },
+        { "clause": "4.1(b)", "when": ["[25..50)"], "then": ["\"ADEQUATE\""] },
+        { "clause": "4.1(c)", "when": ["< 25"], "then": ["\"WEAK\""] }
+      ]
+    },
+    {
+      "id": "riskRating",
+      "name": "Risk rating",
+      "section": "5",
+      "hitPolicy": "FIRST",
+      "inputs": [
+        { "expression": "leverageClassification", "label": "Classification", "type": "string" },
+        { "expression": "repaymentCapacity", "label": "Repayment capacity", "type": "string" },
+        { "expression": "covenantLite", "label": "Covenant-lite", "type": "boolean" }
+      ],
+      "outputs": [{ "name": "rating", "label": "Risk rating", "type": "string" }],
+      "rules": [
+        { "clause": "5.1(a)", "when": ["\"HIGHLY_LEVERAGED\"", "\"WEAK\"", "-"], "then": ["\"SUBSTANDARD\""], "note": "Outside risk appetite at origination (5.2)" },
+        { "clause": "5.1(b)", "when": ["\"HIGHLY_LEVERAGED\"", "\"ADEQUATE\",\"STRONG\"", "true"], "then": ["\"SUBSTANDARD\""], "note": "Outside risk appetite at origination (5.2)" },
+        { "clause": "5.1(c)", "when": ["\"HIGHLY_LEVERAGED\"", "\"ADEQUATE\",\"STRONG\"", "false"], "then": ["\"SPECIAL_MENTION\""] },
+        { "clause": "5.1(d)", "when": ["\"LEVERAGED\"", "\"WEAK\"", "-"], "then": ["\"SPECIAL_MENTION\""] },
+        { "clause": "5.1(e)", "when": ["\"LEVERAGED\"", "\"ADEQUATE\"", "true"], "then": ["\"SPECIAL_MENTION\""] },
+        { "clause": "5.1(f)", "when": ["\"LEVERAGED\"", "\"ADEQUATE\",\"STRONG\"", "-"], "then": ["\"PASS\""] },
+        { "clause": "5.1(g)", "when": ["\"STANDARD\"", "-", "-"], "then": ["\"PASS\""] }
+      ]
+    },
+    {
+      "id": "approvalAuthority",
+      "name": "Approval authority and hold limit",
+      "section": "6",
+      "hitPolicy": "FIRST",
+      "inputs": [
+        { "expression": "riskRating", "label": "Risk rating", "type": "string" },
+        { "expression": "commitmentUsd", "label": "Commitment (USD)", "type": "number" }
+      ],
+      "outputs": [
+        { "name": "approver", "label": "Approver", "type": "string" },
+        { "name": "maxFinalHoldUsd", "label": "Maximum final hold (USD)", "type": "number" }
+      ],
+      "rules": [
+        { "clause": "6.1(a)", "when": ["\"SUBSTANDARD\"", "-"], "then": ["\"LEVERAGED_FINANCE_COMMITTEE\"", "0"], "note": "Exception only; a hold of zero means distribute in full or decline (6.2)" },
+        { "clause": "6.1(b)", "when": ["\"SPECIAL_MENTION\"", "-"], "then": ["\"LEVERAGED_FINANCE_COMMITTEE\"", "50000000"] },
+        { "clause": "6.1(c)", "when": ["\"PASS\"", "> 500000000"], "then": ["\"LEVERAGED_FINANCE_COMMITTEE\"", "150000000"] },
+        { "clause": "6.1(d)", "when": ["\"PASS\"", "(100000000..500000000]"], "then": ["\"SENIOR_CREDIT_OFFICER\"", "100000000"] },
+        { "clause": "6.1(e)", "when": ["\"PASS\"", "<= 100000000"], "then": ["\"CREDIT_OFFICER\"", "75000000"] }
+      ]
+    }
+  ],
+  "tests": [
+    { "name": "7.2x leverage is highly leveraged", "decision": "leverageClassification",
+      "inputs": { "totalLeverage": 7.2, "seniorLeverage": 4.5, "sponsorBacked": true },
+      "expected": { "classification": "HIGHLY_LEVERAGED" } },
+    { "name": "Exactly 4.0x without a sponsor and 2.5x senior is standard", "decision": "leverageClassification",
+      "inputs": { "totalLeverage": 4.0, "seniorLeverage": 2.5, "sponsorBacked": false },
+      "expected": { "classification": "STANDARD" } },
+    { "name": "3.8x with a sponsor is leveraged", "decision": "leverageClassification",
+      "inputs": { "totalLeverage": 3.8, "seniorLeverage": 2.0, "sponsorBacked": true },
+      "expected": { "classification": "LEVERAGED" } },
+    { "name": "Highly leveraged, weak repayment: substandard, committee only, no hold", "decision": "approvalAuthority",
+      "inputs": { "totalLeverage": 6.8, "seniorLeverage": 4.0, "sponsorBacked": true, "repaymentSharePct": 18, "covenantLite": false, "commitmentUsd": 300000000 },
+      "expected": { "approver": "LEVERAGED_FINANCE_COMMITTEE", "maxFinalHoldUsd": 0 } },
+    { "name": "Leveraged, adequate repayment, covenant-lite: special mention", "decision": "riskRating",
+      "inputs": { "totalLeverage": 5.0, "seniorLeverage": 3.2, "sponsorBacked": true, "repaymentSharePct": 30, "covenantLite": true },
+      "expected": { "rating": "SPECIAL_MENTION" } },
+    { "name": "Leveraged, strong repayment, covenant-lite: pass", "decision": "riskRating",
+      "inputs": { "totalLeverage": 5.0, "seniorLeverage": 3.2, "sponsorBacked": true, "repaymentSharePct": 55, "covenantLite": true },
+      "expected": { "rating": "PASS" } },
+    { "name": "Standard loan of 80m: credit officer, hold up to 75m", "decision": "approvalAuthority",
+      "inputs": { "totalLeverage": 2.5, "seniorLeverage": 1.5, "sponsorBacked": false, "repaymentSharePct": 60, "covenantLite": false, "commitmentUsd": 80000000 },
+      "expected": { "approver": "CREDIT_OFFICER", "maxFinalHoldUsd": 75000000 } },
+    { "name": "Pass loan of 350m: senior credit officer", "decision": "approvalAuthority",
+      "inputs": { "totalLeverage": 4.5, "seniorLeverage": 2.8, "sponsorBacked": false, "repaymentSharePct": 40, "covenantLite": false, "commitmentUsd": 350000000 },
+      "expected": { "approver": "SENIOR_CREDIT_OFFICER", "maxFinalHoldUsd": 100000000 } }
+  ]
+}

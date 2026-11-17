@@ -34,6 +34,13 @@
             <artifactId>spring-boot-starter-actuator</artifactId>
         </dependency>
 
+        <!-- Reading policy documents into rules tables (policies/ClaudePolicyExtractor) -->
+        <dependency>
+            <groupId>com.anthropic</groupId>
+            <artifactId>anthropic-java</artifactId>
+            <version>3.3.0</version>
+        </dependency>
+
         <!-- H2 for the local spike; PostgreSQL for the "postgres" profile -->
         <dependency>
             <groupId>com.h2database</groupId>

@@ -99,6 +99,16 @@ export interface IdentityLink {
   user: string | null;
 }
 
+/** The engine behind the platform API and the case actions it has; a screen hides what is false */
+export interface EngineInfo {
+  engine: string;
+  version: string;
+  suspend: boolean;
+  move: boolean;
+  deleteHistory: boolean;
+  projects: boolean;
+}
+
 export interface Page<T> {
   data: T[];
   total: number;

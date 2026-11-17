@@ -11,6 +11,8 @@
   .\scripts\dev.ps1 start                 # engine, UI and agents in the background, waits until they answer
   .\scripts\dev.ps1 restart engine        # after a change to the Java code
   .\scripts\dev.ps1 start app             # the example end-user application on 5175
+  .\scripts\dev.ps1 restart engine -Engine camunda   # the platform on Camunda 8 instead of the embedded engine
+  .\scripts\dev.ps1 start camunda         # Camunda 8 Run on 8088 (API /v2, Operate, Tasklist); never part of 'all'
   .\scripts\dev.ps1 stop                  # everything
   .\scripts\dev.ps1 status
   .\scripts\dev.ps1 logs engine           # last lines of a log (add -Follow to keep watching)
@@ -19,12 +21,16 @@
 #>
 param(
     [Parameter(Position = 0)][ValidateSet('start', 'stop', 'restart', 'status', 'logs', 'clean')][string]$Action = 'status',
-    [Parameter(Position = 1)][ValidateSet('all', 'engine', 'ui', 'agents', 'app')][string]$Target = 'all',
+    [Parameter(Position = 1)][ValidateSet('all', 'engine', 'ui', 'agents', 'app', 'camunda')][string]$Target = 'all',
     [switch]$Windows,
-    [switch]$Follow
+    [switch]$Follow,
+    # which engine the platform runs cases on: flowable (embedded) or camunda (needs: start camunda)
+    [ValidateSet('', 'flowable', 'camunda')][string]$Engine = ''
 )
 
 $ErrorActionPreference = 'Stop'
+# the engine service reads platform.engine from this; the processes started below inherit it
+if ($Engine) { $env:PLATFORM_ENGINE = $Engine }
 $root = Split-Path $PSScriptRoot -Parent
 $state = Join-Path $root '.dev'
 $logs = Join-Path $state 'logs'
@@ -43,8 +49,22 @@ $parts = [ordered]@{
     'agent-assessment' = @{ Group = 'agents'; Dir = 'agents'; Command = 'python assessment_draft_agent.py'; Script = 'assessment_draft_agent.py'; Port = 0; Url = $null; Wait = 0 }
 }
 
+# Camunda 8 Run, unpacked under .dev\camunda (see docs/camunda.md). It starts and stops through its own
+# launcher, and only when asked for by name: 'all' is the platform itself.
+$camundaPort = 8088
+$camundaHome = Get-ChildItem (Join-Path $state 'camunda') -Directory -Filter 'c8run-*' -ErrorAction SilentlyContinue | Sort-Object Name | Select-Object -Last 1
+$parts['camunda'] = @{ Group = 'camunda'; Port = $camundaPort; Url = "http://localhost:$camundaPort/v2/topology"; Wait = 240 }
+
 function Select-Parts {
-    $parts.Keys | Where-Object { $Target -eq 'all' -or $parts[$_].Group -eq $Target }
+    $parts.Keys | Where-Object { if ($Target -eq 'all') { $parts[$_].Group -ne 'camunda' } else { $parts[$_].Group -eq $Target } }
+}
+
+function Invoke-Camunda([string[]]$arguments) {
+    if (-not $camundaHome) { throw 'Camunda 8 Run is not installed: unpack it under .dev\camunda (docs/camunda.md).' }
+    $log = Join-Path $logs 'camunda.log'
+    Push-Location $camundaHome.FullName
+    # cmd does the redirect: PowerShell 5 turns a native program's stderr lines into errors
+    try { & cmd /c "c8run.exe $($arguments -join ' ') >> `"$log`" 2>&1" } finally { Pop-Location }
 }
 
 function Test-Url($url) {
@@ -84,6 +104,7 @@ function Get-AgentCount($part) {
 
 function Stop-Part($name) {
     $part = $parts[$name]
+    if ($name -eq 'camunda') { Invoke-Camunda @('stop'); return }
     $file = Get-PidFile $name
     if (Test-Path $file) {
         Stop-Tree ([int](Get-Content $file -ErrorAction SilentlyContinue | Select-Object -First 1))
@@ -98,6 +119,12 @@ function Start-Part($name) {
     $part = $parts[$name]
     if ($part.Port -and (Get-ListenerPids $part.Port).Count -gt 0) {
         Write-Host ("  {0,-17} already running on port {1}" -f $name, $part.Port)
+        return
+    }
+    if ($name -eq 'camunda') {
+        # the bundled connectors runtime is left out: the platform's own connectors and workers do that job
+        Invoke-Camunda @('start', '--port', "$camundaPort", '--no-browser', '--disable-connectors', '--detached')
+        Write-Host ("  {0,-17} started, log .dev\logs\camunda.log" -f $name)
         return
     }
     if ($part.Script -and (Get-AgentPids $part).Count -gt 0) {

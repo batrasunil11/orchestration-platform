@@ -54,3 +54,48 @@ CREATE TABLE IF NOT EXISTS platform_connector (
     definition  TEXT         NOT NULL,   -- JSON, see HttpConnectorDefinition
     updated_at  TIMESTAMP    NOT NULL
 );
+
+-- Policies: a policy document (a PDF) and the rules tables read from it. A policy has numbered document
+-- versions; each version goes through its own maker-checker case and, once approved, is deployed as one
+-- rules file. Exactly one version of a policy is DEPLOYED at a time; the one before it becomes SUPERSEDED.
+CREATE TABLE IF NOT EXISTS platform_policy (
+    project      VARCHAR(64)  NOT NULL,
+    policy_key   VARCHAR(128) NOT NULL,   -- also the id of the rules file on the engine
+    title        VARCHAR(255) NOT NULL,
+    reference    VARCHAR(128),            -- the policy's own number, e.g. NCM-MKT-014
+    owner        VARCHAR(255),
+    created_by   VARCHAR(255),
+    created_at   TIMESTAMP    NOT NULL,
+    PRIMARY KEY (project, policy_key)
+);
+
+CREATE TABLE IF NOT EXISTS platform_policy_version (
+    id               VARCHAR(64)  PRIMARY KEY,
+    project          VARCHAR(64)  NOT NULL,
+    policy_key       VARCHAR(128) NOT NULL,
+    version          INT          NOT NULL,   -- 1, 2, 3: the order the documents were added in
+    document_version VARCHAR(64),             -- the version printed in the document, e.g. 2.0
+    effective_date   VARCHAR(32),
+    change_note      VARCHAR(2000),           -- what the uploader said changed
+    file_id          VARCHAR(64)  NOT NULL,   -- the PDF, in platform_file
+    file_name        VARCHAR(255) NOT NULL,
+    file_hash        VARCHAR(64)  NOT NULL,   -- SHA-256 of the PDF: which document exactly was reviewed
+    status           VARCHAR(32)  NOT NULL,   -- EXTRACTING, MAKER_REVIEW, CHECKER_REVIEW, APPROVED, DEPLOYED, SUPERSEDED, WITHDRAWN
+    uploaded_by      VARCHAR(255),
+    uploaded_at      TIMESTAMP    NOT NULL,
+    case_id          VARCHAR(64),             -- the maker-checker case on the engine
+    extraction       TEXT,                    -- JSON: summary, facts, examples, who or what read the document
+    rules_xml        TEXT,                    -- the rules file (DMN) as it stands
+    rules_hash       VARCHAR(64),             -- SHA-256 of the rules file the maker submitted: what the checker approves
+    maker            VARCHAR(255),
+    submitted_at     TIMESTAMP,
+    checker          VARCHAR(255),
+    decided_at       TIMESTAMP,
+    review_comment   VARCHAR(4000),
+    deployment_id    VARCHAR(64),
+    deployed         TEXT,                    -- JSON: the tables as the engine numbered them
+    deployed_at      TIMESTAMP,
+    error            VARCHAR(4000)
+);
+
+CREATE INDEX IF NOT EXISTS ix_platform_policy_version ON platform_policy_version (project, policy_key, version);

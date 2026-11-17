@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Trade Booking Point Policy (sample), version 1.0</title>
+<link rel="stylesheet" href="policy.css">
+</head>
+<body>
+<div class="sample">SAMPLE POLICY FOR SOFTWARE TESTING. Northbridge Capital Markets is fictitious; this is not the policy of any real institution.</div>
+<header>
+  <div class="org">Northbridge Capital Markets</div>
+  <h1>Trade Booking Point Policy</h1>
+  <table class="meta">
+    <tr><th>Policy reference</th><td>NCM-MKT-014</td><th>Version</th><td>1.0</td></tr>
+    <tr><th>Effective date</th><td>1 March 2026</td><th>Owner</th><td>Head of Booking Model Governance</td></tr>
+    <tr><th>Applies to</th><td colspan="3">All front-office staff who execute or arrange derivatives, securities financing and cash securities trades with institutional clients</td></tr>
+  </table>
+</header>
+
+<h2>1. Purpose</h2>
+<p>1.1 This policy sets out where a trade is booked. The booking point is the legal entity of the group whose balance sheet carries the trade. It is determined by the client, the product and the regulation that applies, not by the location of the salesperson or trader.</p>
+<p>1.2 A trade booked in the wrong entity creates regulatory, capital and tax exposure. Every trade must therefore have its booking point determined under sections 3 to 5 before execution, and any approval required under section 6 must be obtained before the trade is booked.</p>
+
+<h2>2. Definitions</h2>
+<p>2.1 <b>Client country</b> is the country of incorporation of the contracting legal entity, as an ISO 3166 two-letter code.</p>
+<p>2.2 <b>Client type</b> is one of: <i>financial counterparty</i> (banks, investment firms, insurers, funds and their managers), <i>non-financial counterparty</i> (corporates), or <i>sovereign</i> (central banks, governments and supranational bodies).</p>
+<p>2.3 <b>Product class</b> is one of: interest rate derivative, credit derivative, FX derivative, equity derivative, repo or securities lending (together "securities financing"), and cash security.</p>
+<p>2.4 <b>Notional</b> is the trade notional converted to US dollars at the prior day's closing rate.</p>
+<p>2.5 <b>Remote booking</b> means the salesperson or trader who arranges the trade is located in a different region from the booking entity.</p>
+
+<h2>3. Client region</h2>
+<p>3.1 The client region is determined from the client country as follows.</p>
+<table class="rules">
+  <tr><th>Clause</th><th>Client country</th><th>Client region</th></tr>
+  <tr><td>3.1(a)</td><td>GB, IE, FR, DE, NL, LU, CH, ES, IT, SE</td><td>EMEA</td></tr>
+  <tr><td>3.1(b)</td><td>US, CA, MX, BR</td><td>AMER</td></tr>
+  <tr><td>3.1(c)</td><td>SG, HK, JP, AU, KR, IN</td><td>APAC</td></tr>
+  <tr><td>3.1(d)</td><td>Any other country</td><td>OTHER</td></tr>
+</table>
+<p>3.2 A client in region OTHER may be onboarded only with the approval of the Regional Chief Operating Officer (see 6.1(a)).</p>
+
+<h2>4. Regulatory regime</h2>
+<p>4.1 The regulatory regime that governs the trade follows from the client region and the client type.</p>
+<table class="rules">
+  <tr><th>Clause</th><th>Client region</th><th>Client type</th><th>Regime</th><th>Clearing mandatory</th></tr>
+  <tr><td>4.1(a)</td><td>EMEA</td><td>Financial counterparty</td><td>EMIR</td><td>Yes</td></tr>
+  <tr><td>4.1(b)</td><td>EMEA</td><td>Non-financial counterparty, sovereign</td><td>EMIR</td><td>No</td></tr>
+  <tr><td>4.1(c)</td><td>AMER</td><td>Financial counterparty</td><td>DODD_FRANK</td><td>Yes</td></tr>
+  <tr><td>4.1(d)</td><td>AMER</td><td>Non-financial counterparty, sovereign</td><td>DODD_FRANK</td><td>No</td></tr>
+  <tr><td>4.1(e)</td><td>APAC</td><td>Any</td><td>MAS</td><td>No</td></tr>
+  <tr><td>4.1(f)</td><td>OTHER</td><td>Any</td><td>NONE</td><td>No</td></tr>
+</table>
+
+<div class="break"></div>
+<h2>5. Booking entity</h2>
+<p>5.1 The group books client trades in four entities: Northbridge Capital Markets London plc (<b>NCM_LONDON</b>), Northbridge Europe SA, Paris (<b>NCM_PARIS</b>), Northbridge Securities LLC, New York (<b>NCM_NEW_YORK</b>) and Northbridge Asia Pte Ltd, Singapore (<b>NCM_SINGAPORE</b>).</p>
+<p>5.2 The booking entity is the first row of the table below that matches the trade. The rows are in order of precedence.</p>
+<table class="rules">
+  <tr><th>Clause</th><th>Product class</th><th>Regime</th><th>Client region</th><th>Notional (USD)</th><th>Booking entity</th><th>Rationale</th></tr>
+  <tr><td>5.2(a)</td><td>Any</td><td>DODD_FRANK</td><td>Any</td><td>Any</td><td>NCM_NEW_YORK</td><td>US persons are faced from the registered swap dealer</td></tr>
+  <tr><td>5.2(b)</td><td>Interest rate derivative, credit derivative</td><td>EMIR</td><td>Any</td><td>250,000,000 or more</td><td>NCM_LONDON</td><td>Large cleared rates and credit risk is centralised in London</td></tr>
+  <tr><td>5.2(c)</td><td>Interest rate derivative, credit derivative</td><td>EMIR</td><td>Any</td><td>Below 250,000,000</td><td>NCM_PARIS</td><td>EU clients are faced from the EU entity below the centralisation threshold</td></tr>
+  <tr><td>5.2(d)</td><td>FX derivative, equity derivative</td><td>EMIR</td><td>Any</td><td>Any</td><td>NCM_LONDON</td><td>FX and equity derivatives hub</td></tr>
+  <tr><td>5.2(e)</td><td>Securities financing</td><td>EMIR, MAS</td><td>Any</td><td>Any</td><td>NCM_LONDON</td><td>Single global financing book</td></tr>
+  <tr><td>5.2(f)</td><td>Any</td><td>MAS</td><td>Any</td><td>Any</td><td>NCM_SINGAPORE</td><td>Asian clients are faced from the Singapore entity</td></tr>
+  <tr><td>5.2(g)</td><td>Cash security</td><td>Any</td><td>EMEA</td><td>Any</td><td>NCM_PARIS</td><td>Cash securities settle in the EU entity</td></tr>
+  <tr><td>5.2(h)</td><td>Any other combination</td><td></td><td></td><td></td><td>NCM_LONDON</td><td>Default booking entity</td></tr>
+</table>
+<p>5.3 Where a trade is subject to DODD_FRANK the booking entity is NCM_NEW_YORK irrespective of product or size; rule 5.2(a) therefore takes precedence over all other rows.</p>
+
+<h2>6. Approval before booking</h2>
+<p>6.1 Certain bookings need approval before the trade is booked. The highest approval that applies is the one required; the rows below are in descending order of seniority.</p>
+<table class="rules">
+  <tr><th>Clause</th><th>Condition</th><th>Approval required</th></tr>
+  <tr><td>6.1(a)</td><td>Client region is OTHER</td><td>REGIONAL_COO</td></tr>
+  <tr><td>6.1(b)</td><td>Remote booking and notional of 500,000,000 or more</td><td>REGIONAL_COO</td></tr>
+  <tr><td>6.1(c)</td><td>Remote booking and notional below 500,000,000</td><td>BOOKING_CONTROL</td></tr>
+  <tr><td>6.1(d)</td><td>Booking entity is NCM_SINGAPORE and notional of 100,000,000 or more</td><td>DESK_HEAD</td></tr>
+  <tr><td>6.1(e)</td><td>All other bookings</td><td>NONE</td></tr>
+</table>
+<p>6.2 Approvals are recorded in the booking control system with the trade identifier. A trade booked without a required approval is a policy breach and must be reported to Booking Model Governance within one business day.</p>
+
+<h2>7. Review</h2>
+<p>7.1 This policy is reviewed annually by Booking Model Governance, and whenever a group entity is added, closed or changes its regulatory permissions.</p>
+<footer>NCM-MKT-014 Trade Booking Point Policy, version 1.0. Sample document for software testing.</footer>
+</body>
+</html>

@@ -1,0 +1,16 @@
+/* Print style of the sample policy documents (build-pdfs.mjs turns the HTML files into PDFs) */
+@page { size: A4; margin: 22mm 18mm 20mm 18mm; }
+body { font-family: Georgia, 'Times New Roman', serif; font-size: 10.5pt; line-height: 1.45; color: #1b1b1b; }
+.sample { border: 1px solid #9a6700; background: #fff8e1; color: #6b4a00; font: 8.5pt Arial, sans-serif; padding: 4px 8px; margin-bottom: 14px; }
+.org { font: bold 9pt Arial, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: #445; }
+h1 { font-size: 20pt; margin: 4px 0 10px; }
+h2 { font: bold 12pt Arial, sans-serif; margin: 16px 0 6px; border-bottom: 1px solid #99a; padding-bottom: 2px; }
+p { margin: 5px 0; }
+table { border-collapse: collapse; width: 100%; margin: 8px 0 10px; font: 9pt Arial, sans-serif; }
+th, td { border: 1px solid #889; padding: 3px 6px; text-align: left; vertical-align: top; }
+th { background: #eef0f5; }
+table.meta th { width: 16%; }
+table.rules td:first-child { white-space: nowrap; font-weight: bold; }
+.break { break-after: page; }
+.changed { background: #fff3c4; }
+footer { margin-top: 18px; font: 8pt Arial, sans-serif; color: #667; border-top: 1px solid #ccd; padding-top: 4px; }

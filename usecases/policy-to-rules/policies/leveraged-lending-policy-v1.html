@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Leveraged Lending Policy (sample), version 1.0</title>
+<link rel="stylesheet" href="policy.css">
+</head>
+<body>
+<div class="sample">SAMPLE POLICY FOR SOFTWARE TESTING. Northbridge Capital Markets is fictitious; this is not the policy of any real institution.</div>
+<header>
+  <div class="org">Northbridge Capital Markets</div>
+  <h1>Leveraged Lending Policy</h1>
+  <table class="meta">
+    <tr><th>Policy reference</th><td>NCM-CRD-031</td><th>Version</th><td>1.0</td></tr>
+    <tr><th>Effective date</th><td>1 April 2026</td><th>Owner</th><td>Chief Credit Officer, Capital Markets</td></tr>
+    <tr><th>Applies to</th><td colspan="3">Origination, underwriting and distribution of loans and loan commitments to corporate borrowers</td></tr>
+  </table>
+</header>
+
+<h2>1. Purpose</h2>
+<p>1.1 This policy defines when a loan is a leveraged loan, how the borrower's capacity to repay is judged, the risk rating that results and who may approve the commitment. It applies to every new commitment, increase, refinancing and material amendment.</p>
+<p>1.2 The tests in sections 3 to 6 are applied in order. Each uses the result of the one before it.</p>
+
+<h2>2. Definitions</h2>
+<p>2.1 <b>Total leverage</b> is total debt divided by EBITDA of the last twelve months, after the transaction. <b>Senior leverage</b> is senior secured debt divided by the same EBITDA.</p>
+<p>2.2 <b>Sponsor-backed</b> means a private equity sponsor owns more than 50% of the borrower.</p>
+<p>2.3 <b>Repayment share</b> is the percentage of total debt that base-case free cash flow repays within seven years of closing.</p>
+<p>2.4 <b>Covenant-lite</b> means the facility has no financial maintenance covenant.</p>
+<p>2.5 <b>Commitment</b> is the amount the group underwrites, in US dollars, before distribution.</p>
+
+<h2>3. Leverage classification</h2>
+<p>3.1 A transaction is classified by the first row that applies.</p>
+<table class="rules">
+  <tr><th>Clause</th><th>Total leverage</th><th>Senior leverage</th><th>Sponsor-backed</th><th>Classification</th></tr>
+  <tr><td>3.1(a)</td><td>Above 6.0x</td><td>Any</td><td>Any</td><td>HIGHLY_LEVERAGED</td></tr>
+  <tr><td>3.1(b)</td><td>Above 4.0x up to 6.0x</td><td>Any</td><td>Any</td><td>LEVERAGED</td></tr>
+  <tr><td>3.1(c)</td><td>Any</td><td>Above 3.0x</td><td>Any</td><td>LEVERAGED</td></tr>
+  <tr><td>3.1(d)</td><td>Above 3.5x up to 4.0x</td><td>Any</td><td>Yes</td><td>LEVERAGED</td></tr>
+  <tr><td>3.1(e)</td><td>All other transactions</td><td></td><td></td><td>STANDARD</td></tr>
+</table>
+
+<h2>4. Repayment capacity</h2>
+<p>4.1 Repayment capacity is judged from the repayment share.</p>
+<table class="rules">
+  <tr><th>Clause</th><th>Repayment share within seven years</th><th>Repayment capacity</th></tr>
+  <tr><td>4.1(a)</td><td>50% or more of total debt</td><td>STRONG</td></tr>
+  <tr><td>4.1(b)</td><td>25% or more but less than 50%</td><td>ADEQUATE</td></tr>
+  <tr><td>4.1(c)</td><td>Less than 25%</td><td>WEAK</td></tr>
+</table>
+
+<div class="break"></div>
+<h2>5. Risk rating</h2>
+<p>5.1 The risk rating follows from the classification (section 3), the repayment capacity (section 4) and whether the facility is covenant-lite. The first row that applies is used.</p>
+<table class="rules">
+  <tr><th>Clause</th><th>Classification</th><th>Repayment capacity</th><th>Covenant-lite</th><th>Risk rating</th></tr>
+  <tr><td>5.1(a)</td><td>HIGHLY_LEVERAGED</td><td>WEAK</td><td>Any</td><td>SUBSTANDARD</td></tr>
+  <tr><td>5.1(b)</td><td>HIGHLY_LEVERAGED</td><td>ADEQUATE, STRONG</td><td>Yes</td><td>SUBSTANDARD</td></tr>
+  <tr><td>5.1(c)</td><td>HIGHLY_LEVERAGED</td><td>ADEQUATE, STRONG</td><td>No</td><td>SPECIAL_MENTION</td></tr>
+  <tr><td>5.1(d)</td><td>LEVERAGED</td><td>WEAK</td><td>Any</td><td>SPECIAL_MENTION</td></tr>
+  <tr><td>5.1(e)</td><td>LEVERAGED</td><td>ADEQUATE</td><td>Yes</td><td>SPECIAL_MENTION</td></tr>
+  <tr><td>5.1(f)</td><td>LEVERAGED</td><td>ADEQUATE, STRONG</td><td>Any</td><td>PASS</td></tr>
+  <tr><td>5.1(g)</td><td>STANDARD</td><td>Any</td><td>Any</td><td>PASS</td></tr>
+</table>
+<p>5.2 A SUBSTANDARD rating at origination is outside risk appetite. Such a transaction is declined unless the Leveraged Finance Committee grants an exception under 6.1(a).</p>
+
+<h2>6. Approval authority and hold limit</h2>
+<p>6.1 The approver and the maximum final hold are set by the risk rating and the commitment. The first row that applies is used.</p>
+<table class="rules">
+  <tr><th>Clause</th><th>Risk rating</th><th>Commitment (USD)</th><th>Approver</th><th>Maximum final hold (USD)</th></tr>
+  <tr><td>6.1(a)</td><td>SUBSTANDARD</td><td>Any</td><td>LEVERAGED_FINANCE_COMMITTEE</td><td>0</td></tr>
+  <tr><td>6.1(b)</td><td>SPECIAL_MENTION</td><td>Any</td><td>LEVERAGED_FINANCE_COMMITTEE</td><td>50,000,000</td></tr>
+  <tr><td>6.1(c)</td><td>PASS</td><td>Above 500,000,000</td><td>LEVERAGED_FINANCE_COMMITTEE</td><td>150,000,000</td></tr>
+  <tr><td>6.1(d)</td><td>PASS</td><td>Above 100,000,000 up to 500,000,000</td><td>SENIOR_CREDIT_OFFICER</td><td>100,000,000</td></tr>
+  <tr><td>6.1(e)</td><td>PASS</td><td>Up to 100,000,000</td><td>CREDIT_OFFICER</td><td>75,000,000</td></tr>
+</table>
+<p>6.2 The hold limit is the amount the group may retain 90 days after closing. A hold of zero means the full commitment must be distributed or the transaction declined.</p>
+
+<h2>7. Review</h2>
+<p>7.1 This policy is reviewed annually by the Chief Credit Officer and after any change to supervisory guidance on leveraged lending.</p>
+<footer>NCM-CRD-031 Leveraged Lending Policy, version 1.0. Sample document for software testing.</footer>
+</body>
+</html>

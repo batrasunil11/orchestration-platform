@@ -1,8 +1,12 @@
 // Tasks: the inbox's queries, picking up and completing, and what the case monitor needs per task.
+// Every call goes to the platform API (/api/tasks), which is the same whichever engine runs the cases.
 import { query, type Transport } from './http';
-import type { EngineTask, EngineVariable, HistoricTask, IdentityLink, Page } from './types';
+import type { EngineTask, EngineVariable, HistoricTask, IdentityLink } from './types';
 
-/** Maps form values to typed engine variables; arrays and objects travel as JSON. */
+/**
+ * Maps values to the typed variables of Flowable's own REST API. The platform API takes plain values, so
+ * this is only for code that still calls /process-api directly.
+ */
 export function toVariables(values: Record<string, unknown>): EngineVariable[] {
   return Object.entries(values)
     .filter(([, value]) => value !== undefined)
@@ -20,10 +24,8 @@ export function toVariables(values: Record<string, unknown>): EngineVariable[] {
     });
 }
 
-const PAGE = { size: 200, sort: 'createTime', order: 'desc' };
-
 export function tasksApi(t: Transport) {
-  const list = (params: Record<string, string | number | boolean | undefined>) => t.get<Page<EngineTask>>(`/process-api/runtime/tasks${query({ ...PAGE, ...params, tenantId: t.tenant })}`);
+  const list = (params: Record<string, string | boolean | undefined>) => t.get<EngineTask[]>(`/api/tasks${query({ ...params, scoped: t.scoped })}`);
 
   return {
     /**
@@ -31,51 +33,51 @@ export function tasksApi(t: Transport) {
      * the user. No queues means every open task.
      */
     async inbox(candidateGroups: string[], assignee: string | null = t.user): Promise<EngineTask[]> {
-      if (candidateGroups.length === 0) return (await list({})).data;
-      const pages = await Promise.all([
+      if (candidateGroups.length === 0) return list({});
+      const lists = await Promise.all([
         ...candidateGroups.map((group) => list({ candidateGroup: group })),
         // a picked-up task leaves the candidate-group query; the queue still sees it through ignoreAssignee
-        ...candidateGroups.map((group) => list({ candidateGroup: group, ignoreAssignee: true }).catch(() => ({ data: [], total: 0 }) as Page<EngineTask>)),
+        ...candidateGroups.map((group) => list({ candidateGroup: group, ignoreAssignee: true }).catch(() => [] as EngineTask[])),
         ...(assignee ? [list({ assignee })] : [])
       ]);
       const seen = new Set<string>();
-      return pages
-        .flatMap((p) => p.data)
+      return lists
+        .flat()
         .filter((task) => (seen.has(task.id) ? false : (seen.add(task.id), true)))
         .sort((a, b) => b.createTime.localeCompare(a.createTime));
     },
 
     /** Every open task, optionally of one process */
-    all: (processDefinitionKey?: string) => list({ processDefinitionKey }).then((p) => p.data),
+    all: (processDefinitionKey?: string) => list({ processKey: processDefinitionKey }),
 
-    get: (taskId: string) => t.get<EngineTask>(`/process-api/runtime/tasks/${taskId}`),
+    get: (taskId: string) => t.get<EngineTask>(`/api/tasks/${taskId}`),
 
-    /** Local and process-scope variables of a task, as a plain object. */
-    async variables(taskId: string): Promise<Record<string, unknown>> {
-      const variables = await t.get<EngineVariable[]>(`/process-api/runtime/tasks/${taskId}/variables`);
-      return Object.fromEntries(variables.map((v) => [v.name, v.value]));
-    },
+    /** The case's variables plus the task's own, as a plain object. */
+    variables: (taskId: string) => t.get<Record<string, unknown>>(`/api/tasks/${taskId}/variables`),
 
-    /** Candidate groups of a task (from its identity links). */
+    /** Candidate groups of a task. */
     async groups(taskId: string): Promise<string[]> {
-      const links = await t.get<IdentityLink[]>(`/process-api/runtime/tasks/${taskId}/identitylinks`);
+      const links = await t.get<IdentityLink[]>(`/api/tasks/${taskId}/links`);
       return links.filter((l) => l.type === 'candidate' && l.group).map((l) => l.group as string);
     },
 
-    identityLinks: (taskId: string) => t.get<IdentityLink[]>(`/process-api/runtime/tasks/${taskId}/identitylinks`),
+    identityLinks: (taskId: string) => t.get<IdentityLink[]>(`/api/tasks/${taskId}/links`),
 
-    complete: (taskId: string, values: Record<string, unknown>) => t.post<void>(`/process-api/runtime/tasks/${taskId}`, { action: 'complete', variables: toVariables(values) }),
+    complete: (taskId: string, values: Record<string, unknown>) => t.post<void>(`/api/tasks/${taskId}/complete`, definedOnly(values)),
 
     /** Picks a task up for the current user; the engine refuses (409) when someone else already has it */
-    claim: (taskId: string) => t.post<void>(`/api/cases/tasks/${taskId}/claim`),
+    claim: (taskId: string) => t.post<void>(`/api/tasks/${taskId}/claim`),
 
-    unclaim: (taskId: string) => t.post<void>(`/api/cases/tasks/${taskId}/unclaim`),
+    unclaim: (taskId: string) => t.post<void>(`/api/tasks/${taskId}/unclaim`),
 
-    update: (taskId: string, changes: { assignee?: string | null; dueDate?: string | null; priority?: number }) => t.put<EngineTask>(`/process-api/runtime/tasks/${taskId}`, changes),
+    update: (taskId: string, changes: { assignee?: string | null; dueDate?: string | null; priority?: number }) => t.put<EngineTask>(`/api/tasks/${taskId}`, changes),
 
-    finished: (processDefinitionKey?: string) =>
-      t.get<Page<HistoricTask>>(`/process-api/history/historic-task-instances${query({ finished: true, size: 500, sort: 'endTime', order: 'desc', processDefinitionKey, tenantId: t.tenant })}`).then((p) => p.data)
+    finished: (processDefinitionKey?: string) => t.get<HistoricTask[]>(`/api/tasks/finished${query({ processKey: processDefinitionKey, scoped: t.scoped })}`)
   };
+}
+
+function definedOnly(values: Record<string, unknown>): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(values).filter(([, value]) => value !== undefined));
 }
 
 export type TasksApi = ReturnType<typeof tasksApi>;

@@ -14,6 +14,7 @@ import { lookupsApi, type LookupsApi } from './lookups';
 import { modelsApi, type ModelsApi } from './models';
 import { tasksApi, type TasksApi } from './tasks';
 import { dashboardsApi, type DashboardsApi } from './dashboards';
+import { policiesApi, type PoliciesApi } from './policies';
 
 export interface PlatformClient {
   readonly baseUrl: string;
@@ -42,6 +43,7 @@ export interface PlatformClient {
   directory: DirectoryApi;
   projects: ProjectsApi;
   dashboards: DashboardsApi;
+  policies: PoliciesApi;
 }
 
 export function createClient(options: ClientOptions = {}): PlatformClient {
@@ -77,7 +79,8 @@ export function createClient(options: ClientOptions = {}): PlatformClient {
     files: filesApi(t),
     directory: directoryApi(t),
     projects: projectsApi(t),
-    dashboards: dashboardsApi(t)
+    dashboards: dashboardsApi(t),
+    policies: policiesApi(t)
   };
 }
 
@@ -87,3 +90,4 @@ export { connectorReads, replyPaths } from './connectors';
 export { formatSize, isStoredFile } from './files';
 export { EMPTY_DIRECTORY, groupLabel } from './directory';
 export * from './types';
+export type * from './policies';

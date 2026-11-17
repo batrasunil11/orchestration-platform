@@ -1,0 +1,127 @@
+{
+  "title": "Trade Booking Point Policy",
+  "reference": "NCM-MKT-014",
+  "documentVersion": "1.0",
+  "effectiveDate": "2026-03-01",
+  "summary": "Determines the legal entity a client trade is booked in from the client's country and type, the product and the notional, and the approval needed before booking.",
+  "inputs": [
+    { "name": "clientCountry", "label": "Client country", "type": "string", "description": "Country of incorporation of the contracting entity, ISO 3166 two-letter code (2.1)" },
+    { "name": "clientType", "label": "Client type", "type": "string", "description": "FINANCIAL_COUNTERPARTY, NON_FINANCIAL_COUNTERPARTY or SOVEREIGN (2.2)" },
+    { "name": "productClass", "label": "Product class", "type": "string", "description": "INTEREST_RATE_DERIVATIVE, CREDIT_DERIVATIVE, FX_DERIVATIVE, EQUITY_DERIVATIVE, SECURITIES_FINANCING or CASH_SECURITY (2.3)" },
+    { "name": "notionalUsd", "label": "Notional (USD)", "type": "number", "description": "Trade notional in US dollars at the prior day's closing rate (2.4)" },
+    { "name": "remoteBooking", "label": "Remote booking", "type": "boolean", "description": "The salesperson or trader is in a different region from the booking entity (2.5)" }
+  ],
+  "decisions": [
+    {
+      "id": "clientRegion",
+      "name": "Client region",
+      "section": "3",
+      "hitPolicy": "FIRST",
+      "inputs": [{ "expression": "clientCountry", "label": "Client country", "type": "string" }],
+      "outputs": [{ "name": "clientRegion", "label": "Client region", "type": "string" }],
+      "rules": [
+        { "clause": "3.1(a)", "when": ["\"GB\",\"IE\",\"FR\",\"DE\",\"NL\",\"LU\",\"CH\",\"ES\",\"IT\",\"SE\""], "then": ["\"EMEA\""] },
+        { "clause": "3.1(b)", "when": ["\"US\",\"CA\",\"MX\",\"BR\""], "then": ["\"AMER\""] },
+        { "clause": "3.1(c)", "when": ["\"SG\",\"HK\",\"JP\",\"AU\",\"KR\",\"IN\""], "then": ["\"APAC\""] },
+        { "clause": "3.1(d)", "when": ["-"], "then": ["\"OTHER\""], "note": "Any other country" }
+      ]
+    },
+    {
+      "id": "regulatoryRegime",
+      "name": "Regulatory regime",
+      "section": "4",
+      "hitPolicy": "FIRST",
+      "inputs": [
+        { "expression": "clientRegion", "label": "Client region", "type": "string" },
+        { "expression": "clientType", "label": "Client type", "type": "string" }
+      ],
+      "outputs": [
+        { "name": "regime", "label": "Regime", "type": "string" },
+        { "name": "clearingMandatory", "label": "Clearing mandatory", "type": "boolean" }
+      ],
+      "rules": [
+        { "clause": "4.1(a)", "when": ["\"EMEA\"", "\"FINANCIAL_COUNTERPARTY\""], "then": ["\"EMIR\"", "true"] },
+        { "clause": "4.1(b)", "when": ["\"EMEA\"", "\"NON_FINANCIAL_COUNTERPARTY\",\"SOVEREIGN\""], "then": ["\"EMIR\"", "false"] },
+        { "clause": "4.1(c)", "when": ["\"AMER\"", "\"FINANCIAL_COUNTERPARTY\""], "then": ["\"DODD_FRANK\"", "true"] },
+        { "clause": "4.1(d)", "when": ["\"AMER\"", "\"NON_FINANCIAL_COUNTERPARTY\",\"SOVEREIGN\""], "then": ["\"DODD_FRANK\"", "false"] },
+        { "clause": "4.1(e)", "when": ["\"APAC\"", "-"], "then": ["\"MAS\"", "false"] },
+        { "clause": "4.1(f)", "when": ["\"OTHER\"", "-"], "then": ["\"NONE\"", "false"] }
+      ]
+    },
+    {
+      "id": "bookingPoint",
+      "name": "Booking entity",
+      "section": "5",
+      "hitPolicy": "FIRST",
+      "inputs": [
+        { "expression": "productClass", "label": "Product class", "type": "string" },
+        { "expression": "regulatoryRegime.regime", "label": "Regime", "type": "string" },
+        { "expression": "clientRegion", "label": "Client region", "type": "string" },
+        { "expression": "notionalUsd", "label": "Notional (USD)", "type": "number" }
+      ],
+      "outputs": [
+        { "name": "entity", "label": "Booking entity", "type": "string" },
+        { "name": "rationale", "label": "Rationale", "type": "string" }
+      ],
+      "rules": [
+        { "clause": "5.2(a)", "when": ["-", "\"DODD_FRANK\"", "-", "-"], "then": ["\"NCM_NEW_YORK\"", "\"US persons are faced from the registered swap dealer\""], "note": "Takes precedence over every other row (5.3)" },
+        { "clause": "5.2(b)", "when": ["\"INTEREST_RATE_DERIVATIVE\",\"CREDIT_DERIVATIVE\"", "\"EMIR\"", "-", ">= 250000000"], "then": ["\"NCM_LONDON\"", "\"Large cleared rates and credit risk is centralised in London\""] },
+        { "clause": "5.2(c)", "when": ["\"INTEREST_RATE_DERIVATIVE\",\"CREDIT_DERIVATIVE\"", "\"EMIR\"", "-", "< 250000000"], "then": ["\"NCM_PARIS\"", "\"EU clients are faced from the EU entity below the centralisation threshold\""] },
+        { "clause": "5.2(d)", "when": ["\"FX_DERIVATIVE\",\"EQUITY_DERIVATIVE\"", "\"EMIR\"", "-", "-"], "then": ["\"NCM_LONDON\"", "\"FX and equity derivatives hub\""] },
+        { "clause": "5.2(e)", "when": ["\"SECURITIES_FINANCING\"", "\"EMIR\",\"MAS\"", "-", "-"], "then": ["\"NCM_LONDON\"", "\"Single global financing book\""] },
+        { "clause": "5.2(f)", "when": ["-", "\"MAS\"", "-", "-"], "then": ["\"NCM_SINGAPORE\"", "\"Asian clients are faced from the Singapore entity\""] },
+        { "clause": "5.2(g)", "when": ["\"CASH_SECURITY\"", "-", "\"EMEA\"", "-"], "then": ["\"NCM_PARIS\"", "\"Cash securities settle in the EU entity\""] },
+        { "clause": "5.2(h)", "when": ["-", "-", "-", "-"], "then": ["\"NCM_LONDON\"", "\"Default booking entity\""], "note": "Any other combination" }
+      ]
+    },
+    {
+      "id": "bookingApproval",
+      "name": "Approval before booking",
+      "section": "6",
+      "hitPolicy": "FIRST",
+      "inputs": [
+        { "expression": "clientRegion", "label": "Client region", "type": "string" },
+        { "expression": "remoteBooking", "label": "Remote booking", "type": "boolean" },
+        { "expression": "notionalUsd", "label": "Notional (USD)", "type": "number" },
+        { "expression": "bookingPoint.entity", "label": "Booking entity", "type": "string" }
+      ],
+      "outputs": [{ "name": "approvalRequired", "label": "Approval required", "type": "string" }],
+      "rules": [
+        { "clause": "6.1(a)", "when": ["\"OTHER\"", "-", "-", "-"], "then": ["\"REGIONAL_COO\""], "note": "Also required to onboard the client (3.2)" },
+        { "clause": "6.1(b)", "when": ["-", "true", ">= 500000000", "-"], "then": ["\"REGIONAL_COO\""] },
+        { "clause": "6.1(c)", "when": ["-", "true", "< 500000000", "-"], "then": ["\"BOOKING_CONTROL\""] },
+        { "clause": "6.1(d)", "when": ["-", "-", ">= 100000000", "\"NCM_SINGAPORE\""], "then": ["\"DESK_HEAD\""] },
+        { "clause": "6.1(e)", "when": ["-", "-", "-", "-"], "then": ["\"NONE\""], "note": "All other bookings" }
+      ]
+    }
+  ],
+  "tests": [
+    { "name": "US fund trading rates: New York, whatever the product or size", "decision": "bookingPoint",
+      "inputs": { "clientCountry": "US", "clientType": "FINANCIAL_COUNTERPARTY", "productClass": "INTEREST_RATE_DERIVATIVE", "notionalUsd": 900000000, "remoteBooking": false },
+      "expected": { "entity": "NCM_NEW_YORK" } },
+    { "name": "German bank, large swap: centralised in London", "decision": "bookingPoint",
+      "inputs": { "clientCountry": "DE", "clientType": "FINANCIAL_COUNTERPARTY", "productClass": "INTEREST_RATE_DERIVATIVE", "notionalUsd": 250000000, "remoteBooking": false },
+      "expected": { "entity": "NCM_LONDON" } },
+    { "name": "German bank, swap of 200m: below the threshold, Paris", "decision": "bookingPoint",
+      "inputs": { "clientCountry": "DE", "clientType": "FINANCIAL_COUNTERPARTY", "productClass": "INTEREST_RATE_DERIVATIVE", "notionalUsd": 200000000, "remoteBooking": false },
+      "expected": { "entity": "NCM_PARIS" } },
+    { "name": "Singapore client repo: the global financing book in London", "decision": "bookingPoint",
+      "inputs": { "clientCountry": "SG", "clientType": "FINANCIAL_COUNTERPARTY", "productClass": "SECURITIES_FINANCING", "notionalUsd": 50000000, "remoteBooking": false },
+      "expected": { "entity": "NCM_LONDON" } },
+    { "name": "French corporate is under EMIR without mandatory clearing", "decision": "regulatoryRegime",
+      "inputs": { "clientCountry": "FR", "clientType": "NON_FINANCIAL_COUNTERPARTY" },
+      "expected": { "regime": "EMIR", "clearingMandatory": false } },
+    { "name": "Japanese client, FX derivative of 120m in Singapore: desk head", "decision": "bookingApproval",
+      "inputs": { "clientCountry": "JP", "clientType": "FINANCIAL_COUNTERPARTY", "productClass": "FX_DERIVATIVE", "notionalUsd": 120000000, "remoteBooking": false },
+      "expected": { "approvalRequired": "DESK_HEAD" } },
+    { "name": "Remote booking of 600m: regional COO", "decision": "bookingApproval",
+      "inputs": { "clientCountry": "GB", "clientType": "FINANCIAL_COUNTERPARTY", "productClass": "EQUITY_DERIVATIVE", "notionalUsd": 600000000, "remoteBooking": true },
+      "expected": { "approvalRequired": "REGIONAL_COO" } },
+    { "name": "Client outside the listed countries: regional COO", "decision": "bookingApproval",
+      "inputs": { "clientCountry": "AE", "clientType": "SOVEREIGN", "productClass": "CASH_SECURITY", "notionalUsd": 10000000, "remoteBooking": false },
+      "expected": { "approvalRequired": "REGIONAL_COO" } },
+    { "name": "Ordinary EMEA booking needs no approval", "decision": "bookingApproval",
+      "inputs": { "clientCountry": "NL", "clientType": "NON_FINANCIAL_COUNTERPARTY", "productClass": "CASH_SECURITY", "notionalUsd": 20000000, "remoteBooking": false },
+      "expected": { "approvalRequired": "NONE" } }
+  ]
+}

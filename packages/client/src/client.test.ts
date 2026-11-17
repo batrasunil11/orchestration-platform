@@ -42,15 +42,34 @@ describe('createClient', () => {
   });
 
   it('limits engine queries to the project only when cases are scoped', async () => {
-    const { fetch, calls } = fakeFetch({ data: [], total: 0 });
+    const { fetch, calls } = fakeFetch([]);
     const client = createClient({ fetch, project: 'alpha' });
     await client.tasks.all();
-    expect(calls[0].url).not.toContain('tenantId');
+    expect(calls[0].url).not.toContain('scoped');
     client.setScopeCasesToProject(true);
     await client.tasks.all();
-    expect(calls[1].url).toContain('tenantId=alpha');
+    expect(calls[1].url).toContain('scoped=true');
+    expect(calls[1].init.headers).toMatchObject({ 'X-Project': 'alpha' });
     await client.cases.list();
-    expect(JSON.parse(calls[2].init.body as string)).toMatchObject({ tenantId: 'alpha', includeProcessVariables: true });
+    expect(calls[2].url).toContain('/api/cases?size=500&scoped=true');
+  });
+
+  it('reaches tasks and cases only through the platform API, never an engine’s own REST API', async () => {
+    const { fetch, calls } = fakeFetch([]);
+    const client = createClient({ fetch, user: 'omar' });
+    await client.tasks.inbox(['CREDIT_ANALYST']);
+    await client.tasks.complete('t1', { decision: 'APPROVE', skipped: undefined, memo: { rating: 'A' } });
+    await client.tasks.finished('creditApproval');
+    await client.cases.running();
+    await client.cases.openActivities();
+    await client.cases.definitions();
+    await client.cases.suspend('c1', true);
+    await client.cases.cancel('c1', 'duplicate');
+    await client.cases.move('c1', ['review'], 'approve');
+    expect(calls.every((call) => new URL(call.url, 'http://x').pathname.startsWith('/api/'))).toBe(true);
+    const complete = calls.find((call) => call.url.endsWith('/api/tasks/t1/complete'));
+    expect(JSON.parse(complete!.init.body as string)).toEqual({ decision: 'APPROVE', memo: { rating: 'A' } });
+    expect(JSON.parse(calls.at(-1)!.init.body as string)).toEqual({ from: ['review'], to: 'approve' });
   });
 
   it('turns a failed response into an ApiError with the engine message and cell errors', async () => {
@@ -74,7 +93,7 @@ describe('createClient', () => {
     const fetch = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
       const data = url.includes('assignee=omar') ? [task('b', '2026-01-02')] : url.includes('ignoreAssignee') ? [task('a', '2026-01-01'), task('b', '2026-01-02')] : [task('a', '2026-01-01')];
-      return new Response(JSON.stringify({ data, total: data.length }), { status: 200 });
+      return new Response(JSON.stringify(data), { status: 200 });
     }) as unknown as typeof globalThis.fetch;
     const client = createClient({ fetch, user: 'omar' });
     const tasks = await client.tasks.inbox(['CREDIT_ANALYST']);
