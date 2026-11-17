@@ -33,6 +33,7 @@ import type { EngineTask, PolicyExampleResult, PolicyStatus, PolicySummary, Poli
 import { client } from '../client';
 import { useProject, useProjectPath } from '../project/ProjectContext';
 import { PolicyGraph, PolicyRulesEditor } from './PolicyGraph';
+import { DmnDecisionTree } from '@orchestration/dmn-tree';
 
 const STATUS: Record<PolicyStatus, { label: string; color: 'default' | 'info' | 'warning' | 'success' | 'error' }> = {
   EXTRACTING: { label: 'Reading the document', color: 'info' },
@@ -235,7 +236,7 @@ function PolicyDetail({ policyKey, versionId }: { policyKey: string; versionId: 
   const [versions, setVersions] = useState<PolicyVersion[] | null>(null);
   const [view, setView] = useState<PolicyVersionView | null>(null);
   const [task, setTask] = useState<EngineTask | null>(null);
-  const [tab, setTab] = useState<'graph' | 'tables' | 'examples' | 'history'>('graph');
+  const [tab, setTab] = useState<'graph' | 'tree' | 'tables' | 'examples' | 'history'>('graph');
   const [results, setResults] = useState<PolicyExampleResult[] | null>(null);
   const [selected, setSelected] = useState<PolicyExampleResult | null>(null);
   const [focus, setFocus] = useState<string | null>(null);
@@ -368,7 +369,8 @@ function PolicyDetail({ policyKey, versionId }: { policyKey: string; versionId: 
             </Box>
             <Box sx={{ flexGrow: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
               <Tabs value={tab} onChange={(_, value) => setTab(value)} sx={{ borderBottom: 1, borderColor: 'divider', minHeight: 40 }}>
-                <Tab value="graph" label="Decision graph" data-testid="policy-tab-graph" />
+                <Tab value="graph" label="Relationships" data-testid="policy-tab-graph" />
+                <Tab value="tree" label="Decision tree" data-testid="policy-tab-tree" />
                 <Tab value="tables" label={`Tables${view.rules ? ` (${view.rules.tables.length})` : ''}`} data-testid="policy-tab-tables" />
                 <Tab value="examples" label={`Examples${view.extraction ? ` (${view.extraction.tests.length})` : ''}`} data-testid="policy-tab-examples" />
                 <Tab value="history" label="Version record" data-testid="policy-tab-history" />
@@ -389,10 +391,21 @@ function PolicyDetail({ policyKey, versionId }: { policyKey: string; versionId: 
                   </Box>
                 ) : tab === 'graph' ? (
                   <PolicyGraph xml={view.xml} onOpenTable={openTable} />
+                ) : tab === 'tree' ? (
+                  <Box data-testid="policy-tree" sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+                    {selected && (
+                      <Alert severity={selected.passed ? 'success' : 'error'} sx={{ borderRadius: 0 }} onClose={() => setSelected(null)}>
+                        Example "{selected.name}": the path it took through each table is drawn in blue.
+                      </Alert>
+                    )}
+                    <Box sx={{ flexGrow: 1, minHeight: 0 }}>
+                      <DmnDecisionTree xml={view.xml} decisionId={focus ?? undefined} onDecisionChange={setFocus} highlight={selected?.matchedRules} changes={ruleChanges(view)} />
+                    </Box>
+                  </Box>
                 ) : tab === 'tables' ? (
                   <TablesView view={view} focus={focus} selected={selected} />
                 ) : tab === 'examples' ? (
-                  <ExamplesView view={view} results={results} selected={selected} busy={busy} onRun={runExamples} onSelect={(r) => { setSelected(r); setTab('tables'); setFocus(r.decision); }} />
+                  <ExamplesView view={view} results={results} selected={selected} busy={busy} onRun={runExamples} onSelect={(r, where) => { setSelected(r); setTab(where); setFocus(r.decision); }} />
                 ) : (
                   <VersionRecord view={view} />
                 )}
@@ -491,6 +504,15 @@ function DecisionBar(props: {
       )}
     </Stack>
   );
+}
+
+/** Per table and rule number, what changed against the version compared with: the marks the tree draws */
+function ruleChanges(view: PolicyVersionView): Record<string, Record<number, 'ADDED' | 'CHANGED'>> {
+  const changes: Record<string, Record<number, 'ADDED' | 'CHANGED'>> = {};
+  for (const table of view.rules?.tables ?? []) {
+    for (const rule of table.rules) if (rule.change) (changes[table.id] ??= {})[rule.number] = rule.change;
+  }
+  return changes;
 }
 
 /* ------------------------------ tables ------------------------------ */
@@ -601,7 +623,7 @@ function RulesTable({ table, matched }: { table: PolicyTable; matched: number[] 
 
 const show = (values: Record<string, unknown>) => Object.entries(values).map(([name, value]) => `${name} = ${typeof value === 'string' ? value : JSON.stringify(value)}`).join(', ');
 
-function ExamplesView(props: { view: PolicyVersionView; results: PolicyExampleResult[] | null; selected: PolicyExampleResult | null; busy: boolean; onRun: () => void; onSelect: (result: PolicyExampleResult) => void }) {
+function ExamplesView(props: { view: PolicyVersionView; results: PolicyExampleResult[] | null; selected: PolicyExampleResult | null; busy: boolean; onRun: () => void; onSelect: (result: PolicyExampleResult, where: 'tables' | 'tree') => void }) {
   const { view, results, busy, onRun, onSelect } = props;
   const examples = view.extraction?.tests ?? [];
   const tables = view.rules!.tables;
@@ -640,9 +662,14 @@ function ExamplesView(props: { view: PolicyVersionView; results: PolicyExampleRe
               </Typography>
               <Chip size="small" variant="outlined" label={tables.find((t) => t.id === example.decision)?.name ?? example.decision} />
               {result && (
-                <Button size="small" onClick={() => onSelect(result)}>
-                  Show the rules
-                </Button>
+                <>
+                  <Button size="small" onClick={() => onSelect(result, 'tree')}>
+                    Show in the tree
+                  </Button>
+                  <Button size="small" onClick={() => onSelect(result, 'tables')}>
+                    Show the rules
+                  </Button>
+                </>
               )}
             </Stack>
             <Typography variant="body2" sx={{ fontFamily: 'monospace', fontSize: 12.5 }}>

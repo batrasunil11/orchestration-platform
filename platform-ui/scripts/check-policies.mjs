@@ -110,6 +110,24 @@ const links = await page.getByTestId('policy-graph').locator('g.djs-connection')
 check(shapes === 10 && links === 9, `the graph shows 4 tables, 6 facts and the 9 links between them (${shapes} shapes, ${links} links)`);
 check(await page.getByTestId('policy-document').isVisible(), 'the policy document is shown beside the rules');
 await page.screenshot({ path: `${OUT}/policies-graph.png` });
+// the same rules as a decision tree: one outcome per rule, conditions in words, linked tables one click away
+await page.getByTestId('policy-tab-tree').click();
+const tree = page.getByTestId('policy-tree');
+await tree.locator('[data-dmn-tree="approvalAuthority"]').waitFor({ timeout: 15000 });
+check((await tree.locator('[data-dmn-tree-outcome]').count()) === 5, 'the decision tree of the final table ends in one outcome per rule');
+check((await tree.textContent()).includes('above 100,000,000 to 500,000,000'), 'its branches say the conditions in words');
+await page.screenshot({ path: `${OUT}/policies-tree.png` });
+await tree.locator('[data-dmn-tree-source="riskRating"]').click();
+await tree.locator('[data-dmn-tree="riskRating"]').waitFor({ timeout: 10000 });
+check((await tree.locator('[data-dmn-tree-outcome]').count()) === 7, "a question answered by another table opens that table's tree");
+// a question of its own, not one that links to another table (a click on the link goes there)
+const questionId = await tree.locator('[data-dmn-tree-question]:not(:has([data-dmn-tree-source]))').first().getAttribute('data-dmn-tree-question');
+const firstQuestion = tree.locator(`[data-dmn-tree-question="${questionId}"]`);
+await firstQuestion.click();
+check((await tree.locator('[data-dmn-tree-outcome]').count()) < 7, 'a branch folds away on a click');
+await firstQuestion.click();
+await page.getByTestId('policy-tab-graph').click();
+await page.getByTestId('policy-graph').locator('g.djs-shape[data-element-id="riskRating"]').waitFor({ timeout: 20000 });
 await page.getByTestId('policy-graph').locator('g.djs-shape[data-element-id="riskRating"]').click();
 await page.getByTestId('policy-table-riskRating').waitFor({ timeout: 10000 });
 check(true, 'clicking a table in the graph opens its rules');

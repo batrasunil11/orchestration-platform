@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Box, Button, Chip, ListItemText, Menu, MenuItem, Paper, Stack, Typography } from '@mui/material';
+import { Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, ListItemText, Menu, MenuItem, Paper, Stack, Typography } from '@mui/material';
+import { DmnDecisionTree } from '@orchestration/dmn-tree';
 import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
 import DmnModeler from 'dmn-js/lib/Modeler';
 import 'dmn-js/dist/assets/diagram-js.css';
@@ -54,6 +55,8 @@ export function RulesEditor({ initialKey, onModelChange }: RulesEditorProps) {
   const [testError, setTestError] = useState<string | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [newOpen, setNewOpen] = useState(false);
+  // the table as it stands in the editor, shown as a decision tree
+  const [treeXml, setTreeXml] = useState<string | null>(null);
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
 
   useEffect(() => {
@@ -264,6 +267,9 @@ export function RulesEditor({ initialKey, onModelChange }: RulesEditorProps) {
               if (file) importFile(file);
             }}
           />
+          <Button variant="outlined" onClick={async () => setTreeXml(await currentXml())} sx={{ whiteSpace: 'nowrap' }} data-testid="rules-tree">
+            Decision tree
+          </Button>
           <Button variant="outlined" onClick={save} disabled={!editable} sx={{ whiteSpace: 'nowrap' }}>
             Save draft
           </Button>
@@ -306,6 +312,15 @@ export function RulesEditor({ initialKey, onModelChange }: RulesEditorProps) {
     >
       <Box ref={container} sx={{ height: '100%', overflow: 'auto' }} />
       <NewModelDialog open={newOpen} kind="rules" existingKeys={models.map((m) => m.key)} onClose={() => setNewOpen(false)} onCreate={create} />
+      <Dialog open={treeXml !== null} onClose={() => setTreeXml(null)} fullWidth maxWidth="xl">
+        <DialogTitle>{model.name} as a decision tree</DialogTitle>
+        <DialogContent dividers sx={{ p: 0, height: '75vh' }}>
+          {treeXml && <DmnDecisionTree xml={treeXml} />}
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setTreeXml(null)}>Close</Button>
+        </DialogActions>
+      </Dialog>
     </EditorFrame>
   );
 }

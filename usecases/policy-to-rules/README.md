@@ -41,6 +41,7 @@ One version of a policy is in review at a time. The version in force stays in fo
 | Reading a PDF with Claude | `engine-service/.../policies/ClaudePolicyExtractor.java` |
 | Rules as data, and the DMN file written from them | `engine-service/.../policies/PolicyRules.java` |
 | Screens | `platform-ui/src/policies/` |
+| Decision tree of any DMN file | `packages/dmn-tree` (`@orchestration/dmn-tree`, also used by the Rules editor) |
 
 ## Who reads the documents
 

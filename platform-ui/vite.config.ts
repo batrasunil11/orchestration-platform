@@ -15,7 +15,8 @@ export default defineConfig({
     alias: {
       '@orchestration/client': packages('client'),
       '@orchestration/forms': packages('forms'),
-      '@orchestration/dashboard': packages('dashboard')
+      '@orchestration/dashboard': packages('dashboard'),
+      '@orchestration/dmn-tree': packages('dmn-tree')
     }
   },
   server: {

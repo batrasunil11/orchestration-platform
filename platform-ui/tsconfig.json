@@ -27,6 +27,9 @@
       ],
       "@orchestration/dashboard": [
         "./../packages/dashboard/src/index.ts"
+      ],
+      "@orchestration/dmn-tree": [
+        "./../packages/dmn-tree/src/index.ts"
       ]
     }
   },
